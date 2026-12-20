@@ -357,6 +357,35 @@ export function PhoneApp() {
     void pairWithCredentials(rawUrl, withPin ? pinInput : undefined);
   };
 
+  const handleTestConnection = async () => {
+    const targetUrl = normalizeAgentUrl(agentUrlInput || agentUrl || window.location.origin);
+    if (!targetUrl || (Capacitor.isNativePlatform() && targetUrl.includes('localhost'))) {
+      setPairStatus('error');
+      setPairMessage('Enter your PC Wi-Fi address first (e.g. 192.168.1.100:8420).');
+      return;
+    }
+    setPairStatus('submitting');
+    setPairMessage(`Testing ${targetUrl}...`);
+    try {
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        window.setTimeout(() => reject(new Error('Timed out after 4s')), 4000),
+      );
+      const res = await Promise.race([fetch(`${targetUrl}/health`), timeoutPromise]);
+      if (res.ok) {
+        const data = (await res.json()) as { version?: string };
+        setPairStatus('idle');
+        setPairMessage(`Reachable! DeskDock Agent v${data.version ?? '0.2.0'} ready.`);
+      } else {
+        setPairStatus('error');
+        setPairMessage(`PC responded with HTTP ${res.status}.`);
+      }
+    } catch (err) {
+      const detail = err instanceof Error && err.message ? ` (${err.message})` : '';
+      setPairStatus('error');
+      setPairMessage(`Cannot reach ${targetUrl}${detail}. Allow port 8420 in PC Firewall & check same Wi-Fi.`);
+    }
+  };
+
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
@@ -479,14 +508,42 @@ export function PhoneApp() {
 
               <div className="dd-connect-grid">
                 <div className="dd-stack-xs">
-                  <span className="dd-label-sm dd-muted">PC ADDRESS (WIFI)</span>
-                  <input
-                    type="text"
-                    value={agentUrlInput}
-                    onChange={(e) => setAgentUrlInput(e.target.value)}
-                    placeholder="192.168.1.100:8420"
-                    className="dd-glass-input dd-connect-input dd-tabular-nums"
-                  />
+                  <span className="dd-label-sm dd-muted">PC ADDRESS (WIFI OR QR LINK)</span>
+                  <div className="dd-row-sm">
+                    <input
+                      type="text"
+                      value={agentUrlInput}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val.trim().startsWith('deskdock://pair')) {
+                          try {
+                            const parsed = new URL(val.trim());
+                            const pcUrl = parsed.searchParams.get('url') || '';
+                            const pin = parsed.searchParams.get('pin') || '';
+                            if (pcUrl) setAgentUrlInput(pcUrl);
+                            if (pin) setPinInput(pin);
+                            if (pcUrl && pin) void pairWithCredentials(pcUrl, pin);
+                            return;
+                          } catch {
+                            // Fall back to plain input.
+                          }
+                        }
+                        setAgentUrlInput(val);
+                      }}
+                      placeholder="192.168.1.100:8420"
+                      className="dd-glass-input dd-connect-input dd-tabular-nums"
+                      style={{ flex: 1, minWidth: 0 }}
+                    />
+                    <button
+                      type="button"
+                      disabled={pairStatus === 'submitting'}
+                      className="dd-glass-control dd-touch-btn"
+                      style={{ padding: '0 12px', flexShrink: 0 }}
+                      onClick={() => void handleTestConnection()}
+                    >
+                      <span className="dd-label-sm">Test</span>
+                    </button>
+                  </div>
                 </div>
                 <div className="dd-stack-xs">
                   <span className="dd-label-sm dd-muted">DEVICE NAME</span>

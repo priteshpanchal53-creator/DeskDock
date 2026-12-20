@@ -321,6 +321,38 @@ def create_app(
         logger.info("Revoked device %s (disconnected %d active sockets)", device_id, closed)
         return {"device_id": device_id, "revoked": True, "disconnected_sockets": closed}
 
+    @app.delete("/api/devices/{device_id}", dependencies=[Depends(require_localhost)])
+    async def delete_device(device_id: str) -> dict[str, Any]:
+        closed = await manager.disconnect_device(device_id, code=WS_CLOSE_UNAUTHORIZED)
+        found = cfg.delete_device(device_id)
+        if not found:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device not found.")
+        logger.info("Deleted device %s (disconnected %d active sockets)", device_id, closed)
+        return {"device_id": device_id, "deleted": True, "disconnected_sockets": closed}
+
+    @app.post("/api/system/firewall-rule", dependencies=[Depends(require_localhost)])
+    async def ensure_firewall_rule() -> dict[str, Any]:
+        if sys.platform != "win32":
+            return {"ok": False, "message": "Windows Firewall rule is only applicable on Windows."}
+        import ctypes
+
+        port = int(cfg.settings.get("port", 8420))
+        ps_cmd = (
+            f"if (-not (Get-NetFirewallRule -DisplayName 'DeskDock Agent {port}' -ErrorAction SilentlyContinue)) {{ "
+            f"New-NetFirewallRule -DisplayName 'DeskDock Agent {port}' -Direction Inbound -Protocol TCP -LocalPort {port} -Action Allow -Profile Any | Out-Null }}"
+        )
+        rc = ctypes.windll.shell32.ShellExecuteW(
+            None,
+            "runas",
+            "powershell.exe",
+            f"-NoProfile -ExecutionPolicy Bypass -Command \"{ps_cmd}\"",
+            None,
+            0,
+        )
+        if rc <= 32:
+            return {"ok": False, "message": "Windows UAC prompt was cancelled or blocked."}
+        return {"ok": True, "message": f"Requested Windows Firewall rule for TCP port {port}."}
+
     @app.get("/api/layout", dependencies=[Depends(require_localhost)])
     async def get_layout() -> dict[str, Any]:
         return cfg.layout

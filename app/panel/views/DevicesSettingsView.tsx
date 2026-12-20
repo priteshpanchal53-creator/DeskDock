@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { GlassModal, GlassPanel } from '@shared/components';
+import { Icon } from '@shared/icons';
 import type { LayoutConfig } from '@shared/types';
 
 export interface PairedDevice {
@@ -57,6 +58,7 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
   const [releaseUrl, setReleaseUrl] = useState('');
   const [updateNote, setUpdateNote] = useState('');
   const [qrDataUrl, setQrDataUrl] = useState('');
+  const [firewallNote, setFirewallNote] = useState('');
 
   useEffect(() => {
     const lanUrl = pairInfo?.lan_url;
@@ -101,6 +103,27 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
   const handleRevoke = async (id: string) => {
     await fetch(`/api/devices/${encodeURIComponent(id)}/revoke`, { method: 'POST' });
     void loadAll();
+  };
+
+  const handleDeleteDevice = async (id: string) => {
+    await fetch(`/api/devices/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    void loadAll();
+  };
+
+  const handleAllowFirewall = async () => {
+    setFirewallNote('Opening Windows UAC prompt...');
+    try {
+      const res = await fetch('/api/system/firewall-rule', { method: 'POST' });
+      if (res.ok) {
+        const body = (await res.json()) as { ok: boolean; message: string };
+        setFirewallNote(body.message);
+      } else {
+        setFirewallNote('Failed to request firewall rule.');
+      }
+    } catch {
+      setFirewallNote('Agent offline.');
+    }
+    window.setTimeout(() => setFirewallNote(''), 4000);
   };
 
   const handleDecision = async (reqId: string, decision: 'allow' | 'deny') => {
@@ -249,19 +272,31 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
                       </span>
                     </div>
                   </div>
-                  {!dev.revoked && (
+                  <div className="dd-row-sm">
+                    {!dev.revoked && (
+                      <button
+                        type="button"
+                        className="dd-glass-danger-button dd-compact-btn"
+                        onClick={() => void handleRevoke(dev.id)}
+                      >
+                        <span className="dd-label-sm">Revoke</span>
+                      </button>
+                    )}
                     <button
                       type="button"
+                      aria-label={`Delete ${dev.name}`}
                       className="dd-glass-danger-button dd-compact-btn"
-                      onClick={() => void handleRevoke(dev.id)}
+                      style={{ padding: '0 10px' }}
+                      onClick={() => void handleDeleteDevice(dev.id)}
                     >
-                      <span className="dd-label-sm">Revoke</span>
+                      <Icon name="trash" size={14} />
                     </button>
-                  )}
+                  </div>
                 </div>
               ))
             )}
           </div>
+          {firewallNote && <p className="dd-body-md dd-accent">{firewallNote}</p>}
         </GlassPanel>
 
         {/* Host Settings */}
@@ -281,6 +316,18 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
             <div className="dd-glass-control dd-card-header" style={{ padding: '12px 14px' }}>
               <span className="dd-body-md">Port number</span>
               <span className="dd-title-md dd-tabular-nums">{settings?.port ?? 8420}</span>
+            </div>
+
+            <div className="dd-glass-control dd-card-header" style={{ padding: '12px 14px' }}>
+              <span className="dd-body-md">Windows Firewall</span>
+              <button
+                type="button"
+                className="dd-glass-accent-button dd-compact-btn"
+                style={{ height: 32, padding: '0 12px' }}
+                onClick={() => void handleAllowFirewall()}
+              >
+                <span className="dd-label-sm">Allow Port {settings?.port ?? 8420}</span>
+              </button>
             </div>
 
             <label className="dd-glass-control dd-card-header" style={{ padding: '12px 14px' }}>
@@ -328,6 +375,7 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
               </div>
             </div>
           </div>
+          {firewallNote && <p className="dd-body-md dd-accent">{firewallNote}</p>}
         </GlassPanel>
 
         {/* App Updates */}

@@ -361,6 +361,16 @@ class AgentConfig:
                 return True
         return False
 
+    def delete_device(self, device_id: str) -> bool:
+        """Permanently remove a device record from devices.json. Returns True if found."""
+        devices = self.devices_doc.get("devices", [])
+        filtered = [dev for dev in devices if dev.get("id") != device_id]
+        if len(filtered) == len(devices):
+            return False
+        self.devices_doc["devices"] = filtered
+        self.save_devices()
+        return True
+
     def list_devices(
         self,
         connected_ids: set[str] | None = None,
