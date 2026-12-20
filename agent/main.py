@@ -128,11 +128,12 @@ def create_app(
         lifespan=lifespan,
     )
     # Allow Capacitor Android WebView & local LAN origins to call pairing/bootstrap endpoints.
+    # Access is already restricted to loopback/private LAN IPs by `lan_only_guard`.
     app.add_middleware(
         CORSMiddleware,
-        allow_origin_regex=r"^(capacitor://localhost|ionic://localhost|https?://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:\d+)?)$",
-        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_origins=["*"],
+        allow_methods=["*"],
+        allow_headers=["*"],
     )
 
     @app.middleware("http")

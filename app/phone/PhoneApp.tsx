@@ -312,18 +312,19 @@ export function PhoneApp() {
         setAgentUrlInput(targetUrl);
 
         try {
-          const timeoutPromise = new Promise<never>((_, reject) =>
-            window.setTimeout(() => reject(new Error('Connection timed out after 5s')), 5000),
-          );
-
-          const res = await Promise.race([
-            fetch(`${targetUrl}/api/pair/request`, {
+          const controller = new AbortController();
+          const timer = window.setTimeout(() => controller.abort(), 5000);
+          let res: Response;
+          try {
+            res = await fetch(`${targetUrl}/api/pair/request`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(payload),
-            }),
-            timeoutPromise,
-          ]);
+              signal: controller.signal,
+            });
+          } finally {
+            window.clearTimeout(timer);
+          }
 
           if (res.status === 429) {
             setPairStatus('error');
@@ -416,10 +417,14 @@ export function PhoneApp() {
     setPairStatus('submitting');
     setPairMessage(`Testing ${targetUrl}...`);
     try {
-      const timeoutPromise = new Promise<never>((_, reject) =>
-        window.setTimeout(() => reject(new Error('Timed out after 4s')), 4000),
-      );
-      const res = await Promise.race([fetch(`${targetUrl}/health`), timeoutPromise]);
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 4000);
+      let res: Response;
+      try {
+        res = await fetch(`${targetUrl}/health`, { signal: controller.signal });
+      } finally {
+        window.clearTimeout(timer);
+      }
       if (res.ok) {
         const data = (await res.json()) as { version?: string };
         setPairStatus('idle');

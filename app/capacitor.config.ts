@@ -15,9 +15,9 @@ const config: CapacitorConfig = {
     cleartext: true,
   },
   plugins: {
-    // Route fetch() through native Android HTTP to avoid WebView CORS / PNA blocks on LAN IPs.
+    // Use Android WebView's Chromium network stack (matches Chrome LAN routing; CORS/PNA handled by agent).
     CapacitorHttp: {
-      enabled: true,
+      enabled: false,
     },
   },
 };
