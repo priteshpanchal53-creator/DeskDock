@@ -206,9 +206,10 @@ def create_app(
         }
 
     @app.get("/api/bootstrap", response_model=BootstrapResponse)
-    async def bootstrap(_device_id: str = Depends(require_device)) -> BootstrapResponse:
+    async def bootstrap(device_id: str = Depends(require_device)) -> BootstrapResponse:
+        cfg.touch_device(device_id)
         return BootstrapResponse(
-            layout=cfg.layout,
+            layout=cfg.get_device_layout(device_id),
             theme=cfg.theme,
             shortcuts_public=cfg.public_shortcuts(),
             capabilities={
@@ -315,7 +316,25 @@ def create_app(
     async def list_devices() -> dict[str, Any]:
         connected_ids = await manager.connected_device_ids()
         statuses = await manager.connected_statuses()
-        return {"devices": cfg.list_devices(connected_ids=connected_ids, statuses=statuses)}
+        transports = await manager.connected_transports()
+        return {"devices": cfg.list_devices(connected_ids=connected_ids, statuses=statuses, transports=transports)}
+
+    @app.patch("/api/devices/{device_id}", dependencies=[Depends(require_localhost)])
+    async def update_device(device_id: str, body: dict[str, Any]) -> dict[str, Any]:
+        updated = False
+        if "name" in body and isinstance(body["name"], str):
+            updated = cfg.rename_device(device_id, body["name"]) or updated
+        if "layout_id" in body:
+            lid = body["layout_id"]
+            if lid is not None and not isinstance(lid, str):
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid layout_id.")
+            if not cfg.assign_device_layout(device_id, lid):
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device or layout not found.")
+            updated = True
+            await manager.send_to_device(device_id, "layout", cfg.get_device_layout(device_id))
+        if not updated:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device not found or no changes.")
+        return {"device_id": device_id, "updated": True}
 
     @app.post("/api/devices/{device_id}/revoke", dependencies=[Depends(require_localhost)])
     async def revoke_device(device_id: str) -> dict[str, Any]:
@@ -367,8 +386,34 @@ def create_app(
         if "pages" not in layout or "grid" not in layout:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Layout must contain 'grid' and 'pages'.")
         saved = cfg.save_layout(layout)
-        await manager.broadcast_envelope("layout", saved)
+        # Only push shared default layout to devices that do not have a custom per-device layout assigned.
+        for cid in await manager.connected_device_ids():
+            await manager.send_to_device(cid, "layout", cfg.get_device_layout(cid))
         return saved
+
+    @app.get("/api/layouts", dependencies=[Depends(require_localhost)])
+    async def list_named_layouts() -> dict[str, Any]:
+        return {"layouts": list(cfg.layouts_doc.get("layouts", {}).values())}
+
+    @app.put("/api/layouts/{layout_id}", dependencies=[Depends(require_localhost)])
+    async def put_named_layout(layout_id: str, body: dict[str, Any]) -> dict[str, Any]:
+        layout_obj = body.get("layout")
+        name = str(body.get("name", layout_id))
+        if not isinstance(layout_obj, dict) or "pages" not in layout_obj or "grid" not in layout_obj:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Layout must contain 'grid' and 'pages'.")
+        saved = cfg.save_named_layout(layout_id, name, layout_obj)
+        for dev in cfg.devices_doc.get("devices", []):
+            if dev.get("layout_id") == layout_id:
+                await manager.send_to_device(str(dev["id"]), "layout", saved["layout"])
+        return saved
+
+    @app.delete("/api/layouts/{layout_id}", dependencies=[Depends(require_localhost)])
+    async def delete_named_layout(layout_id: str) -> dict[str, Any]:
+        if not cfg.delete_named_layout(layout_id):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Named layout not found.")
+        for cid in await manager.connected_device_ids():
+            await manager.send_to_device(cid, "layout", cfg.get_device_layout(cid))
+        return {"layout_id": layout_id, "deleted": True}
 
     @app.get("/api/theme", dependencies=[Depends(require_localhost)])
     async def get_theme() -> dict[str, Any]:
@@ -464,17 +509,24 @@ def create_app(
         return req.to_payload()
 
     @app.websocket("/ws")
-    async def websocket_endpoint(websocket: WebSocket, token: str | None = Query(default=None)) -> None:
+    async def websocket_endpoint(
+        websocket: WebSocket,
+        token: str | None = Query(default=None),
+        transport: str = Query(default="wifi"),
+    ) -> None:
         device_id = cfg.authenticate_token(token)
         if not device_id:
             await websocket.close(code=WS_CLOSE_UNAUTHORIZED, reason="Unauthorized")
             return
 
-        client = await manager.connect(websocket, device_id)
-        logger.info("Client connected: %s (total=%d)", device_id, await manager.count())
+        conn_type = "usb" if transport == "usb" else "wifi"
+        client_ip = websocket.client.host if websocket.client else None
+        cfg.touch_device(device_id, client_ip=client_ip, connection_type=conn_type)
+        client = await manager.connect(websocket, device_id, connection_type=conn_type)
+        logger.info("Client connected: %s via %s (total=%d)", device_id, conn_type, await manager.count())
         try:
             # Push initial configuration + one immediate snapshot so UI populates right away.
-            await manager.send_envelope(client, "layout", cfg.layout)
+            await manager.send_envelope(client, "layout", cfg.get_device_layout(device_id))
             await manager.send_envelope(client, "theme", cfg.theme)
             stats, activity = collector.next_snapshot()
             await manager.send_envelope(client, "stats", stats)

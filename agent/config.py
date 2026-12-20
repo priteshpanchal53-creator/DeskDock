@@ -6,6 +6,7 @@ Defaults match `app/shared/protocol.md` (port 8420, 12x12 integer grid, Inter, d
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import ipaddress
 import json
@@ -240,6 +241,11 @@ def default_ai_config() -> dict[str, Any]:
     }
 
 
+def _hash_key(raw_key: str) -> str:
+    """Return SHA-256 hex digest of a device key (never store plaintext keys)."""
+    return hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
+
+
 def _atomic_write_json(path: Path, data: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = path.with_suffix(path.suffix + ".tmp")
@@ -263,6 +269,10 @@ class AgentConfig:
         self.data_dir.mkdir(parents=True, exist_ok=True)
 
         self.layout: dict[str, Any] = _load_or_init(self.data_dir / "layout.json", default_layout)
+        self.layouts_doc: dict[str, Any] = _load_or_init(
+            self.data_dir / "layouts.json",
+            lambda: {"schema_version": 1, "layouts": {}},
+        )
         self.theme: dict[str, Any] = _load_or_init(self.data_dir / "theme.json", default_theme)
         self.settings: dict[str, Any] = _load_or_init(self.data_dir / "settings.json", default_settings)
         self.shortcuts_doc: dict[str, Any] = _load_or_init(self.data_dir / "shortcuts.json", default_shortcuts)
@@ -306,7 +316,7 @@ class AgentConfig:
         return None
 
     def authenticate_token(self, token: str | None) -> str | None:
-        """Validate a bearer/WS token using constant-time comparison.
+        """Validate a bearer/WS device key using constant-time hash comparison.
 
         Returns the matching device_id, or None if missing/invalid/revoked.
         """
@@ -314,11 +324,16 @@ class AgentConfig:
             return None
         if self._env_dev_token and hmac.compare_digest(token, self._env_dev_token):
             return DEV_DEVICE_ID
+        candidate_hash = _hash_key(token)
         for dev in self.devices_doc.get("devices", []):
             if dev.get("revoked"):
                 continue
-            stored = dev.get("token")
-            if isinstance(stored, str) and hmac.compare_digest(token, stored):
+            stored_hash = dev.get("key_hash")
+            if isinstance(stored_hash, str) and hmac.compare_digest(candidate_hash, stored_hash):
+                return str(dev["id"])
+            # Legacy plaintext fallback for Phase 1 dev entry or pre-Stage-2A devices.json
+            legacy = dev.get("token")
+            if isinstance(legacy, str) and hmac.compare_digest(token, legacy):
                 return str(dev["id"])
         return None
 
@@ -332,31 +347,120 @@ class AgentConfig:
     def save_devices(self) -> None:
         _atomic_write_json(self.data_dir / "devices.json", self.devices_doc)
 
-    def add_paired_device(self, name: str, model: str, client_ip: str | None = None) -> tuple[str, str]:
-        """Create and persist a newly paired device, returning `(device_id, token)`."""
+    def add_paired_device(
+        self,
+        name: str,
+        model: str,
+        client_ip: str | None = None,
+        connection_type: str = "wifi",
+        device_key: str | None = None,
+    ) -> tuple[str, str]:
+        """Create and persist a newly paired device, returning `(device_id, key)`.
+
+        Only the SHA-256 hash of the key is persisted to `devices.json`.
+        """
         device_id = f"dev_{secrets.token_hex(6)}"
-        token = secrets.token_urlsafe(32)
+        raw_key = device_key.strip() if isinstance(device_key, str) and device_key.strip() else secrets.token_urlsafe(32)
+        now_iso = utc_now_iso()
         entry = {
             "id": device_id,
             "name": name.strip()[:64] or "DeskDock Phone",
             "model": model.strip()[:64] or "Android",
             "last_ip": client_ip,
-            "token": token,
-            "created_at": utc_now_iso(),
-            "last_seen": utc_now_iso(),
+            "connection_type": connection_type if connection_type in ("wifi", "usb") else "wifi",
+            "key_hash": _hash_key(raw_key),
+            "paired_at": now_iso,
+            "created_at": now_iso,
+            "last_seen": now_iso,
+            "layout_id": None,
+            "theme_id": None,
             "revoked": False,
             "dev_only": False,
         }
         self.devices_doc.setdefault("devices", []).append(entry)
         self.save_devices()
-        return device_id, token
+        return device_id, raw_key
+
+    def touch_device(self, device_id: str, client_ip: str | None = None, connection_type: str | None = None) -> None:
+        """Update `last_seen` (and optional IP/transport) for an authenticated device."""
+        for dev in self.devices_doc.get("devices", []):
+            if dev.get("id") == device_id:
+                dev["last_seen"] = utc_now_iso()
+                if client_ip:
+                    dev["last_ip"] = client_ip
+                if connection_type in ("wifi", "usb"):
+                    dev["connection_type"] = connection_type
+                self.save_devices()
+                return
+
+    def rename_device(self, device_id: str, new_name: str) -> bool:
+        """Rename a paired device and persist."""
+        cleaned = new_name.strip()[:64]
+        if not cleaned:
+            return False
+        for dev in self.devices_doc.get("devices", []):
+            if dev.get("id") == device_id:
+                dev["name"] = cleaned
+                self.save_devices()
+                return True
+        return False
+
+    def assign_device_layout(self, device_id: str, layout_id: str | None) -> bool:
+        """Assign a named layout to a device (`None` resets to shared default layout)."""
+        if layout_id is not None and layout_id not in self.layouts_doc.get("layouts", {}):
+            return False
+        for dev in self.devices_doc.get("devices", []):
+            if dev.get("id") == device_id:
+                dev["layout_id"] = layout_id
+                self.save_devices()
+                return True
+        return False
+
+    def get_device_layout(self, device_id: str) -> dict[str, Any]:
+        """Return the assigned custom layout for `device_id`, or the shared default layout."""
+        for dev in self.devices_doc.get("devices", []):
+            if dev.get("id") == device_id:
+                lid = dev.get("layout_id")
+                if isinstance(lid, str):
+                    custom = self.layouts_doc.get("layouts", {}).get(lid)
+                    if isinstance(custom, dict) and isinstance(custom.get("layout"), dict):
+                        return custom["layout"]
+                break
+        return self.layout
+
+    def save_named_layout(self, layout_id: str, name: str, layout: dict[str, Any]) -> dict[str, Any]:
+        """Create or update a named per-device layout."""
+        updated = dict(layout)
+        updated["revision"] = int(updated.get("revision", 0)) + 1
+        updated["updated_at"] = utc_now_iso()
+        self.layouts_doc.setdefault("layouts", {})[layout_id] = {
+            "id": layout_id,
+            "name": name.strip()[:64] or layout_id,
+            "layout": updated,
+        }
+        _atomic_write_json(self.data_dir / "layouts.json", self.layouts_doc)
+        return self.layouts_doc["layouts"][layout_id]
+
+    def delete_named_layout(self, layout_id: str) -> bool:
+        layouts = self.layouts_doc.get("layouts", {})
+        if layout_id not in layouts:
+            return False
+        del layouts[layout_id]
+        _atomic_write_json(self.data_dir / "layouts.json", self.layouts_doc)
+        for dev in self.devices_doc.get("devices", []):
+            if dev.get("layout_id") == layout_id:
+                dev["layout_id"] = None
+        self.save_devices()
+        return True
 
     def revoke_device(self, device_id: str) -> bool:
-        """Mark a device token as revoked and persist. Returns True if found."""
+        """Mark a device revoked, remove its key hash/token, and persist."""
         for dev in self.devices_doc.get("devices", []):
             if dev.get("id") == device_id:
                 dev["revoked"] = True
                 dev["revoked_at"] = utc_now_iso()
+                dev.pop("key_hash", None)
+                dev.pop("token", None)
                 self.save_devices()
                 return True
         return False
@@ -375,10 +479,12 @@ class AgentConfig:
         self,
         connected_ids: set[str] | None = None,
         statuses: dict[str, dict[str, Any]] | None = None,
+        transports: dict[str, str] | None = None,
     ) -> list[dict[str, Any]]:
-        """Return safe device metadata (NEVER exposes stored tokens)."""
+        """Return safe device metadata (NEVER exposes stored key hashes/tokens)."""
         active = connected_ids or set()
         status_map = statuses or {}
+        transport_map = transports or {}
         result: list[dict[str, Any]] = []
         for dev in self.devices_doc.get("devices", []):
             dev_id = str(dev.get("id"))
@@ -389,8 +495,12 @@ class AgentConfig:
                     "name": dev.get("name"),
                     "model": dev.get("model"),
                     "last_ip": dev.get("last_ip"),
+                    "connection_type": transport_map.get(dev_id, dev.get("connection_type", "wifi")),
+                    "paired_at": dev.get("paired_at") or dev.get("created_at"),
                     "created_at": dev.get("created_at"),
                     "last_seen": dev.get("last_seen"),
+                    "layout_id": dev.get("layout_id"),
+                    "theme_id": dev.get("theme_id"),
                     "revoked": bool(dev.get("revoked", False)),
                     "dev_only": bool(dev.get("dev_only", False)),
                     "connected": dev_id in active,
