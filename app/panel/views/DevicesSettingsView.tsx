@@ -9,10 +9,20 @@ export interface PairedDevice {
   name: string;
   model: string;
   last_ip?: string | null;
+  connection_type?: 'wifi' | 'usb';
+  paired_at?: string;
+  last_seen?: string;
+  layout_id?: string | null;
   revoked: boolean;
   connected: boolean;
   dev_only?: boolean;
   viewport?: { width: number; height: number } | null;
+}
+
+export interface NamedLayoutItem {
+  id: string;
+  name: string;
+  layout: LayoutConfig;
 }
 
 export interface PendingRequest {
@@ -27,14 +37,41 @@ export interface PairInfo {
   pin: string;
   pin_formatted: string;
   qr_nonce: string;
+  check_code?: string;
   expires_at: string;
+  phone_port?: number;
+  wifi_enabled?: boolean;
+  usb_enabled?: boolean;
+  cert_fingerprint?: string;
+  cert_fingerprint_formatted?: string;
   lan_url?: string;
   lan_urls?: string[];
+}
+
+export interface UsbDeviceInfo {
+  serial: string;
+  adb_state: string;
+  status: 'detected' | 'authorized' | 'connected';
+  model: string;
+  reverse_active: boolean;
+  hint: string;
+}
+
+export interface UsbStatus {
+  usb_enabled: boolean;
+  adb_available: boolean;
+  adb_path?: string | null;
+  phone_port: number;
+  devices: UsbDeviceInfo[];
+  hint: string;
 }
 
 export interface HostSettings {
   host: string;
   port: number;
+  phone_port?: number;
+  wifi_enabled?: boolean;
+  usb_enabled?: boolean;
   update_interval_ms: number;
   start_with_windows: boolean;
   glass_fallback: boolean;
@@ -49,16 +86,39 @@ const CURRENT_VERSION = 'v0.2.0';
 const REPO_STORAGE_KEY = 'deskdock_github_repo';
 const APK_DOWNLOAD_URL = 'https://github.com/priteshpanchal53-creator/DeskDock/releases/latest/download/DeskDock.apk';
 
+function formatRelativeTime(iso?: string): string {
+  if (!iso) return '—';
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return '—';
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 15) return 'just now';
+  if (diffSec < 60) return `${diffSec}s ago`;
+  const min = Math.floor(diffSec / 60);
+  if (min < 60) return `${min}m ago`;
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return `${hr}h ago`;
+  return new Date(ts).toLocaleDateString();
+}
+
 export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsViewProps) {
   const [devices, setDevices] = useState<PairedDevice[]>([]);
+  const [namedLayouts, setNamedLayouts] = useState<NamedLayoutItem[]>([]);
   const [pending, setPending] = useState<PendingRequest[]>([]);
   const [pairInfo, setPairInfo] = useState<PairInfo | null>(null);
+  const [usbStatus, setUsbStatus] = useState<UsbStatus | null>(null);
   const [settings, setSettings] = useState<HostSettings | null>(null);
+  const [restartNotice, setRestartNotice] = useState(false);
+
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
+  const [usbActionNote, setUsbActionNote] = useState('');
+
   const [repoSlug, setRepoSlug] = useState(() => localStorage.getItem(REPO_STORAGE_KEY) || '');
   const [updateState, setUpdateState] = useState<'idle' | 'checking' | 'latest' | 'available' | 'error'>('idle');
   const [latestTag, setLatestTag] = useState('');
   const [releaseUrl, setReleaseUrl] = useState('');
   const [updateNote, setUpdateNote] = useState('');
+
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [installQrDataUrl, setInstallQrDataUrl] = useState('');
   const [pairUri, setPairUri] = useState('');
@@ -89,8 +149,13 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
       url: lanUrl,
       pin,
       pc: pairInfo?.pc_name || 'PC',
+      port: String(pairInfo?.phone_port ?? 8766),
     });
+    if (pairInfo?.qr_nonce) hashParams.set('nonce', pairInfo.qr_nonce);
+    if (pairInfo?.cert_fingerprint) hashParams.set('fp', pairInfo.cert_fingerprint);
+    if (pairInfo?.check_code) hashParams.set('cc', pairInfo.check_code);
     if (alts.length > 0) hashParams.set('alts', alts.join(','));
+
     const uri = `${lanUrl}/pair#${hashParams.toString()}`;
     setPairUri(uri);
     void QRCode.toDataURL(uri, {
@@ -100,20 +165,33 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
     })
       .then(setQrDataUrl)
       .catch(() => setQrDataUrl(''));
-  }, [pairInfo?.lan_url, pairInfo?.lan_urls, pairInfo?.pin, pairInfo?.pc_name, repoSlug]);
+  }, [
+    pairInfo?.lan_url,
+    pairInfo?.lan_urls,
+    pairInfo?.pin,
+    pairInfo?.pc_name,
+    pairInfo?.qr_nonce,
+    pairInfo?.cert_fingerprint,
+    pairInfo?.check_code,
+    pairInfo?.phone_port,
+  ]);
 
   const loadAll = useCallback(async () => {
     try {
-      const [devRes, pendRes, infoRes, setRes] = await Promise.all([
+      const [devRes, pendRes, infoRes, setRes, usbRes, layoutsRes] = await Promise.all([
         fetch('/api/devices'),
         fetch('/api/pair/pending'),
         fetch('/api/pair/info'),
         fetch('/api/settings'),
+        fetch('/api/usb/status'),
+        fetch('/api/layouts'),
       ]);
       if (devRes.ok) setDevices(((await devRes.json()) as { devices: PairedDevice[] }).devices);
       if (pendRes.ok) setPending(((await pendRes.json()) as { pending: PendingRequest[] }).pending);
       if (infoRes.ok) setPairInfo((await infoRes.json()) as PairInfo);
       if (setRes.ok) setSettings((await setRes.json()) as HostSettings);
+      if (usbRes.ok) setUsbStatus((await usbRes.json()) as UsbStatus);
+      if (layoutsRes.ok) setNamedLayouts(((await layoutsRes.json()) as { layouts: NamedLayoutItem[] }).layouts);
     } catch {
       // Agent offline; retry on next poll.
     }
@@ -133,6 +211,40 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
   const handleDeleteDevice = async (id: string) => {
     await fetch(`/api/devices/${encodeURIComponent(id)}`, { method: 'DELETE' });
     void loadAll();
+  };
+
+  const handleRenameDevice = async (id: string) => {
+    const clean = editingName.trim();
+    if (!clean) {
+      setEditingId(null);
+      return;
+    }
+    await fetch(`/api/devices/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: clean }),
+    });
+    setEditingId(null);
+    void loadAll();
+  };
+
+  const handleAssignLayout = async (deviceId: string, layoutId: string | null) => {
+    await fetch(`/api/devices/${encodeURIComponent(deviceId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ layout_id: layoutId }),
+    });
+    void loadAll();
+  };
+
+  const handleSaveSnapshotLayout = async (device: PairedDevice) => {
+    const lid = `dev_${device.id}`;
+    await fetch(`/api/layouts/${encodeURIComponent(lid)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: `${device.name} Layout`, layout }),
+    });
+    await handleAssignLayout(device.id, lid);
   };
 
   const handleAllowFirewall = async () => {
@@ -169,11 +281,36 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
     if (!settings) return;
     const next = { ...settings, ...patch };
     setSettings(next);
-    await fetch('/api/settings', {
+    const res = await fetch('/api/settings', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(next),
     });
+    if (res.ok) {
+      const saved = (await res.json()) as HostSettings & { restart_required?: boolean };
+      if (saved.restart_required) setRestartNotice(true);
+      void loadAll();
+    }
+  };
+
+  const handleUsbRefresh = async () => {
+    const res = await fetch('/api/usb/refresh', { method: 'POST' });
+    if (res.ok) setUsbStatus((await res.json()) as UsbStatus);
+  };
+
+  const handleUsbInstall = async (serial: string) => {
+    setUsbActionNote('Installing DeskDock.apk over USB...');
+    const res = await fetch(`/api/usb/devices/${encodeURIComponent(serial)}/install`, { method: 'POST' });
+    const body = (await res.json()) as { message?: string; detail?: string };
+    setUsbActionNote(body.message || body.detail || 'Done');
+    window.setTimeout(() => setUsbActionNote(''), 5000);
+  };
+
+  const handleUsbLaunch = async (serial: string) => {
+    const res = await fetch(`/api/usb/devices/${encodeURIComponent(serial)}/launch`, { method: 'POST' });
+    const body = (await res.json()) as { message?: string; detail?: string };
+    setUsbActionNote(body.message || body.detail || 'Launched');
+    window.setTimeout(() => setUsbActionNote(''), 4000);
   };
 
   const checkForUpdates = async () => {
@@ -200,11 +337,7 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
       const tag = (data.tag_name || '').trim();
       setLatestTag(tag);
       setReleaseUrl(data.html_url || `https://github.com/${clean}/releases`);
-      if (tag && tag !== CURRENT_VERSION) {
-        setUpdateState('available');
-      } else {
-        setUpdateState('latest');
-      }
+      setUpdateState(tag && tag !== CURRENT_VERSION ? 'available' : 'latest');
     } catch {
       setUpdateState('error');
       setUpdateNote('Could not reach GitHub. Check your internet connection.');
@@ -221,10 +354,16 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
     URL.revokeObjectURL(url);
   };
 
+  const phonePort = settings?.phone_port ?? pairInfo?.phone_port ?? 8766;
+  const layoutOptions = [
+    { value: '', label: 'Shared default' },
+    ...namedLayouts.map((nl) => ({ value: nl.id, label: nl.name })),
+  ];
+
   return (
     <div className="dd-devices-grid">
       <div className="dd-col-7">
-        {/* Pending Approval Queue */}
+        {/* Pending Approval Queue ("Ask PC") */}
         {pending.length > 0 && (
           <GlassPanel className="dd-card-compact">
             <div className="dd-card-header">
@@ -269,11 +408,11 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
 
           <div>
             {devices.length === 0 ? (
-              <p className="dd-body-md dd-muted">No paired devices yet. Use the PIN on the right to pair a phone.</p>
+              <p className="dd-body-md dd-muted">No paired devices yet. Click Pair New Phone or scan the QR on the right.</p>
             ) : (
               devices.map((dev) => (
-                <div key={dev.id} className="dd-shortcut-row">
-                  <div className="dd-row-md">
+                <div key={dev.id} className="dd-shortcut-row" style={{ flexWrap: 'wrap', gap: 10 }}>
+                  <div className="dd-row-md" style={{ minWidth: 200, flex: 1 }}>
                     <span
                       className="dd-dot"
                       style={{
@@ -284,28 +423,86 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
                             : 'var(--color-on-surface-subtle)',
                       }}
                     />
-                    <div className="dd-stack-xs">
-                      <span className="dd-title-md">
-                        {dev.name} ({dev.model})
-                      </span>
+                    <div className="dd-stack-xs" style={{ minWidth: 0 }}>
+                      {editingId === dev.id ? (
+                        <div className="dd-row-sm">
+                          <input
+                            type="text"
+                            value={editingName}
+                            onChange={(e) => setEditingName(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') void handleRenameDevice(dev.id);
+                              if (e.key === 'Escape') setEditingId(null);
+                            }}
+                            className="dd-glass-input"
+                            style={{ height: 30, padding: '0 8px', width: 160 }}
+                          />
+                          <button
+                            type="button"
+                            className="dd-glass-accent-button dd-compact-btn"
+                            style={{ height: 30, padding: '0 10px' }}
+                            onClick={() => void handleRenameDevice(dev.id)}
+                          >
+                            <span className="dd-label-sm">Save</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="dd-row-sm">
+                          <span className="dd-title-md">
+                            {dev.name} ({dev.model})
+                          </span>
+                          <span className="dd-glass-control dd-badge-pill dd-label-sm dd-accent">
+                            {(dev.connection_type || 'wifi').toUpperCase()}
+                          </span>
+                        </div>
+                      )}
                       <span className="dd-body-md dd-muted">
                         {dev.revoked
                           ? 'Revoked'
                           : dev.connected
-                            ? `${dev.last_ip || 'Local'} · Connected${dev.viewport ? ` · ${dev.viewport.width}×${dev.viewport.height}` : ''}`
-                            : dev.last_ip || 'Offline'}
+                            ? `${dev.last_ip || 'USB'} · Connected${dev.viewport ? ` · ${dev.viewport.width}×${dev.viewport.height}` : ''}`
+                            : `Last seen ${formatRelativeTime(dev.last_seen)}${dev.last_ip ? ` · ${dev.last_ip}` : ''}`}
                       </span>
                     </div>
                   </div>
-                  <div className="dd-row-sm">
+
+                  <div className="dd-row-sm" style={{ flexWrap: 'wrap' }}>
                     {!dev.revoked && (
-                      <button
-                        type="button"
-                        className="dd-glass-danger-button dd-compact-btn"
-                        onClick={() => void handleRevoke(dev.id)}
-                      >
-                        <span className="dd-label-sm">Revoke</span>
-                      </button>
+                      <>
+                        <GlassSelect
+                          ariaLabel={`Layout for ${dev.name}`}
+                          value={dev.layout_id || ''}
+                          onChange={(val) => void handleAssignLayout(dev.id, val ? String(val) : null)}
+                          options={layoutOptions}
+                        />
+                        <button
+                          type="button"
+                          title="Save current editor layout exclusively for this phone"
+                          className="dd-glass-control dd-compact-btn"
+                          style={{ height: 34, padding: '0 10px' }}
+                          onClick={() => void handleSaveSnapshotLayout(dev)}
+                        >
+                          <span className="dd-label-sm">Custom</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="dd-glass-control dd-compact-btn"
+                          style={{ height: 34, padding: '0 10px' }}
+                          onClick={() => {
+                            setEditingId(dev.id);
+                            setEditingName(dev.name);
+                          }}
+                        >
+                          <span className="dd-label-sm">Rename</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="dd-glass-danger-button dd-compact-btn"
+                          onClick={() => void handleRevoke(dev.id)}
+                        >
+                          <span className="dd-label-sm">Revoke</span>
+                        </button>
+                      </>
                     )}
                     <button
                       type="button"
@@ -321,26 +518,118 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
               ))
             )}
           </div>
-          {firewallNote && <p className="dd-body-md dd-accent">{firewallNote}</p>}
         </GlassPanel>
 
-        {/* Host Settings */}
+        {/* USB Mode (adb reverse) */}
         <GlassPanel className="dd-card-compact">
-          <h2 className="dd-headline-md">Host Settings</h2>
+          <div className="dd-card-header">
+            <h2 className="dd-headline-md">USB Mode (ADB Reverse)</h2>
+            <div className="dd-row-sm">
+              <span className="dd-label-sm dd-muted">
+                {usbStatus?.adb_available ? 'ADB READY' : 'ADB NOT FOUND'}
+              </span>
+              <button
+                type="button"
+                className="dd-glass-control dd-compact-btn"
+                style={{ height: 30, padding: '0 10px' }}
+                onClick={() => void handleUsbRefresh()}
+              >
+                <span className="dd-label-sm">Refresh</span>
+              </button>
+            </div>
+          </div>
+
+          <p className="dd-body-md dd-muted">{usbStatus?.hint ?? 'Checking USB status...'}</p>
+
+          {usbStatus?.devices && usbStatus.devices.length > 0 && (
+            <div>
+              {usbStatus.devices.map((u) => (
+                <div key={u.serial} className="dd-shortcut-row">
+                  <div className="dd-row-md">
+                    <span
+                      className="dd-dot"
+                      style={{
+                        backgroundColor:
+                          u.status === 'connected'
+                            ? 'var(--color-accent)'
+                            : u.status === 'authorized'
+                              ? 'var(--color-accent-amber)'
+                              : 'var(--color-warning-red)',
+                      }}
+                    />
+                    <div className="dd-stack-xs">
+                      <span className="dd-title-md">
+                        {u.model} ({u.serial})
+                      </span>
+                      <span className="dd-body-md dd-muted">
+                        {u.status.toUpperCase()} — {u.hint}
+                      </span>
+                    </div>
+                  </div>
+                  {u.adb_state === 'device' && (
+                    <div className="dd-row-sm">
+                      <button
+                        type="button"
+                        className="dd-glass-control dd-compact-btn"
+                        style={{ height: 32, padding: '0 10px' }}
+                        onClick={() => void handleUsbInstall(u.serial)}
+                      >
+                        <span className="dd-label-sm">Install APK</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="dd-glass-accent-button dd-compact-btn"
+                        style={{ height: 32, padding: '0 10px' }}
+                        onClick={() => void handleUsbLaunch(u.serial)}
+                      >
+                        <span className="dd-label-sm">Launch</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+          {usbActionNote && <p className="dd-body-md dd-accent">{usbActionNote}</p>}
+        </GlassPanel>
+
+        {/* Host & Connection Settings */}
+        <GlassPanel className="dd-card-compact">
+          <div className="dd-card-header">
+            <h2 className="dd-headline-md">Connection &amp; Host Settings</h2>
+            <span className="dd-label-sm dd-muted">PANEL 127.0.0.1:{settings?.port ?? 8420}</span>
+          </div>
+
+          {restartNotice && (
+            <p className="dd-body-md" style={{ color: 'var(--color-accent-amber)' }}>
+              Restart DeskDockAgent to apply Wi-Fi or port changes.
+            </p>
+          )}
+
           <div className="dd-grid-2">
             <label className="dd-glass-control dd-card-header" style={{ padding: '12px 14px' }}>
-              <span className="dd-body-md">Start with Windows</span>
+              <span className="dd-body-md">Wi-Fi Mode (HTTPS)</span>
               <input
                 type="checkbox"
-                checked={settings?.start_with_windows ?? false}
-                onChange={(e) => void handleSaveSetting({ start_with_windows: e.target.checked })}
+                checked={settings?.wifi_enabled ?? true}
+                onChange={(e) => void handleSaveSetting({ wifi_enabled: e.target.checked })}
+                className="dd-checkbox"
+              />
+            </label>
+
+            <label className="dd-glass-control dd-card-header" style={{ padding: '12px 14px' }}>
+              <span className="dd-body-md">USB Mode (ADB)</span>
+              <input
+                type="checkbox"
+                checked={settings?.usb_enabled ?? true}
+                onChange={(e) => void handleSaveSetting({ usb_enabled: e.target.checked })}
                 className="dd-checkbox"
               />
             </label>
 
             <div className="dd-glass-control dd-card-header" style={{ padding: '12px 14px' }}>
-              <span className="dd-body-md">Port number</span>
-              <span className="dd-title-md dd-tabular-nums">{settings?.port ?? 8420}</span>
+              <span className="dd-body-md">Phone HTTPS Port</span>
+              <span className="dd-title-md dd-tabular-nums">{phonePort}</span>
             </div>
 
             <div className="dd-glass-control dd-card-header" style={{ padding: '12px 14px' }}>
@@ -351,9 +640,19 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
                 style={{ height: 32, padding: '0 12px' }}
                 onClick={() => void handleAllowFirewall()}
               >
-                <span className="dd-label-sm">Allow Port {settings?.port ?? 8420}</span>
+                <span className="dd-label-sm">Allow Port {phonePort}</span>
               </button>
             </div>
+
+            <label className="dd-glass-control dd-card-header" style={{ padding: '12px 14px' }}>
+              <span className="dd-body-md">Start with Windows</span>
+              <input
+                type="checkbox"
+                checked={settings?.start_with_windows ?? false}
+                onChange={(e) => void handleSaveSetting({ start_with_windows: e.target.checked })}
+                className="dd-checkbox"
+              />
+            </label>
 
             <div className="dd-glass-control dd-card-header" style={{ padding: '12px 14px' }}>
               <span className="dd-body-md">Update interval</span>
@@ -401,6 +700,11 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
               </div>
             </div>
           </div>
+
+          <p className="dd-body-md dd-muted">
+            Firewall hint: set your PC&apos;s Wi-Fi profile to <strong>Private</strong> and allow inbound TCP port{' '}
+            <strong className="dd-tabular-nums">{phonePort}</strong>.
+          </p>
           {firewallNote && <p className="dd-body-md dd-accent">{firewallNote}</p>}
         </GlassPanel>
 
@@ -454,11 +758,11 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
         </GlassPanel>
       </div>
 
-      {/* Right: Live Pairing PIN Card */}
+      {/* Right: Pair New Phone Card (QR, PIN, Check Code, TLS Fingerprint, LAN IPs) */}
       <GlassModal className="dd-col-5">
         <div className="dd-card-header" style={{ width: '100%' }}>
-          <h2 className="dd-headline-md">Pair New Device</h2>
-          <span className="dd-label-sm dd-accent">LIVE</span>
+          <h2 className="dd-headline-md">Pair New Phone</h2>
+          <span className="dd-label-sm dd-accent">HTTPS TLS</span>
         </div>
 
         <div className="dd-qr-box" aria-label="DeskDock pairing QR code">
@@ -467,7 +771,7 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
               src={qrDataUrl}
               width={172}
               height={172}
-              alt="Scan with phone camera or Google Lens to pair DeskDock"
+              alt="Scan with phone camera or DeskDock app to pair"
               style={{ display: 'block', borderRadius: 8 }}
             />
           ) : (
@@ -475,14 +779,26 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
           )}
         </div>
 
-        <div className="dd-stack-xs">
-          <span className="dd-label-sm dd-muted">PC ADDRESS ({pairInfo?.pc_name ?? 'PC'})</span>
-          <span className="dd-title-md dd-tabular-nums">{pairInfo?.lan_url ?? 'http://127.0.0.1:8420'}</span>
-          <span className="dd-label-sm dd-muted" style={{ marginTop: 8 }}>PAIRING PIN</span>
+        <div className="dd-stack-xs" style={{ width: '100%' }}>
+          <span className="dd-label-sm dd-muted">CHECK CODE (2-MIN ONE-TIME)</span>
+          <span className="dd-headline-lg dd-accent dd-tabular-nums">{pairInfo?.check_code ?? '— —'}</span>
+
+          <span className="dd-label-sm dd-muted" style={{ marginTop: 6 }}>MANUAL FALLBACK PIN</span>
           <span className="dd-display-lg dd-accent">{pairInfo?.pin_formatted ?? '— —'}</span>
-          <p className="dd-body-md dd-muted">
-            Scan this QR code with your phone camera or Google Lens to open DeskDock and connect automatically, or enter the PC address and PIN manually.
-          </p>
+
+          <span className="dd-label-sm dd-muted" style={{ marginTop: 6 }}>LAN ADDRESSES ({pairInfo?.pc_name ?? 'PC'})</span>
+          {(pairInfo?.lan_urls && pairInfo.lan_urls.length > 0 ? pairInfo.lan_urls : [pairInfo?.lan_url ?? `https://127.0.0.1:${phonePort}`]).map((u) => (
+            <span key={u} className="dd-body-md dd-tabular-nums">{u}</span>
+          ))}
+
+          {pairInfo?.cert_fingerprint && (
+            <>
+              <span className="dd-label-sm dd-muted" style={{ marginTop: 6 }}>TLS CERT SHA-256</span>
+              <span className="dd-label-sm dd-tabular-nums dd-muted" style={{ wordBreak: 'break-all' }}>
+                {pairInfo.cert_fingerprint.slice(0, 24)}…
+              </span>
+            </>
+          )}
         </div>
 
         <div className="dd-row-sm" style={{ width: '100%' }}>
@@ -492,7 +808,7 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
             style={{ flex: 1 }}
             onClick={() => void handleRegenPin()}
           >
-            <span className="dd-label-lg">Regenerate PIN</span>
+            <span className="dd-label-lg">New Secret</span>
           </button>
           <button
             type="button"
@@ -501,7 +817,7 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
             style={{ flex: 1 }}
             onClick={() => setShowQrPopup(true)}
           >
-            <span className="dd-label-lg">2-Step QR Popup</span>
+            <span className="dd-label-lg">Pair Modal</span>
           </button>
         </div>
 
@@ -540,10 +856,10 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
             <GlassModal className="dd-card" style={{ gap: 'var(--space-gutter-lg)' }}>
               <div className="dd-card-header">
                 <h2 className="dd-headline-md">Pair a phone with {pairInfo?.pc_name ?? 'your PC'}</h2>
-                <span className="dd-label-sm dd-accent">PIN {pairInfo?.pin_formatted ?? '— —'}</span>
+                <span className="dd-label-sm dd-accent">CHECK CODE {pairInfo?.check_code ?? '—'}</span>
               </div>
               <p className="dd-body-md dd-muted">
-                No USB cable, developer options, or ADB needed. Both the phone and this PC must be on the same Wi-Fi network.
+                All phone traffic uses pinned HTTPS on port {phonePort}. Works over Wi-Fi or USB (adb reverse).
               </p>
 
               <div className="dd-grid-2" style={{ alignItems: 'start', textAlign: 'center' }}>
@@ -560,7 +876,7 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
                 </div>
 
                 <div className="dd-stack-sm" style={{ alignItems: 'center' }}>
-                  <span className="dd-title-md">2. Scan this with the phone&apos;s camera</span>
+                  <span className="dd-title-md">2. Scan with phone camera or DeskDock</span>
                   <div className="dd-qr-box">
                     {qrDataUrl ? (
                       <img src={qrDataUrl} width={172} height={172} alt="Pair DeskDock QR" style={{ display: 'block', borderRadius: 8 }} />
@@ -569,8 +885,8 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
                     )}
                   </div>
                   <span className="dd-body-md dd-muted">
-                    Open the link it shows and tap <strong>Open in DeskDock</strong>, or tap <strong>Scan QR</strong> inside the app. Confirm PIN{' '}
-                    <strong className="dd-accent">{pairInfo?.pin_formatted ?? '— —'}</strong>.
+                    Confirm check code <strong className="dd-accent">{pairInfo?.check_code ?? '—'}</strong> (PIN fallback:{' '}
+                    <strong>{pairInfo?.pin_formatted ?? '—'}</strong>). Secret works once for 2 minutes.
                   </span>
                 </div>
               </div>

@@ -148,6 +148,10 @@
         var url = params.get('url') || '';
         var alts = params.get('alts') || '';
         var pin = params.get('pin') || '';
+        var nonce = params.get('nonce') || '';
+        var fp = params.get('fp') || '';
+        var cc = params.get('cc') || '';
+        var port = params.get('port') || '';
         var pc = params.get('pc') || 'your PC';
 
         var desc = document.getElementById('pair-desc');
@@ -174,8 +178,11 @@
           'url=' +
           encodeURIComponent(url) +
           (alts ? '&alts=' + encodeURIComponent(alts) : '') +
-          '&pin=' +
-          encodeURIComponent(pin) +
+          (pin ? '&pin=' + encodeURIComponent(pin) : '') +
+          (nonce ? '&nonce=' + encodeURIComponent(nonce) : '') +
+          (fp ? '&fp=' + encodeURIComponent(fp) : '') +
+          (cc ? '&cc=' + encodeURIComponent(cc) : '') +
+          (port ? '&port=' + encodeURIComponent(port) : '') +
           '&pc=' +
           encodeURIComponent(pc);
 
