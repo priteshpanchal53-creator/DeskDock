@@ -9,6 +9,7 @@ Security rules honored:
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import secrets
 import socket
@@ -20,7 +21,7 @@ from typing import Any, Literal
 
 PairingStatus = Literal["pending", "approved", "denied", "expired"]
 
-PIN_TTL_SECONDS = 300
+PIN_TTL_SECONDS = 120  # 2-minute one-time pairing secret & PIN
 REQUEST_TTL_SECONDS = 120
 RATE_LIMIT_WINDOW_SECONDS = 60.0
 RATE_LIMIT_MAX_ATTEMPTS = 5
@@ -102,9 +103,15 @@ class PairingManager:
         bucket.append(now)
         return True
 
-    def get_pairing_info(self, advertised_ip: str | None) -> dict[str, Any]:
+    def compute_check_code(self, cert_fingerprint: str = "") -> str:
+        """Compute short mutual check code from pairing secret + TLS cert fingerprint."""
+        digest = hashlib.sha256(f"{self._qr_nonce}:{cert_fingerprint.lower()}".encode("utf-8")).hexdigest()[:6].upper()
+        return f"{digest[:3]} {digest[3:]}"
+
+    def get_pairing_info(self, advertised_ip: str | None, cert_fingerprint: str = "") -> dict[str, Any]:
         """Localhost-only pairing info for the Control Panel QR/PIN modal."""
         self._ensure_fresh_pin()
+        check_code = self.compute_check_code(cert_fingerprint)
         qr_payload = {
             "service": "DeskDock",
             "pc_name": self.pc_name,
@@ -112,25 +119,32 @@ class PairingManager:
             "port": self.port,
             "qr_nonce": self._qr_nonce,
             "pin": self._pin,
+            "fp": cert_fingerprint,
+            "check_code": check_code,
         }
         return {
             "pc_name": self.pc_name,
             "pin": self._pin,
             "pin_formatted": f"{self._pin[:3]} {self._pin[3:]}",
             "qr_nonce": self._qr_nonce,
+            "check_code": check_code,
             "expires_at": _iso_from_epoch(self._pin_expires_at),
             "qr_payload": qr_payload,
         }
 
-    def verify_pin_or_nonce(self, pin: str | None, qr_nonce: str | None) -> bool:
+    def verify_pin_or_nonce(self, pin: str | None, qr_nonce: str | None, *, consume: bool = True) -> bool:
         self._ensure_fresh_pin()
+        matched = False
         if qr_nonce and hmac.compare_digest(qr_nonce.strip(), self._qr_nonce):
-            return True
-        if pin:
+            matched = True
+        elif pin:
             normalized = "".join(ch for ch in pin if ch.isdigit())
             if len(normalized) == 6 and hmac.compare_digest(normalized, self._pin):
-                return True
-        return False
+                matched = True
+        if matched and consume:
+            # One-time secret: rotate immediately after successful pairing.
+            self.regenerate_pin()
+        return matched
 
     def create_pending_request(self, device_name: str, model: str, client_ip: str) -> PendingPairRequest:
         self._prune_requests()

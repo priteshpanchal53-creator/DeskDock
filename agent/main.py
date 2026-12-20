@@ -251,12 +251,18 @@ def create_app(
 
         # If phone supplied a PIN or QR nonce, validate strictly (wrong code -> 403).
         if payload.pin or payload.qr_nonce:
-            if not pairing.verify_pin_or_nonce(payload.pin, payload.qr_nonce):
+            if not pairing.verify_pin_or_nonce(payload.pin, payload.qr_nonce, consume=True):
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="Invalid or expired pairing PIN/QR code.",
                 )
-            device_id, token = cfg.add_paired_device(payload.device_name, payload.model, client_ip)
+            device_id, token = cfg.add_paired_device(
+                payload.device_name,
+                payload.model,
+                client_ip,
+                connection_type=payload.connection_type,
+                device_key=payload.device_key,
+            )
             req = pairing.create_pending_request(payload.device_name, payload.model, client_ip)
             pairing.resolve_request(req.request_id, "allow", device_id=device_id, token=token)
             pairing.consume_status_response(req.request_id)  # mark token delivered
@@ -266,7 +272,7 @@ def create_app(
                 status="approved",
                 pc_name=pairing.pc_name,
                 device_id=device_id,
-                token=token,
+                token=None if payload.device_key else token,
             )
 
         # No PIN/QR: queue pending request for manual PC approval.
@@ -292,7 +298,7 @@ def create_app(
     async def pair_info() -> dict[str, Any]:
         lan_ip = _lan_ip()
         p_port = int(cfg.settings.get("phone_port", 8766))
-        info = pairing.get_pairing_info(advertised_ip=lan_ip)
+        info = pairing.get_pairing_info(advertised_ip=lan_ip, cert_fingerprint=tls_identity.fingerprint_sha256)
         info["phone_port"] = p_port
         info["wifi_enabled"] = bool(cfg.settings.get("wifi_enabled", True))
         info["usb_enabled"] = bool(cfg.settings.get("usb_enabled", True))
@@ -307,7 +313,7 @@ def create_app(
         pairing.regenerate_pin()
         lan_ip = _lan_ip()
         p_port = int(cfg.settings.get("phone_port", 8766))
-        info = pairing.get_pairing_info(advertised_ip=lan_ip)
+        info = pairing.get_pairing_info(advertised_ip=lan_ip, cert_fingerprint=tls_identity.fingerprint_sha256)
         info["phone_port"] = p_port
         info["wifi_enabled"] = bool(cfg.settings.get("wifi_enabled", True))
         info["usb_enabled"] = bool(cfg.settings.get("usb_enabled", True))
@@ -779,12 +785,18 @@ def create_phone_app(panel_app: FastAPI) -> FastAPI:
                 detail="Too many pairing attempts. Please wait a minute and try again.",
             )
         if payload.pin or payload.qr_nonce:
-            if not pairing.verify_pin_or_nonce(payload.pin, payload.qr_nonce):
+            if not pairing.verify_pin_or_nonce(payload.pin, payload.qr_nonce, consume=True):
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="Invalid or expired pairing PIN/QR code.",
                 )
-            device_id, token = cfg.add_paired_device(payload.device_name, payload.model, client_ip)
+            device_id, token = cfg.add_paired_device(
+                payload.device_name,
+                payload.model,
+                client_ip,
+                connection_type=payload.connection_type,
+                device_key=payload.device_key,
+            )
             req = pairing.create_pending_request(payload.device_name, payload.model, client_ip)
             pairing.resolve_request(req.request_id, "allow", device_id=device_id, token=token)
             pairing.consume_status_response(req.request_id)
@@ -793,7 +805,7 @@ def create_phone_app(panel_app: FastAPI) -> FastAPI:
                 status="approved",
                 pc_name=pairing.pc_name,
                 device_id=device_id,
-                token=token,
+                token=None if payload.device_key else token,
             )
         req = pairing.create_pending_request(payload.device_name, payload.model, client_ip)
         return PairResultResponse(request_id=req.request_id, status="pending", pc_name=pairing.pc_name)

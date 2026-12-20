@@ -172,6 +172,8 @@ class PairRequestPayload(BaseModel):
     model: str = Field(default="Android", max_length=64)
     pin: str | None = Field(default=None, max_length=12)
     qr_nonce: str | None = Field(default=None, max_length=64)
+    device_key: str | None = Field(default=None, min_length=16, max_length=128)
+    connection_type: Literal["wifi", "usb"] = "wifi"
 
 
 class PairResultResponse(BaseModel):
@@ -180,6 +182,7 @@ class PairResultResponse(BaseModel):
     pc_name: str
     device_id: str | None = None
     token: str | None = None
+    check_code: str | None = None
 
 
 class PairDecisionPayload(BaseModel):
