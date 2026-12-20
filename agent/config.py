@@ -18,7 +18,7 @@ from .schemas import PublicShortcut, utc_now_iso
 
 DEFAULT_HOST = "0.0.0.0"  # Accepts PC localhost + private LAN; middleware blocks non-LAN IPs.
 DEFAULT_PORT = 8420
-DEFAULT_UPDATE_INTERVAL_MS = 1000
+DEFAULT_UPDATE_INTERVAL_MS = 250
 DEV_DEVICE_ID = "dev_local_phase1"
 
 

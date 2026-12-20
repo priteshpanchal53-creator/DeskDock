@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Icon } from '../icons';
 import { getLoadColorVar } from '../types';
 
 export interface SurfaceProps {
@@ -43,6 +44,93 @@ export function GlassControl({ children, className = '', style }: SurfaceProps) 
   return (
     <div className={`dd-glass-control ${className}`.trim()} style={style}>
       {children}
+    </div>
+  );
+}
+
+export interface GlassSelectOption<T extends string | number = string> {
+  value: T;
+  label: string;
+}
+
+export interface GlassSelectProps<T extends string | number = string> {
+  value: T;
+  options: GlassSelectOption<T>[];
+  onChange: (value: T) => void;
+  ariaLabel?: string;
+  className?: string;
+  style?: CSSProperties;
+}
+
+export function GlassSelect<T extends string | number = string>({
+  value,
+  options,
+  onChange,
+  ariaLabel,
+  className = '',
+  style,
+}: GlassSelectProps<T>) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const selected = options.find((opt) => opt.value === value) ?? options[0];
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className={`dd-glass-select ${className}`.trim()} style={style}>
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={ariaLabel}
+        className="dd-glass-input dd-glass-select-trigger"
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <span className="dd-truncate">{selected?.label ?? String(value)}</span>
+        <span className="dd-glass-select-chevron" data-open={open}>
+          <Icon name="arrow_down" size={14} />
+        </span>
+      </button>
+
+      {open && (
+        <div role="listbox" className="dd-glass-modal dd-glass-select-menu">
+          {options.map((opt) => {
+            const active = opt.value === value;
+            return (
+              <button
+                key={String(opt.value)}
+                type="button"
+                role="option"
+                aria-selected={active}
+                className={`dd-glass-select-option ${active ? 'dd-glass-pill-active' : ''}`.trim()}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+              >
+                <span>{opt.label}</span>
+                {active && <Icon name="check" size={14} />}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

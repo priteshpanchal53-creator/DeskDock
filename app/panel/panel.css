@@ -385,3 +385,81 @@
   accent-color: var(--color-accent);
   cursor: pointer;
 }
+
+/* Custom Frosted-Glass Dropdown (replaces native OS select popup) */
+.dd-glass-select {
+  position: relative;
+  display: inline-flex;
+  min-width: 132px;
+}
+
+.dd-glass-select-trigger {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--color-on-surface);
+  font-size: var(--text-body-md-size);
+  cursor: pointer;
+  text-align: left;
+}
+
+.dd-glass-select-chevron {
+  display: inline-flex;
+  color: var(--color-on-surface-muted);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dd-glass-select-chevron[data-open='true'] {
+  transform: rotate(180deg);
+  color: var(--color-accent);
+}
+
+.dd-glass-select-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 100%;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: var(--z-modal);
+  border-radius: var(--radius-control);
+}
+
+.dd-glass-select-option {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-on-surface-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: var(--text-body-md-size);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    color var(--duration-state-change) var(--ease-state-change),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dd-glass-select-option:hover {
+  color: var(--color-on-surface);
+}
+
+.dd-glass-select-option:active {
+  transform: scale(0.97, 0.93);
+}
+
+.dd-glass-select-option[aria-selected='true'] {
+  color: var(--color-accent);
+  font-weight: var(--font-weight-medium);
+}

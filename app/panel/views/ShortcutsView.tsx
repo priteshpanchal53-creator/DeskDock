@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GlassModal, GlassPanel } from '@shared/components';
+import { GlassModal, GlassPanel, GlassSelect } from '@shared/components';
 import { Icon } from '@shared/icons';
 import type { IconName, ShortcutType } from '@shared/types';
 
@@ -143,19 +143,21 @@ export function ShortcutsView({ shortcuts, onSaveShortcut, onDeleteShortcut }: S
           </div>
         </div>
 
-        <label className="dd-stack-xs">
+        <div className="dd-stack-xs">
           <span className="dd-label-sm dd-muted">ACTION TYPE</span>
-          <select
+          <GlassSelect
+            ariaLabel="Action type"
             value={type}
-            onChange={(e) => setType(e.target.value as ShortcutType)}
-            className="dd-glass-input dd-field-input"
-          >
-            <option value="hotkey">Hotkey combo</option>
-            <option value="system">System command</option>
-            <option value="open_url">Open URL</option>
-            <option value="macro">Macro (runs with user rights)</option>
-          </select>
-        </label>
+            onChange={(val) => setType(val as ShortcutType)}
+            style={{ width: '100%' }}
+            options={[
+              { value: 'hotkey', label: 'Hotkey combo' },
+              { value: 'system', label: 'System command' },
+              { value: 'open_url', label: 'Open URL' },
+              { value: 'macro', label: 'Macro (runs with user rights)' },
+            ]}
+          />
+        </div>
 
         <label className="dd-stack-xs">
           <span className="dd-label-sm dd-muted">

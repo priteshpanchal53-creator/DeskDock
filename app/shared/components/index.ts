@@ -3,6 +3,7 @@ export {
   GlassModal,
   GlassPanel,
   GlassPill,
+  GlassSelect,
   GlassStrip,
   ProgressBar,
   SegmentedBar,

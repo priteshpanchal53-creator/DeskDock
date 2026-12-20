@@ -89,8 +89,8 @@ def create_app(
     toggle_states: dict[str, bool] = {}
 
     async def broadcaster_loop() -> None:
-        interval_sec = max(0.25, float(cfg.settings.get("update_interval_ms", 1000)) / 1000.0)
         while True:
+            interval_sec = max(0.1, float(cfg.settings.get("update_interval_ms", 250)) / 1000.0)
             await asyncio.sleep(interval_sec)
             if await manager.count() == 0:
                 continue

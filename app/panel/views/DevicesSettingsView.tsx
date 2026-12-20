@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { GlassModal, GlassPanel } from '@shared/components';
+import { GlassModal, GlassPanel, GlassSelect } from '@shared/components';
 import { Icon } from '@shared/icons';
 import type { LayoutConfig } from '@shared/types';
 
@@ -330,19 +330,20 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
               </button>
             </div>
 
-            <label className="dd-glass-control dd-card-header" style={{ padding: '12px 14px' }}>
+            <div className="dd-glass-control dd-card-header" style={{ padding: '12px 14px' }}>
               <span className="dd-body-md">Update interval</span>
-              <select
-                value={settings?.update_interval_ms ?? 1000}
-                onChange={(e) => void handleSaveSetting({ update_interval_ms: Number(e.target.value) })}
-                className="dd-glass-input"
-                style={{ height: 32, padding: '0 8px' }}
-              >
-                <option value={500}>500 ms</option>
-                <option value={1000}>1 sec</option>
-                <option value={2000}>2 sec</option>
-              </select>
-            </label>
+              <GlassSelect
+                ariaLabel="Update interval"
+                value={settings?.update_interval_ms ?? 250}
+                onChange={(val) => void handleSaveSetting({ update_interval_ms: Number(val) })}
+                options={[
+                  { value: 100, label: '100 ms (Instant)' },
+                  { value: 250, label: '250 ms' },
+                  { value: 500, label: '500 ms' },
+                  { value: 1000, label: '1 sec' },
+                ]}
+              />
+            </div>
 
             <div className="dd-glass-control dd-card-header" style={{ padding: '12px 14px' }}>
               <span className="dd-body-md">Layout backup</span>
