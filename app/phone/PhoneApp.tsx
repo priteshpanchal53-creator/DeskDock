@@ -271,14 +271,15 @@ export function PhoneApp() {
 
   const pairWithCredentials = useCallback(
     async (rawUrl: string, rawPin?: string) => {
-      setPairStatus('submitting');
-      setPairMessage('');
       const targetUrl = normalizeAgentUrl(rawUrl);
       if (!targetUrl || (Capacitor.isNativePlatform() && targetUrl.includes('localhost'))) {
         setPairStatus('error');
         setPairMessage('Enter your PC Wi-Fi address shown in the PC Control Panel (e.g. 192.168.1.100:8420).');
         return;
       }
+
+      setPairStatus('submitting');
+      setPairMessage(`Connecting to ${targetUrl}...`);
 
       try {
         const payload: { device_name: string; model: string; pin?: string } = {
@@ -295,11 +296,18 @@ export function PhoneApp() {
           payload.pin = cleaned;
         }
 
-        const res = await fetch(`${targetUrl}/api/pair/request`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
+        const timeoutPromise = new Promise<never>((_, reject) =>
+          window.setTimeout(() => reject(new Error('Connection timed out after 6s')), 6000),
+        );
+
+        const res = await Promise.race([
+          fetch(`${targetUrl}/api/pair/request`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          }),
+          timeoutPromise,
+        ]);
 
         if (res.status === 429) {
           setPairStatus('error');
