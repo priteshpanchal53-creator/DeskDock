@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pair DeskDock</title>
+    <style>
+      :root {
+        --bg: #14161a;
+        --glass: rgba(255, 255, 255, 0.08);
+        --border: rgba(255, 255, 255, 0.16);
+        --border-top: rgba(255, 255, 255, 0.26);
+        --text: #f2f4f7;
+        --muted: #9aa3b2;
+        --teal: #4fd1c5;
+        --teal-text: #0f171a;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        display: flex;
+        justify-content: center;
+        padding: 24px 16px;
+      }
+      .wrap {
+        width: 100%;
+        max-width: 440px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 20px;
+        font-weight: 700;
+      }
+      .card {
+        background: var(--glass);
+        border: 1px solid var(--border);
+        border-top-color: var(--border-top);
+        border-radius: 20px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        backdrop-filter: blur(24px);
+      }
+      h2 {
+        font-size: 18px;
+        font-weight: 600;
+      }
+      p {
+        font-size: 14px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+      strong {
+        color: var(--text);
+      }
+      .btn-primary {
+        display: block;
+        width: 100%;
+        padding: 14px 16px;
+        border-radius: 14px;
+        background: var(--teal);
+        color: var(--teal-text);
+        font-size: 15px;
+        font-weight: 600;
+        text-align: center;
+        text-decoration: none;
+      }
+      .btn-secondary {
+        display: block;
+        width: 100%;
+        padding: 13px 16px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-size: 14px;
+        font-weight: 600;
+        text-align: center;
+        text-decoration: none;
+      }
+      a.inline {
+        color: var(--teal);
+      }
+      .pin {
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.08em;
+      }
+      .note {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.45;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="brand">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="4" width="20" height="16" rx="4" stroke="#4FD1C5" stroke-width="2" />
+          <line x1="8" y1="6" x2="8" y2="18" stroke="#4FD1C5" stroke-width="2" />
+        </svg>
+        <span>Pair DeskDock</span>
+      </div>
+
+      <section class="card" id="pair-card">
+        <h2>Pair this phone with a computer?</h2>
+        <p id="pair-desc">Loading pairing details...</p>
+        <a id="open-intent" class="btn-primary" href="#">Open in DeskDock</a>
+        <p class="note">
+          If your browser didn't open the app, <a id="open-direct" class="inline" href="#">open the pairing link directly</a>.
+          Make sure both devices are on the same Wi-Fi network.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>No DeskDock app yet?</h2>
+        <p>Install it first (Android 6.0 or later), then scan the QR code again.</p>
+        <a
+          class="btn-secondary"
+          href="https://github.com/priteshpanchal53-creator/DeskDock/releases/latest/download/DeskDock.apk"
+        >
+          Download the app (DeskDock.apk)
+        </a>
+      </section>
+
+      <p class="note">
+        This page runs only in your browser. Pairing details are in the URL part after <code>#</code>, which browsers never send to a server, and this page clears them from history.
+      </p>
+    </main>
+
+    <script>
+      (function () {
+        var rawHash = window.location.hash ? window.location.hash.slice(1) : '';
+        var params = new URLSearchParams(rawHash);
+        var url = params.get('url') || '';
+        var alts = params.get('alts') || '';
+        var pin = params.get('pin') || '';
+        var pc = params.get('pc') || 'your PC';
+
+        var desc = document.getElementById('pair-desc');
+        var openIntent = document.getElementById('open-intent');
+        var openDirect = document.getElementById('open-direct');
+
+        if (!url || !pin) {
+          desc.textContent = 'No pairing details found in this link. Scan the QR code from DeskDock PC Control Panel again.';
+          openIntent.style.display = 'none';
+          return;
+        }
+
+        var formattedPin = pin.length === 6 ? pin.slice(0, 3) + ' ' + pin.slice(3) : pin;
+        desc.innerHTML =
+          '<strong>' +
+          pc.replace(/[<>&]/g, '') +
+          '</strong> at <strong>' +
+          url.replace(/[<>&]/g, '') +
+          '</strong>. Check that the PC pairing window shows PIN <strong class="pin">' +
+          formattedPin.replace(/[<>&]/g, '') +
+          '</strong>.';
+
+        var query =
+          'url=' +
+          encodeURIComponent(url) +
+          (alts ? '&alts=' + encodeURIComponent(alts) : '') +
+          '&pin=' +
+          encodeURIComponent(pin) +
+          '&pc=' +
+          encodeURIComponent(pc);
+
+        var directUri = 'deskdock://pair?' + query;
+        var intentUri =
+          'intent://pair?' +
+          query +
+          '#Intent;scheme=deskdock;package=com.deskdock.companion;end';
+
+        openIntent.href = intentUri;
+        openDirect.href = directUri;
+
+        // Clear pairing hash from browser history for privacy.
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, '', window.location.pathname);
+        }
+      })();
+    </script>
+  </body>
+</html>

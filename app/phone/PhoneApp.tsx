@@ -95,6 +95,12 @@ export function PhoneApp() {
   const [pairMessage, setPairMessage] = useState('');
   const [pendingRequestId, setPendingRequestId] = useState<string | null>(null);
   const [scanningQr, setScanningQr] = useState(false);
+  const [confirmPair, setConfirmPair] = useState<{
+    pcName: string;
+    pcUrl: string;
+    alts: string[];
+    pin: string;
+  } | null>(null);
 
   const clientRef = useRef<DeskDockWsClient | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -372,21 +378,27 @@ export function PhoneApp() {
     (rawLink: string): boolean => {
       try {
         const parsed = new URL(rawLink.trim());
-        if (parsed.protocol !== 'deskdock:' || parsed.hostname !== 'pair') return false;
-        const pcUrl = parsed.searchParams.get('url') || '';
-        const alts = (parsed.searchParams.get('alts') || '').split(',').map((s) => s.trim()).filter(Boolean);
-        const pin = parsed.searchParams.get('pin') || '';
+        const isDeepLink = parsed.protocol === 'deskdock:' && parsed.hostname === 'pair';
+        const isWebBridge = (parsed.protocol === 'https:' || parsed.protocol === 'http:') && Boolean(parsed.hash);
+        if (!isDeepLink && !isWebBridge) return false;
+
+        const params = isDeepLink ? parsed.searchParams : new URLSearchParams(parsed.hash.slice(1));
+        const pcUrl = params.get('url') || '';
+        const alts = (params.get('alts') || '').split(',').map((s) => s.trim()).filter(Boolean);
+        const pin = params.get('pin') || '';
+        const pcName = params.get('pc') || 'your PC';
         if (!pcUrl || !pin) return false;
+
         setAgentUrlInput(pcUrl);
         setPinInput(pin);
         setShowPairModal(true);
-        void pairWithCredentials(pcUrl, pin, alts);
+        setConfirmPair({ pcName, pcUrl, alts, pin });
         return true;
       } catch {
         return false;
       }
     },
-    [pairWithCredentials],
+    [],
   );
 
   const handlePairSubmit = (withPin: boolean) => {
@@ -590,7 +602,10 @@ export function PhoneApp() {
                       value={agentUrlInput}
                       onChange={(e) => {
                         const val = e.target.value;
-                        if (val.trim().startsWith('deskdock://pair') && handlePairUri(val)) {
+                        if (
+                          (val.trim().startsWith('deskdock://pair') || val.trim().includes('#url=')) &&
+                          handlePairUri(val)
+                        ) {
                           return;
                         }
                         setAgentUrlInput(val);
@@ -700,6 +715,53 @@ export function PhoneApp() {
                   <span className="dd-label-lg">Forget this PC token</span>
                 </button>
               )}
+            </GlassModal>
+          </div>
+        </div>
+      )}
+
+      {confirmPair && (
+        <div className="dd-modal-overlay" role="presentation" onClick={() => setConfirmPair(null)}>
+          <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', display: 'flex', justifyContent: 'center' }}>
+            <GlassModal className="dd-connect-modal" style={{ maxWidth: 460 }}>
+              <div className="dd-card-header">
+                <h2 className="dd-headline-md">Pair with a computer?</h2>
+                <span className="dd-label-sm dd-accent">CONFIRM</span>
+              </div>
+              <p className="dd-body-md">
+                <strong>&ldquo;{confirmPair.pcName}&rdquo;</strong> at{' '}
+                <strong className="dd-tabular-nums">{confirmPair.pcUrl}</strong>
+              </p>
+              <p className="dd-body-md dd-muted">
+                Check that the computer&apos;s pairing window shows the PIN{' '}
+                <strong className="dd-accent dd-tabular-nums">
+                  {confirmPair.pin.length === 6
+                    ? `${confirmPair.pin.slice(0, 3)} ${confirmPair.pin.slice(3)}`
+                    : confirmPair.pin}
+                </strong>
+                . Continue only if you started pairing on that computer.
+              </p>
+              <div className="dd-row-md">
+                <button
+                  type="button"
+                  className="dd-glass-control dd-touch-btn"
+                  onClick={() => setConfirmPair(null)}
+                >
+                  <span className="dd-label-lg">Cancel</span>
+                </button>
+                <button
+                  type="button"
+                  className="dd-glass-accent-button dd-touch-btn"
+                  style={{ flex: 1 }}
+                  onClick={() => {
+                    const target = confirmPair;
+                    setConfirmPair(null);
+                    void pairWithCredentials(target.pcUrl, target.pin, target.alts);
+                  }}
+                >
+                  <span className="dd-label-lg">Pair</span>
+                </button>
+              </div>
             </GlassModal>
           </div>
         </div>

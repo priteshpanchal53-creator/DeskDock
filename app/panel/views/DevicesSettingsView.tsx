@@ -47,6 +47,8 @@ export interface DevicesSettingsViewProps {
 
 const CURRENT_VERSION = 'v0.2.0';
 const REPO_STORAGE_KEY = 'deskdock_github_repo';
+const DEFAULT_GITHUB_REPO = 'priteshpanchal53-creator/DeskDock';
+const APK_DOWNLOAD_URL = 'https://github.com/priteshpanchal53-creator/DeskDock/releases/latest/download/DeskDock.apk';
 
 export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsViewProps) {
   const [devices, setDevices] = useState<PairedDevice[]>([]);
@@ -59,9 +61,21 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
   const [releaseUrl, setReleaseUrl] = useState('');
   const [updateNote, setUpdateNote] = useState('');
   const [qrDataUrl, setQrDataUrl] = useState('');
+  const [installQrDataUrl, setInstallQrDataUrl] = useState('');
   const [pairUri, setPairUri] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
+  const [showQrPopup, setShowQrPopup] = useState(false);
   const [firewallNote, setFirewallNote] = useState('');
+
+  useEffect(() => {
+    void QRCode.toDataURL(APK_DOWNLOAD_URL, {
+      width: 172,
+      margin: 1,
+      color: { dark: '#14161A', light: '#F2F4F7' },
+    })
+      .then(setInstallQrDataUrl)
+      .catch(() => setInstallQrDataUrl(''));
+  }, []);
 
   useEffect(() => {
     const lanUrl = pairInfo?.lan_url;
@@ -72,8 +86,16 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
       return;
     }
     const alts = (pairInfo?.lan_urls ?? []).filter((u) => u && u !== lanUrl);
-    const altsParam = alts.length > 0 ? `&alts=${encodeURIComponent(alts.join(','))}` : '';
-    const uri = `deskdock://pair?url=${encodeURIComponent(lanUrl)}${altsParam}&pin=${encodeURIComponent(pin)}`;
+    const hashParams = new URLSearchParams({
+      url: lanUrl,
+      pin,
+      pc: pairInfo?.pc_name || 'PC',
+    });
+    if (alts.length > 0) hashParams.set('alts', alts.join(','));
+    const slug = (repoSlug.trim() || DEFAULT_GITHUB_REPO).split('/');
+    const owner = slug[0] || 'priteshpanchal53-creator';
+    const repo = slug[1] || 'DeskDock';
+    const uri = `https://${owner}.github.io/${repo}/pair.html#${hashParams.toString()}`;
     setPairUri(uri);
     void QRCode.toDataURL(uri, {
       width: 172,
@@ -82,7 +104,7 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
     })
       .then(setQrDataUrl)
       .catch(() => setQrDataUrl(''));
-  }, [pairInfo?.lan_url, pairInfo?.lan_urls, pairInfo?.pin]);
+  }, [pairInfo?.lan_url, pairInfo?.lan_urls, pairInfo?.pin, pairInfo?.pc_name, repoSlug]);
 
   const loadAll = useCallback(async () => {
     try {
@@ -481,17 +503,108 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
             disabled={!pairUri}
             className="dd-glass-accent-button dd-compact-btn"
             style={{ flex: 1 }}
-            onClick={() => {
-              if (!pairUri) return;
-              void navigator.clipboard.writeText(pairUri);
-              setCopiedLink(true);
-              window.setTimeout(() => setCopiedLink(false), 2000);
-            }}
+            onClick={() => setShowQrPopup(true)}
           >
-            <span className="dd-label-lg">{copiedLink ? 'Copied!' : 'Copy Pairing Link'}</span>
+            <span className="dd-label-lg">2-Step QR Popup</span>
           </button>
         </div>
+
+        <button
+          type="button"
+          disabled={!pairUri}
+          className="dd-glass-control dd-compact-btn"
+          style={{ width: '100%' }}
+          onClick={() => {
+            if (!pairUri) return;
+            void navigator.clipboard.writeText(pairUri);
+            setCopiedLink(true);
+            window.setTimeout(() => setCopiedLink(false), 2000);
+          }}
+        >
+          <span className="dd-label-lg">{copiedLink ? 'Pairing Link Copied!' : 'Copy Pairing Link'}</span>
+        </button>
       </GlassModal>
+
+      {showQrPopup && (
+        <div
+          role="presentation"
+          onClick={() => setShowQrPopup(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(10, 12, 16, 0.72)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 24,
+            zIndex: 'var(--z-modal)',
+          }}
+        >
+          <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: 680 }}>
+            <GlassModal className="dd-card" style={{ gap: 'var(--space-gutter-lg)' }}>
+              <div className="dd-card-header">
+                <h2 className="dd-headline-md">Pair a phone with {pairInfo?.pc_name ?? 'your PC'}</h2>
+                <span className="dd-label-sm dd-accent">PIN {pairInfo?.pin_formatted ?? '— —'}</span>
+              </div>
+              <p className="dd-body-md dd-muted">
+                No USB cable, developer options, or ADB needed. Both the phone and this PC must be on the same Wi-Fi network.
+              </p>
+
+              <div className="dd-grid-2" style={{ alignItems: 'start', textAlign: 'center' }}>
+                <div className="dd-stack-sm" style={{ alignItems: 'center' }}>
+                  <span className="dd-title-md">1. Install the app (skip if installed)</span>
+                  <div className="dd-qr-box">
+                    {installQrDataUrl ? (
+                      <img src={installQrDataUrl} width={172} height={172} alt="Install DeskDock APK QR" style={{ display: 'block', borderRadius: 8 }} />
+                    ) : (
+                      <span className="dd-label-sm dd-muted">Loading...</span>
+                    )}
+                  </div>
+                  <span className="dd-body-md dd-muted">Downloads DeskDock.apk from GitHub Releases.</span>
+                </div>
+
+                <div className="dd-stack-sm" style={{ alignItems: 'center' }}>
+                  <span className="dd-title-md">2. Scan this with the phone&apos;s camera</span>
+                  <div className="dd-qr-box">
+                    {qrDataUrl ? (
+                      <img src={qrDataUrl} width={172} height={172} alt="Pair DeskDock QR" style={{ display: 'block', borderRadius: 8 }} />
+                    ) : (
+                      <span className="dd-label-sm dd-muted">Loading...</span>
+                    )}
+                  </div>
+                  <span className="dd-body-md dd-muted">
+                    Open the link it shows and tap <strong>Open in DeskDock</strong>, or tap <strong>Scan QR</strong> inside the app. Confirm PIN{' '}
+                    <strong className="dd-accent">{pairInfo?.pin_formatted ?? '— —'}</strong>.
+                  </span>
+                </div>
+              </div>
+
+              <div className="dd-card-header">
+                <button
+                  type="button"
+                  disabled={!pairUri}
+                  className="dd-glass-control dd-compact-btn"
+                  onClick={() => {
+                    if (!pairUri) return;
+                    void navigator.clipboard.writeText(pairUri);
+                    setCopiedLink(true);
+                    window.setTimeout(() => setCopiedLink(false), 2000);
+                  }}
+                >
+                  <span className="dd-label-sm">{copiedLink ? 'Copied!' : 'Copy the pairing link'}</span>
+                </button>
+                <button
+                  type="button"
+                  className="dd-glass-accent-button dd-compact-btn"
+                  onClick={() => setShowQrPopup(false)}
+                >
+                  <span className="dd-label-sm">Done</span>
+                </button>
+              </div>
+            </GlassModal>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
