@@ -23,7 +23,8 @@ import uvicorn
 from PIL import Image, ImageDraw
 
 from .config import AgentConfig
-from .main import create_app
+from .main import create_app, create_phone_app
+from .tls import TlsIdentity
 
 
 def _make_tray_icon(size: int = 64) -> Image.Image:
@@ -38,24 +39,42 @@ def _make_tray_icon(size: int = 64) -> Image.Image:
 
 
 def main() -> None:
-    app = create_app()
-    cfg: AgentConfig = app.state.config
-    host = str(cfg.settings["host"])
-    port = int(cfg.settings["port"])
-    open_host = "127.0.0.1" if host == "0.0.0.0" else host
-    base_url = f"http://{open_host}:{port}"
+    panel_app = create_app()
+    phone_app = create_phone_app(panel_app)
+    cfg: AgentConfig = panel_app.state.config
+    tls: TlsIdentity = panel_app.state.tls_identity
 
-    server = uvicorn.Server(
+    panel_host = "127.0.0.1"
+    panel_port = int(cfg.settings.get("port", 8420))
+    base_url = f"http://{panel_host}:{panel_port}"
+
+    phone_host = "0.0.0.0" if cfg.settings.get("wifi_enabled", True) else "127.0.0.1"
+    phone_port = int(cfg.settings.get("phone_port", 8766))
+
+    panel_server = uvicorn.Server(
         uvicorn.Config(
-            app,
-            host=host,
-            port=port,
+            panel_app,
+            host=panel_host,
+            port=panel_port,
             log_config=None,
             access_log=False,
         )
     )
-    server_thread = threading.Thread(target=server.run, name="deskdock-uvicorn", daemon=True)
-    server_thread.start()
+    phone_server = uvicorn.Server(
+        uvicorn.Config(
+            phone_app,
+            host=phone_host,
+            port=phone_port,
+            ssl_certfile=str(tls.cert_path),
+            ssl_keyfile=str(tls.key_path),
+            log_config=None,
+            access_log=False,
+        )
+    )
+    panel_thread = threading.Thread(target=panel_server.run, name="deskdock-panel-http", daemon=True)
+    phone_thread = threading.Thread(target=phone_server.run, name="deskdock-phone-https", daemon=True)
+    panel_thread.start()
+    phone_thread.start()
 
     def open_panel(_icon, _item) -> None:
         webbrowser.open(f"{base_url}/panel")
@@ -64,7 +83,8 @@ def main() -> None:
         webbrowser.open(f"{base_url}/")
 
     def quit_app(icon, _item) -> None:
-        server.should_exit = True
+        phone_server.should_exit = True
+        panel_server.should_exit = True
         icon.stop()
 
     menu = pystray.Menu(
@@ -76,7 +96,8 @@ def main() -> None:
 
     tray = pystray.Icon("DeskDock", _make_tray_icon(), "DeskDock Agent", menu)
     tray.run()
-    server_thread.join(timeout=3.0)
+    phone_thread.join(timeout=3.0)
+    panel_thread.join(timeout=3.0)
 
 
 if __name__ == "__main__":

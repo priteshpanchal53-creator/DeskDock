@@ -52,6 +52,7 @@ from .schemas import (
     WsEnvelope,
 )
 from .telemetry import SystemTelemetryCollector
+from .tls import TlsIdentity, ensure_tls_identity
 from .ws_manager import ConnectionManager
 
 logger = logging.getLogger("deskdock.agent")
@@ -79,12 +80,14 @@ def create_app(
     enable_mdns: bool | None = None,
 ) -> FastAPI:
     cfg = config or AgentConfig()
+    tls_identity = ensure_tls_identity(cfg.data_dir)
     manager = ConnectionManager()
     mock_mode = (os.environ.get("DESKDOCK_MOCK") == "1") if use_mock is None else use_mock
     mdns_enabled = (os.environ.get("DESKDOCK_DISABLE_MDNS") != "1") if enable_mdns is None else enable_mdns
     collector = MockTelemetryGenerator() if mock_mode else SystemTelemetryCollector()
-    pairing = PairingManager(port=int(cfg.settings["port"]))
-    advertiser = MdnsAdvertiser(port=int(cfg.settings["port"]), enabled=mdns_enabled)
+    phone_port = int(cfg.settings.get("phone_port", 8766))
+    pairing = PairingManager(port=phone_port)
+    advertiser = MdnsAdvertiser(port=phone_port, enabled=mdns_enabled and bool(cfg.settings.get("wifi_enabled", True)))
     ai_bridge = AiBridge(cfg.ai_config)
     toggle_states: dict[str, bool] = {}
 
@@ -157,9 +160,13 @@ def create_app(
 
     app.state.config = cfg
     app.state.ws_manager = manager
+    app.state.manager = manager
     app.state.pairing = pairing
     app.state.advertiser = advertiser
+    app.state.collector = collector
     app.state.ai_bridge = ai_bridge
+    app.state.toggle_states = toggle_states
+    app.state.tls_identity = tls_identity
 
     def require_device(authorization: str | None = Header(default=None)) -> str:
         token = _extract_bearer_token(authorization)
@@ -195,6 +202,7 @@ def create_app(
     @app.get("/health")
     async def health() -> dict[str, Any]:
         lan_ip = _lan_ip()
+        p_port = int(cfg.settings.get("phone_port", 8766))
         return {
             "status": "ok",
             "service": "DeskDock",
@@ -202,7 +210,12 @@ def create_app(
             "mock_data": mock_mode,
             "connected_clients": await manager.count(),
             "mdns_service": "_deskdock._tcp.local." if advertiser.advertised_ip else None,
-            "lan_url": f"http://{lan_ip}:{cfg.settings['port']}" if lan_ip else None,
+            "wifi_enabled": bool(cfg.settings.get("wifi_enabled", True)),
+            "usb_enabled": bool(cfg.settings.get("usb_enabled", True)),
+            "phone_port": p_port,
+            "cert_fingerprint": tls_identity.fingerprint_sha256,
+            "lan_url": f"https://{lan_ip}:{p_port}" if lan_ip else None,
+            "https_url": f"https://{lan_ip}:{p_port}" if lan_ip else None,
         }
 
     @app.get("/api/bootstrap", response_model=BootstrapResponse)
@@ -278,20 +291,30 @@ def create_app(
     @app.get("/api/pair/info", dependencies=[Depends(require_localhost)])
     async def pair_info() -> dict[str, Any]:
         lan_ip = _lan_ip()
-        port = int(cfg.settings["port"])
+        p_port = int(cfg.settings.get("phone_port", 8766))
         info = pairing.get_pairing_info(advertised_ip=lan_ip)
-        info["lan_url"] = f"http://{lan_ip}:{port}" if lan_ip else f"http://127.0.0.1:{port}"
-        info["lan_urls"] = [f"http://{ip}:{port}" for ip in detect_all_lan_ipv4s()]
+        info["phone_port"] = p_port
+        info["wifi_enabled"] = bool(cfg.settings.get("wifi_enabled", True))
+        info["usb_enabled"] = bool(cfg.settings.get("usb_enabled", True))
+        info["cert_fingerprint"] = tls_identity.fingerprint_sha256
+        info["cert_fingerprint_formatted"] = tls_identity.fingerprint_formatted
+        info["lan_url"] = f"https://{lan_ip}:{p_port}" if lan_ip else f"https://127.0.0.1:{p_port}"
+        info["lan_urls"] = [f"https://{ip}:{p_port}" for ip in detect_all_lan_ipv4s()]
         return info
 
     @app.post("/api/pair/pin/regenerate", dependencies=[Depends(require_localhost)])
     async def pair_pin_regenerate() -> dict[str, Any]:
         pairing.regenerate_pin()
         lan_ip = _lan_ip()
-        port = int(cfg.settings["port"])
+        p_port = int(cfg.settings.get("phone_port", 8766))
         info = pairing.get_pairing_info(advertised_ip=lan_ip)
-        info["lan_url"] = f"http://{lan_ip}:{port}" if lan_ip else f"http://127.0.0.1:{port}"
-        info["lan_urls"] = [f"http://{ip}:{port}" for ip in detect_all_lan_ipv4s()]
+        info["phone_port"] = p_port
+        info["wifi_enabled"] = bool(cfg.settings.get("wifi_enabled", True))
+        info["usb_enabled"] = bool(cfg.settings.get("usb_enabled", True))
+        info["cert_fingerprint"] = tls_identity.fingerprint_sha256
+        info["cert_fingerprint_formatted"] = tls_identity.fingerprint_formatted
+        info["lan_url"] = f"https://{lan_ip}:{p_port}" if lan_ip else f"https://127.0.0.1:{p_port}"
+        info["lan_urls"] = [f"https://{ip}:{p_port}" for ip in detect_all_lan_ipv4s()]
         return info
 
     @app.get("/api/pair/pending", dependencies=[Depends(require_localhost)])
@@ -685,7 +708,134 @@ def create_app(
             async def serve_pair_bridge() -> FileResponse:
                 return FileResponse(pair_html)
 
+    app.state.dist_dir = dist_dir
     return app
+
+
+def create_phone_app(panel_app: FastAPI) -> FastAPI:
+    """Create the dedicated HTTPS/WSS phone-facing FastAPI app (no admin/panel routes)."""
+    cfg: AgentConfig = panel_app.state.config
+    manager: ConnectionManager = panel_app.state.manager
+    pairing: PairingManager = panel_app.state.pairing
+    ai_bridge: AiBridge = panel_app.state.ai_bridge
+    tls_identity: TlsIdentity = panel_app.state.tls_identity
+    advertiser: MdnsAdvertiser = panel_app.state.advertiser
+    dist_dir: Path | None = getattr(panel_app.state, "dist_dir", None)
+
+    phone_app = FastAPI(title="DeskDock Phone HTTPS API", version=__version__)
+    phone_app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    @phone_app.middleware("http")
+    async def phone_lan_guard(request: Request, call_next):
+        client_host = request.client.host if request.client else ""
+        if client_host not in LOCALHOST_HOSTS:
+            try:
+                addr = ipaddress.ip_address(client_host)
+                allowed = addr.is_loopback or addr.is_private
+            except ValueError:
+                allowed = False
+            if not allowed:
+                return JSONResponse(status_code=403, content={"detail": "DeskDock accepts local network connections only."})
+        response = await call_next(request)
+        if request.headers.get("access-control-request-private-network") == "true":
+            response.headers["Access-Control-Allow-Private-Network"] = "true"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        return response
+
+    async def require_phone_device(authorization: str | None = Header(default=None)) -> str:
+        token = _extract_bearer_token(authorization)
+        device_id = cfg.authenticate_token(token)
+        if not device_id:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or missing device key.")
+        return device_id
+
+    @phone_app.get("/health")
+    async def phone_health() -> dict[str, Any]:
+        p_port = int(cfg.settings.get("phone_port", 8766))
+        lan_ip = advertiser.advertised_ip or detect_lan_ipv4()
+        return {
+            "status": "ok",
+            "service": "DeskDock",
+            "version": __version__,
+            "tls": True,
+            "phone_port": p_port,
+            "cert_fingerprint": tls_identity.fingerprint_sha256,
+            "https_url": f"https://{lan_ip}:{p_port}" if lan_ip else None,
+        }
+
+    @phone_app.post("/api/pair/request", response_model=PairResultResponse)
+    async def phone_pair_request(payload: PairRequestPayload, request: Request) -> PairResultResponse:
+        client_ip = request.client.host if request.client else "unknown"
+        if not pairing.check_rate_limit(client_ip):
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many pairing attempts. Please wait a minute and try again.",
+            )
+        if payload.pin or payload.qr_nonce:
+            if not pairing.verify_pin_or_nonce(payload.pin, payload.qr_nonce):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Invalid or expired pairing PIN/QR code.",
+                )
+            device_id, token = cfg.add_paired_device(payload.device_name, payload.model, client_ip)
+            req = pairing.create_pending_request(payload.device_name, payload.model, client_ip)
+            pairing.resolve_request(req.request_id, "allow", device_id=device_id, token=token)
+            pairing.consume_status_response(req.request_id)
+            return PairResultResponse(
+                request_id=req.request_id,
+                status="approved",
+                pc_name=pairing.pc_name,
+                device_id=device_id,
+                token=token,
+            )
+        req = pairing.create_pending_request(payload.device_name, payload.model, client_ip)
+        return PairResultResponse(request_id=req.request_id, status="pending", pc_name=pairing.pc_name)
+
+    @phone_app.get("/api/pair/status/{request_id}", response_model=PairResultResponse)
+    async def phone_pair_status(request_id: str) -> PairResultResponse:
+        resp = pairing.consume_status_response(request_id)
+        if resp is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pairing request not found.")
+        return PairResultResponse(**resp)
+
+    @phone_app.get("/api/bootstrap", response_model=BootstrapResponse)
+    async def phone_bootstrap(device_id: str = Depends(require_phone_device)) -> BootstrapResponse:
+        cfg.touch_device(device_id)
+        return BootstrapResponse(
+            layout=cfg.get_device_layout(device_id),
+            theme=cfg.theme,
+            shortcuts_public=cfg.public_shortcuts(),
+            capabilities={
+                "usage_only": True,
+                "temperatures": False,
+                "fan_rpm": False,
+                "pairing_enabled": True,
+                "tls_pinned": True,
+                "usb_enabled": bool(cfg.settings.get("usb_enabled", True)),
+            },
+            server_version=__version__,
+        )
+
+    for route in panel_app.routes:
+        if getattr(route, "path", None) == "/ws":
+            phone_app.router.routes.append(route)
+            break
+
+    if dist_dir is not None and (dist_dir / "pair.html").is_file():
+        pair_html = dist_dir / "pair.html"
+
+        @phone_app.get("/pair", include_in_schema=False)
+        async def phone_pair_bridge() -> FileResponse:
+            return FileResponse(pair_html)
+
+    return phone_app
 
 
 def main() -> None:

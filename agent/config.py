@@ -17,8 +17,9 @@ from typing import Any
 
 from .schemas import PublicShortcut, utc_now_iso
 
-DEFAULT_HOST = "0.0.0.0"  # Accepts PC localhost + private LAN; middleware blocks non-LAN IPs.
+DEFAULT_HOST = "127.0.0.1"  # Control Panel stays strictly on localhost.
 DEFAULT_PORT = 8420
+DEFAULT_PHONE_PORT = 8766
 DEFAULT_UPDATE_INTERVAL_MS = 250
 DEV_DEVICE_ID = "dev_local_phase1"
 
@@ -202,6 +203,9 @@ def default_settings() -> dict[str, Any]:
         "schema_version": 1,
         "host": os.environ.get("DESKDOCK_HOST", DEFAULT_HOST),
         "port": int(os.environ.get("DESKDOCK_PORT", str(DEFAULT_PORT))),
+        "phone_port": int(os.environ.get("DESKDOCK_PHONE_PORT", str(DEFAULT_PHONE_PORT))),
+        "wifi_enabled": True,
+        "usb_enabled": True,
         "update_interval_ms": DEFAULT_UPDATE_INTERVAL_MS,
         "start_with_windows": False,
         "glass_fallback": False,
@@ -541,7 +545,7 @@ class AgentConfig:
 
     def save_settings(self, settings: dict[str, Any]) -> dict[str, Any]:
         merged = dict(self.settings)
-        for key in ("port", "update_interval_ms", "start_with_windows", "glass_fallback"):
+        for key in ("port", "phone_port", "wifi_enabled", "usb_enabled", "update_interval_ms", "start_with_windows", "glass_fallback"):
             if key in settings:
                 merged[key] = settings[key]
         if "host" in settings and is_local_bind_address(str(settings["host"])):
