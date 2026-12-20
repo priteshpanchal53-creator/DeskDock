@@ -53,6 +53,7 @@ from .schemas import (
 )
 from .telemetry import SystemTelemetryCollector
 from .tls import TlsIdentity, ensure_tls_identity
+from .usb_bridge import UsbBridge
 from .ws_manager import ConnectionManager
 
 logger = logging.getLogger("deskdock.agent")
@@ -88,6 +89,7 @@ def create_app(
     phone_port = int(cfg.settings.get("phone_port", 8766))
     pairing = PairingManager(port=phone_port)
     advertiser = MdnsAdvertiser(port=phone_port, enabled=mdns_enabled and bool(cfg.settings.get("wifi_enabled", True)))
+    usb_bridge = UsbBridge(phone_port=phone_port, enabled=bool(cfg.settings.get("usb_enabled", True)))
     ai_bridge = AiBridge(cfg.ai_config)
     toggle_states: dict[str, bool] = {}
 
@@ -111,6 +113,8 @@ def create_app(
             threading.Thread(target=advertiser.start, name="deskdock-mdns-start", daemon=True).start()
         else:
             advertiser.start()
+        if not mock_mode:
+            usb_bridge.start()
         if dev_hint:
             logger.info("Dev token loaded; PIN pairing also active (_deskdock._tcp.local.).")
         task = asyncio.create_task(broadcaster_loop(), name="deskdock-telemetry-broadcaster")
@@ -120,6 +124,7 @@ def create_app(
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await task
+            usb_bridge.stop()
             threading.Thread(target=advertiser.stop, name="deskdock-mdns-stop", daemon=True).start()
             close_fn = getattr(collector, "close", None)
             if callable(close_fn):
@@ -167,6 +172,7 @@ def create_app(
     app.state.ai_bridge = ai_bridge
     app.state.toggle_states = toggle_states
     app.state.tls_identity = tls_identity
+    app.state.usb_bridge = usb_bridge
 
     def require_device(authorization: str | None = Header(default=None)) -> str:
         token = _extract_bearer_token(authorization)
@@ -389,7 +395,7 @@ def create_app(
             return {"ok": False, "message": "Windows Firewall rule is only applicable on Windows."}
         import ctypes
 
-        port = int(cfg.settings.get("port", 8420))
+        port = int(cfg.settings.get("phone_port", 8766))
         ps_cmd = (
             f"if (-not (Get-NetFirewallRule -DisplayName 'DeskDock Agent {port}' -ErrorAction SilentlyContinue)) {{ "
             f"New-NetFirewallRule -DisplayName 'DeskDock Agent {port}' -Direction Inbound -Protocol TCP -LocalPort {port} -Action Allow -Profile Any | Out-Null }}"
@@ -405,6 +411,29 @@ def create_app(
         if rc <= 32:
             return {"ok": False, "message": "Windows UAC prompt was cancelled or blocked."}
         return {"ok": True, "message": f"Requested Windows Firewall rule for TCP port {port}."}
+
+    @app.get("/api/usb/status", dependencies=[Depends(require_localhost)])
+    async def usb_status() -> dict[str, Any]:
+        return usb_bridge.get_status()
+
+    @app.post("/api/usb/refresh", dependencies=[Depends(require_localhost)])
+    async def usb_refresh() -> dict[str, Any]:
+        usb_bridge.scan_once()
+        return usb_bridge.get_status()
+
+    @app.post("/api/usb/devices/{serial}/install", dependencies=[Depends(require_localhost)])
+    async def usb_install_apk(serial: str) -> dict[str, Any]:
+        ok, msg = usb_bridge.install_apk(serial)
+        if not ok:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=msg)
+        return {"ok": True, "serial": serial, "message": msg}
+
+    @app.post("/api/usb/devices/{serial}/launch", dependencies=[Depends(require_localhost)])
+    async def usb_launch_app(serial: str) -> dict[str, Any]:
+        ok, msg = usb_bridge.launch_app(serial)
+        if not ok:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=msg)
+        return {"ok": True, "serial": serial, "message": msg}
 
     @app.get("/api/layout", dependencies=[Depends(require_localhost)])
     async def get_layout() -> dict[str, Any]:
@@ -480,7 +509,16 @@ def create_app(
 
     @app.put("/api/settings", dependencies=[Depends(require_localhost)])
     async def put_settings(settings: dict[str, Any]) -> dict[str, Any]:
-        return cfg.save_settings(settings)
+        prev_wifi = bool(cfg.settings.get("wifi_enabled", True))
+        prev_phone_port = int(cfg.settings.get("phone_port", 8766))
+        saved = cfg.save_settings(settings)
+        usb_bridge.enabled = bool(saved.get("usb_enabled", True))
+        usb_bridge.phone_port = int(saved.get("phone_port", 8766))
+        restart_required = (
+            bool(saved.get("wifi_enabled", True)) != prev_wifi
+            or int(saved.get("phone_port", 8766)) != prev_phone_port
+        )
+        return {**saved, "restart_required": restart_required}
 
     # ------------------------------------------------------------------
     # Localhost-only AI tools usage & permission bridge (Phase 9)
