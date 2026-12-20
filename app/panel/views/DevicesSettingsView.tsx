@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 import { GlassModal, GlassPanel } from '@shared/components';
 import type { LayoutConfig } from '@shared/types';
 
@@ -55,6 +56,24 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
   const [latestTag, setLatestTag] = useState('');
   const [releaseUrl, setReleaseUrl] = useState('');
   const [updateNote, setUpdateNote] = useState('');
+  const [qrDataUrl, setQrDataUrl] = useState('');
+
+  useEffect(() => {
+    const lanUrl = pairInfo?.lan_url;
+    const pin = pairInfo?.pin;
+    if (!lanUrl || !pin) {
+      setQrDataUrl('');
+      return;
+    }
+    const pairUri = `deskdock://pair?url=${encodeURIComponent(lanUrl)}&pin=${encodeURIComponent(pin)}`;
+    void QRCode.toDataURL(pairUri, {
+      width: 172,
+      margin: 1,
+      color: { dark: '#14161A', light: '#F2F4F7' },
+    })
+      .then(setQrDataUrl)
+      .catch(() => setQrDataUrl(''));
+  }, [pairInfo?.lan_url, pairInfo?.pin]);
 
   const loadAll = useCallback(async () => {
     try {
@@ -368,28 +387,18 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
           <span className="dd-label-sm dd-accent">LIVE</span>
         </div>
 
-        <div className="dd-qr-box" aria-label="Pairing QR placeholder">
-          <svg width={172} height={172} viewBox="0 0 21 21" fill="currentColor" aria-hidden="true">
-            <path d="M0,0 h7 v7 h-7 z M1,1 v5 h5 v-5 z M2,2 h3 v3 h-3 z" />
-            <path d="M14,0 h7 v7 h-7 z M15,1 v5 h5 v-5 z M16,2 h3 v3 h-3 z" />
-            <path d="M0,14 h7 v7 h-7 z M1,15 v5 h5 v-5 z M2,16 h3 v3 h-3 z" />
-            <rect x="8" y="1" width="2" height="2" />
-            <rect x="11" y="2" width="2" height="3" />
-            <rect x="8" y="5" width="3" height="2" />
-            <rect x="1" y="8" width="3" height="2" />
-            <rect x="5" y="9" width="3" height="2" />
-            <rect x="9" y="8" width="3" height="3" />
-            <rect x="13" y="9" width="3" height="2" />
-            <rect x="17" y="8" width="3" height="3" />
-            <rect x="2" y="11" width="4" height="2" />
-            <rect x="8" y="12" width="2" height="3" />
-            <rect x="12" y="12" width="3" height="2" />
-            <rect x="16" y="13" width="4" height="2" />
-            <rect x="9" y="16" width="3" height="2" />
-            <rect x="14" y="16" width="3" height="4" />
-            <rect x="18" y="17" width="3" height="3" />
-            <rect x="8" y="19" width="4" height="2" />
-          </svg>
+        <div className="dd-qr-box" aria-label="DeskDock pairing QR code">
+          {qrDataUrl ? (
+            <img
+              src={qrDataUrl}
+              width={172}
+              height={172}
+              alt="Scan with phone camera or Google Lens to pair DeskDock"
+              style={{ display: 'block', borderRadius: 8 }}
+            />
+          ) : (
+            <span className="dd-label-sm dd-muted">Generating QR...</span>
+          )}
         </div>
 
         <div className="dd-stack-xs">
@@ -398,7 +407,7 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
           <span className="dd-label-sm dd-muted" style={{ marginTop: 8 }}>PAIRING PIN</span>
           <span className="dd-display-lg dd-accent">{pairInfo?.pin_formatted ?? '— —'}</span>
           <p className="dd-body-md dd-muted">
-            Enter the PC address and 6-digit PIN in the DeskDock Android app on the same Wi-Fi.
+            Scan this QR code with your phone camera or Google Lens to open DeskDock and connect automatically, or enter the PC address and PIN manually.
           </p>
         </div>
 

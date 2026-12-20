@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { GlassModal } from '@shared/components';
 import type {
@@ -268,77 +269,117 @@ export function PhoneApp() {
     [],
   );
 
-  const handlePairSubmit = async (withPin: boolean) => {
-    setPairStatus('submitting');
-    setPairMessage('');
-    const targetUrl = normalizeAgentUrl(agentUrlInput || agentUrl || window.location.origin);
-    if (!targetUrl || (Capacitor.isNativePlatform() && targetUrl.includes('localhost'))) {
-      setPairStatus('error');
-      setPairMessage('Enter your PC Wi-Fi address shown in the PC Control Panel (e.g. 192.168.1.100:8420).');
-      return;
-    }
+  const pairWithCredentials = useCallback(
+    async (rawUrl: string, rawPin?: string) => {
+      setPairStatus('submitting');
+      setPairMessage('');
+      const targetUrl = normalizeAgentUrl(rawUrl);
+      if (!targetUrl || (Capacitor.isNativePlatform() && targetUrl.includes('localhost'))) {
+        setPairStatus('error');
+        setPairMessage('Enter your PC Wi-Fi address shown in the PC Control Panel (e.g. 192.168.1.100:8420).');
+        return;
+      }
 
-    try {
-      const payload: { device_name: string; model: string; pin?: string } = {
-        device_name: deviceName.trim() || 'DeskDock Phone',
-        model: Capacitor.isNativePlatform() ? 'Android' : 'Browser',
-      };
-      if (withPin) {
-        const cleaned = pinInput.replace(/\D/g, '');
-        if (cleaned.length !== 6) {
+      try {
+        const payload: { device_name: string; model: string; pin?: string } = {
+          device_name: deviceName.trim() || 'DeskDock Phone',
+          model: Capacitor.isNativePlatform() ? 'Android' : 'Browser',
+        };
+        if (rawPin !== undefined) {
+          const cleaned = rawPin.replace(/\D/g, '');
+          if (cleaned.length !== 6) {
+            setPairStatus('error');
+            setPairMessage('Enter the 6-digit PIN shown on your PC.');
+            return;
+          }
+          payload.pin = cleaned;
+        }
+
+        const res = await fetch(`${targetUrl}/api/pair/request`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        if (res.status === 429) {
           setPairStatus('error');
-          setPairMessage('Enter the 6-digit PIN shown on your PC.');
+          setPairMessage('Too many attempts. Wait 1 minute and try again.');
           return;
         }
-        payload.pin = cleaned;
-      }
+        if (res.status === 403) {
+          setPairStatus('error');
+          setPairMessage('Invalid or expired pairing PIN. Scan the latest QR code on your PC.');
+          return;
+        }
+        if (!res.ok) {
+          setPairStatus('error');
+          setPairMessage(`PC agent returned HTTP ${res.status} from ${targetUrl}.`);
+          return;
+        }
 
-      const res = await fetch(`${targetUrl}/api/pair/request`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+        const body = (await res.json()) as PairApiResponse;
+        if (body.status === 'approved' && body.token) {
+          localStorage.setItem(AGENT_URL_STORAGE_KEY, targetUrl);
+          localStorage.setItem(TOKEN_STORAGE_KEY, body.token);
+          setAgentUrl(targetUrl);
+          setAgentUrlInput(targetUrl);
+          setToken(body.token);
+          setPinInput('');
+          setPairStatus('idle');
+          setShowPairModal(false);
+        } else if (body.status === 'pending') {
+          localStorage.setItem(AGENT_URL_STORAGE_KEY, targetUrl);
+          setAgentUrl(targetUrl);
+          setAgentUrlInput(targetUrl);
+          setPendingRequestId(body.request_id);
+          setPairStatus('pending');
+          setPairMessage(`Waiting for approval on ${body.pc_name}...`);
+        }
+      } catch (err) {
+        const detail = err instanceof Error && err.message ? ` (${err.message})` : '';
+        setPairStatus('error');
+        setPairMessage(`Cannot reach ${targetUrl}${detail}. Check same Wi-Fi, DeskDockAgent running, and Firewall port 8420.`);
+      }
+    },
+    [deviceName],
+  );
 
-      if (res.status === 429) {
-        setPairStatus('error');
-        setPairMessage('Too many attempts. Wait 1 minute and try again.');
-        return;
-      }
-      if (res.status === 403) {
-        setPairStatus('error');
-        setPairMessage('Invalid or expired pairing PIN.');
-        return;
-      }
-      if (!res.ok) {
-        setPairStatus('error');
-        setPairMessage(`PC agent returned HTTP ${res.status} from ${targetUrl}.`);
-        return;
-      }
-
-      const body = (await res.json()) as PairApiResponse;
-      if (body.status === 'approved' && body.token) {
-        localStorage.setItem(AGENT_URL_STORAGE_KEY, targetUrl);
-        localStorage.setItem(TOKEN_STORAGE_KEY, body.token);
-        setAgentUrl(targetUrl);
-        setAgentUrlInput(targetUrl);
-        setToken(body.token);
-        setPinInput('');
-        setPairStatus('idle');
-        setShowPairModal(false);
-      } else if (body.status === 'pending') {
-        localStorage.setItem(AGENT_URL_STORAGE_KEY, targetUrl);
-        setAgentUrl(targetUrl);
-        setAgentUrlInput(targetUrl);
-        setPendingRequestId(body.request_id);
-        setPairStatus('pending');
-        setPairMessage(`Waiting for approval on ${body.pc_name}...`);
-      }
-    } catch (err) {
-      const detail = err instanceof Error && err.message ? ` (${err.message})` : '';
-      setPairStatus('error');
-      setPairMessage(`Cannot reach ${targetUrl}${detail}. Check same Wi-Fi, DeskDockAgent running, and Firewall port 8420.`);
-    }
+  const handlePairSubmit = (withPin: boolean) => {
+    const rawUrl = agentUrlInput || agentUrl || window.location.origin;
+    void pairWithCredentials(rawUrl, withPin ? pinInput : undefined);
   };
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    const handleDeepLink = (rawLink: string) => {
+      try {
+        const parsed = new URL(rawLink);
+        if (parsed.protocol !== 'deskdock:' || parsed.hostname !== 'pair') return;
+        const pcUrl = parsed.searchParams.get('url') || '';
+        const pin = parsed.searchParams.get('pin') || '';
+        if (!pcUrl || !pin) return;
+        setAgentUrlInput(pcUrl);
+        setPinInput(pin);
+        setShowPairModal(true);
+        void pairWithCredentials(pcUrl, pin);
+      } catch {
+        // Ignore malformed deep links.
+      }
+    };
+
+    void CapApp.getLaunchUrl().then((launch) => {
+      if (launch?.url) handleDeepLink(launch.url);
+    });
+
+    const listenerPromise = CapApp.addListener('appUrlOpen', (event) => {
+      if (event.url) handleDeepLink(event.url);
+    });
+
+    return () => {
+      void listenerPromise.then((handle) => handle.remove());
+    };
+  }, [pairWithCredentials]);
 
   const handleUnpairLocal = () => {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
