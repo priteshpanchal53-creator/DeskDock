@@ -47,7 +47,6 @@ export interface DevicesSettingsViewProps {
 
 const CURRENT_VERSION = 'v0.2.0';
 const REPO_STORAGE_KEY = 'deskdock_github_repo';
-const DEFAULT_GITHUB_REPO = 'priteshpanchal53-creator/DeskDock';
 const APK_DOWNLOAD_URL = 'https://github.com/priteshpanchal53-creator/DeskDock/releases/latest/download/DeskDock.apk';
 
 export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsViewProps) {
@@ -92,10 +91,7 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
       pc: pairInfo?.pc_name || 'PC',
     });
     if (alts.length > 0) hashParams.set('alts', alts.join(','));
-    const slug = (repoSlug.trim() || DEFAULT_GITHUB_REPO).split('/');
-    const owner = slug[0] || 'priteshpanchal53-creator';
-    const repo = slug[1] || 'DeskDock';
-    const uri = `https://${owner}.github.io/${repo}/pair.html#${hashParams.toString()}`;
+    const uri = `${lanUrl}/pair#${hashParams.toString()}`;
     setPairUri(uri);
     void QRCode.toDataURL(uri, {
       width: 172,

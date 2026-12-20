@@ -626,6 +626,12 @@ def create_app(
         async def serve_panel(_rest: str = "") -> FileResponse:
             return FileResponse(index_html)
 
+        pair_html = dist_dir / "pair.html"
+        if pair_html.is_file():
+            @app.get("/pair", include_in_schema=False)
+            async def serve_pair_bridge() -> FileResponse:
+                return FileResponse(pair_html)
+
     return app
 
 
