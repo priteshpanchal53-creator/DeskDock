@@ -18,7 +18,17 @@ SERVICE_TYPE = "_deskdock._tcp.local."
 
 def detect_lan_ipv4() -> str | None:
     """Detect the active private LAN IPv4 address without sending external traffic."""
-    candidates: list[str] = []
+    # Prefer the OS default-route interface first (avoids picking WSL/VirtualBox/VPN adapters).
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.connect(("10.255.255.255", 1))
+            ip_str = sock.getsockname()[0]
+            addr = ipaddress.ip_address(ip_str)
+            if addr.is_private and not addr.is_loopback and not addr.is_link_local:
+                return ip_str
+    except OSError:
+        pass
+
     try:
         for info in socket.getaddrinfo(socket.gethostname(), None, family=socket.AF_INET):
             ip_str = info[4][0]
@@ -27,20 +37,6 @@ def detect_lan_ipv4() -> str | None:
             except ValueError:
                 continue
             if addr.is_private and not addr.is_loopback and not addr.is_link_local:
-                candidates.append(ip_str)
-    except OSError:
-        pass
-
-    if candidates:
-        return candidates[0]
-
-    # Fallback via unconnected UDP routing probe (does not transmit any packets).
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-            sock.connect(("10.255.255.255", 1))
-            ip_str = sock.getsockname()[0]
-            addr = ipaddress.ip_address(ip_str)
-            if addr.is_private and not addr.is_loopback:
                 return ip_str
     except OSError:
         pass

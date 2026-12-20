@@ -17,6 +17,7 @@ import ipaddress
 import logging
 import os
 import sys
+import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -103,7 +104,10 @@ def create_app(
         logger.info("DeskDock Agent v%s starting (mock_data=%s)", __version__, mock_mode)
         logger.info("Data dir: %s", cfg.data_dir)
         logger.info("Bind host: %s:%s", cfg.settings["host"], cfg.settings["port"])
-        advertiser.start()
+        if mdns_enabled:
+            threading.Thread(target=advertiser.start, name="deskdock-mdns-start", daemon=True).start()
+        else:
+            advertiser.start()
         if dev_hint:
             logger.info("Dev token loaded; PIN pairing also active (_deskdock._tcp.local.).")
         task = asyncio.create_task(broadcaster_loop(), name="deskdock-telemetry-broadcaster")
@@ -113,7 +117,7 @@ def create_app(
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await task
-            advertiser.stop()
+            threading.Thread(target=advertiser.stop, name="deskdock-mdns-stop", daemon=True).start()
             close_fn = getattr(collector, "close", None)
             if callable(close_fn):
                 close_fn()
