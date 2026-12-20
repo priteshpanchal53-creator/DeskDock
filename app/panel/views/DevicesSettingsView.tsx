@@ -43,7 +43,7 @@ export interface DevicesSettingsViewProps {
   onImportLayout: (next: LayoutConfig) => void;
 }
 
-const CURRENT_VERSION = 'v0.1.0';
+const CURRENT_VERSION = 'v0.2.0';
 const REPO_STORAGE_KEY = 'deskdock_github_repo';
 
 export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsViewProps) {

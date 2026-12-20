@@ -191,7 +191,7 @@ export function PanelApp() {
         </div>
 
         <div className="dd-card-header" style={{ padding: '0 8px' }}>
-          <span className="dd-label-sm dd-muted">v0.1.0</span>
+          <span className="dd-label-sm dd-muted">v0.2.0</span>
           <span className="dd-label-sm dd-accent">PC PANEL</span>
         </div>
       </aside>
