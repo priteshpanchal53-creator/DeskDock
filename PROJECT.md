@@ -77,12 +77,15 @@ Layout Editor (drag, resize, `12×12` integer snap grid, live phone preview), Wi
 
 ## 7. Architecture
 
-- Default port: `8420`. mDNS service: `_deskdock._tcp.local`.
-- App data folder: `%APPDATA%\DeskDock\`.
-- The agent keeps a **layout JSON** (`12×12` integer grid) and a **theme JSON**.
+- **Control Panel server**: `http://127.0.0.1:8420` (localhost-only, serves `/panel` UI and admin/AI routes).
+- **Phone API server**: `https://0.0.0.0:8766` (HTTPS + WSS with persistent ECDSA P-256 self-signed cert in `%APPDATA%\DeskDock\certs\`, SHA-256 cert pinning on Android, zero admin routes).
+- **USB mode**: `adb reverse tcp:8766 tcp:8766` tunnels phone loopback `https://127.0.0.1:8766` over USB with automatic USB → Wi-Fi fallback.
+- **Discovery**: mDNS `_deskdock._tcp.local` (convenience) + saved multi-PC profiles with LAN IP lists and manual address fallback.
+- App data folder: `%APPDATA%\DeskDock\` (`certs/`, `layout.json`, `layouts.json`, `theme.json`, `settings.json`, `shortcuts.json`, `devices.json`, `ai_config.json`).
+- The agent keeps a shared **layout JSON** (`12×12` integer grid), optional per-device **named layouts** (`layouts.json`), and a **theme JSON**.
 - Full protocol & schemas live in `app/shared/protocol.md`.
-- The phone fetches bootstrap/layout/theme on connect, then receives live data over WebSocket.
-- Saving in the web panel updates the JSON and **pushes it live** to every connected phone.
+- The phone fetches bootstrap/layout/theme on connect, then receives live data over WSS.
+- Saving in the web panel updates the JSON and **pushes it live** to every connected phone (or targeted device).
 - The phone and panel use the **same widget components** from `app/shared/`.
 
 ## 8. Behaviour requirements
@@ -105,7 +108,8 @@ Layout Editor (drag, resize, `12×12` integer snap grid, live phone preview), Wi
 - [x] **7.** Web panel (`app/panel/` at `/panel`): layout editor, widgets, themes, shortcuts, AI tools, devices & pairing PIN, live WS push.
 - [x] **8.** Pet states and animations (`agent/activity.py` via Windows `ctypes` + distinct CSS state animations).
 - [x] **9.** AI tab: usage first, permission buttons last, live local bridge (`agent/ai_bridge.py`, zero fake data).
-- [x] **10.** Packaging: tray icon (`agent/tray.py`), `dist/DeskDockAgent.exe` (PyInstaller), and `android/app/build/outputs/apk/debug/app-debug.apk` (Gradle).
+- [x] **10.** Packaging: tray icon (`agent/tray.py`), `dist/DeskDockAgent.exe` (PyInstaller), and `dist/DeskDock.apk` (Gradle).
+- [x] **11.** Connection & Pairing Rebuild (Stages 2A–2F, 3): multi-device registry (`key_hash`, per-device layouts), dual-port localhost (`8420`) + HTTPS/WSS (`8766`) with TLS pinning, 2-min one-time QR/PIN + check code, USB `adb reverse` + automatic USB/Wi-Fi fallback, Android Keystore (`EncryptedSharedPreferences`) + multi-PC profiles. Verified via `agent.smoke_test` + 3-phone E2E test.
 
 ## 10. Security checklist
 
@@ -134,4 +138,10 @@ Layout Editor (drag, resize, `12×12` integer snap grid, live phone preview), Wi
 - Switched layout grid from `12×6` to integer `12×12`.
 - Standardised rail width to `120px`, glass blur to `24px`, and press scale to `0.97`.
 - Applied real frosted glass effect classes across all surface types in `app/shared/theme.css`.
-- Default port: `8420`; mDNS: `_deskdock._tcp.local`.
+- Default control panel port: `127.0.0.1:8420`; phone HTTPS/WSS port: `8766`; mDNS: `_deskdock._tcp.local`.
+
+## 13. Connection Architecture Update (2026-12-21)
+
+- Separated localhost Control Panel (`127.0.0.1:8420`) from phone HTTPS/WSS server (`0.0.0.0:8766`) using `cryptography` ECDSA P-256 self-signed TLS + SHA-256 pinning (`DeskDockTransportPlugin.java` + OkHttp).
+- Replaced plaintext tokens with phone-generated `device_key` stored in `EncryptedSharedPreferences` and SHA-256 `key_hash` in `%APPDATA%\DeskDock\devices.json`.
+- Added 2-minute one-time pairing secret, mutual 6-char check code, per-device layouts (`layouts.json`), and USB `adb reverse` bridge (`agent/usb_bridge.py`).
