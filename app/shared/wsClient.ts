@@ -1,3 +1,5 @@
+import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
+import { DeskDockTransport } from '../phone/nativeTransport';
 import type {
   ActionResultPayload,
   ActivityPayload,
@@ -60,17 +62,20 @@ function nextMsgId(): string {
  */
 export class DeskDockWsClient {
   private ws: WebSocket | null = null;
+  private nativeListeners: PluginListenerHandle[] = [];
   private url: string;
   private token: string;
+  private expectedFingerprint: string;
   private handlers: DeskDockWsHandlers;
   private reconnectTimer: number | null = null;
   private pingTimer: number | null = null;
   private attempt = 0;
   private closedManually = false;
 
-  constructor(url: string, token: string, handlers: DeskDockWsHandlers) {
+  constructor(url: string, token: string, handlers: DeskDockWsHandlers, expectedFingerprint = '') {
     this.url = url;
     this.token = token;
+    this.expectedFingerprint = expectedFingerprint;
     this.handlers = handlers;
   }
 
@@ -81,6 +86,12 @@ export class DeskDockWsClient {
 
     const sep = this.url.includes('?') ? '&' : '?';
     const wsUrl = `${this.url}${sep}token=${encodeURIComponent(this.token)}`;
+
+    if (Capacitor.isNativePlatform() && this.expectedFingerprint) {
+      void this.connectNative(wsUrl);
+      return;
+    }
+
     const socket = new WebSocket(wsUrl);
     this.ws = socket;
 
@@ -121,9 +132,63 @@ export class DeskDockWsClient {
     };
   }
 
+  private async connectNative(wsUrl: string): Promise<void> {
+    await this.clearNativeListeners();
+    try {
+      const openH = await DeskDockTransport.addListener('wsOpen', () => {
+        this.attempt = 0;
+        this.handlers.onStateChange?.('connected');
+        this.pingTimer = window.setInterval(() => {
+          this.send('ping', {});
+        }, 15_000);
+      });
+      const msgH = await DeskDockTransport.addListener('wsMessage', (ev: { data: string }) => {
+        try {
+          const frame = JSON.parse(ev.data) as WsEnvelope;
+          this.dispatch(frame);
+        } catch {
+          this.handlers.onError?.({ code: 'invalid_json', message: 'Failed to parse server frame.' });
+        }
+      });
+      const closeH = await DeskDockTransport.addListener('wsClose', (ev: { code: number; reason?: string }) => {
+        this.clearTimers();
+        if (ev.code === 4001) {
+          this.handlers.onStateChange?.('unauthorized');
+          return;
+        }
+        this.handlers.onStateChange?.('disconnected');
+        if (!this.closedManually) {
+          const delay = Math.min(10_000, 1000 * 2 ** Math.min(this.attempt, 3));
+          this.attempt += 1;
+          this.reconnectTimer = window.setTimeout(() => this.connect(), delay);
+        }
+      });
+      this.nativeListeners = [openH, msgH, closeH];
+      await DeskDockTransport.connectWs({ url: wsUrl, expectedFingerprint: this.expectedFingerprint });
+    } catch {
+      this.handlers.onStateChange?.('disconnected');
+      if (!this.closedManually) {
+        const delay = Math.min(10_000, 1000 * 2 ** Math.min(this.attempt, 3));
+        this.attempt += 1;
+        this.reconnectTimer = window.setTimeout(() => this.connect(), delay);
+      }
+    }
+  }
+
+  private async clearNativeListeners(): Promise<void> {
+    for (const h of this.nativeListeners) {
+      await h.remove();
+    }
+    this.nativeListeners = [];
+  }
+
   disconnect(): void {
     this.closedManually = true;
     this.clearTimers();
+    if (Capacitor.isNativePlatform() && this.expectedFingerprint) {
+      void this.clearNativeListeners();
+      void DeskDockTransport.disconnectWs();
+    }
     this.ws?.close();
     this.ws = null;
     this.handlers.onStateChange?.('disconnected');
@@ -144,14 +209,19 @@ export class DeskDockWsClient {
   }
 
   private send(type: string, payload: unknown): boolean {
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return false;
     const frame: WsEnvelope = {
       type,
       id: nextMsgId(),
       ts: new Date().toISOString(),
       payload,
     };
-    this.ws.send(JSON.stringify(frame));
+    const serialized = JSON.stringify(frame);
+    if (Capacitor.isNativePlatform() && this.expectedFingerprint) {
+      void DeskDockTransport.sendWs({ data: serialized });
+      return true;
+    }
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return false;
+    this.ws.send(serialized);
     return true;
   }
 

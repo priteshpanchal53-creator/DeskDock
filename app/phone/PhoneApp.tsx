@@ -15,6 +15,17 @@ import type {
 import { applyThemeToDocument, DeskDockWsClient, type ConnectionState } from '@shared/wsClient';
 import { DEFAULT_PHONE_LAYOUT, DEFAULT_PUBLIC_SHORTCUTS, EMPTY_AI_PERMISSIONS, EMPTY_AI_USAGE } from './defaultData';
 import { initNativeShell } from './native';
+import {
+  computeCheckCode,
+  discoverLocalPcs,
+  generateDeviceKey,
+  loadActivePcId,
+  loadSavedPcs,
+  pinnedHttpRequest,
+  saveActivePcId,
+  saveSavedPcs,
+  type SavedPcProfile,
+} from './nativeTransport';
 import { PhoneShell } from './PhoneShell';
 import { AiScreen } from './screens/AiScreen';
 import { AppsScreen } from './screens/AppsScreen';
@@ -23,9 +34,7 @@ import { ShortcutsScreen } from './screens/ShortcutsScreen';
 import { SystemScreen } from './screens/SystemScreen';
 import './phone.css';
 
-const TOKEN_STORAGE_KEY = 'deskdock_device_token';
-const AGENT_URL_STORAGE_KEY = 'deskdock_agent_url';
-const DEFAULT_PORT = '8420';
+const DEFAULT_PHONE_PORT = '8766';
 
 interface PairApiResponse {
   request_id: string;
@@ -35,17 +44,16 @@ interface PairApiResponse {
   token?: string | null;
 }
 
-/** Normalize user-entered PC address like `192.168.1.100` or `192.168.1.100:8420` into `http://host:port`. */
+/** Normalize user-entered PC address like `192.168.1.100` or `192.168.1.100:8766` into `https://host:port` on Android. */
 function normalizeAgentUrl(raw: string): string {
   const trimmed = raw.trim().replace(/\/+$/, '');
   if (!trimmed) return '';
-  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`;
+  const defaultScheme = Capacitor.isNativePlatform() ? 'https://' : `${window.location.protocol}//`;
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `${defaultScheme}${trimmed}`;
   try {
     const u = new URL(withScheme);
-    if (!u.port && u.hostname !== 'localhost' && u.hostname !== '127.0.0.1') {
-      u.port = DEFAULT_PORT;
-    } else if (!u.port && Capacitor.isNativePlatform()) {
-      u.port = DEFAULT_PORT;
+    if (!u.port) {
+      u.port = Capacitor.isNativePlatform() ? DEFAULT_PHONE_PORT : window.location.port || '8420';
     }
     return u.origin;
   } catch {
@@ -53,21 +61,11 @@ function normalizeAgentUrl(raw: string): string {
   }
 }
 
-function defaultAgentUrl(): string {
-  const saved = localStorage.getItem(AGENT_URL_STORAGE_KEY);
-  if (saved) return saved;
-  if (Capacitor.isNativePlatform()) {
-    // On Android APK, `window.location.origin` is the phone WebView itself, never the PC.
-    return '';
-  }
-  return window.location.origin;
-}
-
-function buildWsUrl(agentUrl: string): string {
+function buildWsUrl(agentUrl: string, transport: 'usb' | 'wifi'): string {
   const base = agentUrl || window.location.origin;
   const u = new URL(base);
   const proto = u.protocol === 'https:' ? 'wss:' : 'ws:';
-  return `${proto}//${u.host}/ws`;
+  return `${proto}//${u.host}/ws?transport=${transport}`;
 }
 
 export function PhoneApp() {
@@ -79,32 +77,56 @@ export function PhoneApp() {
   const [pressedStates, setPressedStates] = useState<Record<string, boolean>>({});
   const [connectionState, setConnectionState] = useState<ConnectionState>('disconnected');
 
-  // Live AI state populated over WebSocket from agent/ai_bridge.py (zero fake data)
   const [aiUsage, setAiUsage] = useState<AiUsagePayload>(EMPTY_AI_USAGE);
   const [aiPermissions, setAiPermissions] = useState<AiPermissionRequest[]>(EMPTY_AI_PERMISSIONS);
 
-  const [token, setToken] = useState<string>(() => localStorage.getItem(TOKEN_STORAGE_KEY) ?? '');
-  const [agentUrl, setAgentUrl] = useState<string>(() => defaultAgentUrl());
-  const [agentUrlInput, setAgentUrlInput] = useState<string>(() => defaultAgentUrl());
-  const [showPairModal, setShowPairModal] = useState(false);
+  const [savedPcs, setSavedPcs] = useState<SavedPcProfile[]>([]);
+  const [activePcId, setActivePcId] = useState<string | null>(null);
+  const [profilesLoaded, setProfilesLoaded] = useState(false);
 
-  // Pairing modal state
+  const [showPairModal, setShowPairModal] = useState(false);
+  const [agentUrlInput, setAgentUrlInput] = useState('');
   const [deviceName, setDeviceName] = useState('DeskDock Phone');
   const [pinInput, setPinInput] = useState('');
   const [pairStatus, setPairStatus] = useState<'idle' | 'submitting' | 'pending' | 'error'>('idle');
   const [pairMessage, setPairMessage] = useState('');
+  const [pcNotFound, setPcNotFound] = useState(false);
   const [pendingRequestId, setPendingRequestId] = useState<string | null>(null);
+  const [pendingMeta, setPendingMeta] = useState<{
+    baseUrl: string;
+    altUrls: string[];
+    deviceKey: string;
+    certFingerprint: string;
+    phonePort: number;
+    pcName: string;
+    connectionType: 'usb' | 'wifi';
+  } | null>(null);
   const [scanningQr, setScanningQr] = useState(false);
   const [confirmPair, setConfirmPair] = useState<{
     pcName: string;
     pcUrl: string;
     alts: string[];
     pin: string;
+    nonce: string;
+    fp: string;
+    checkCode: string;
+    phonePort: number;
   } | null>(null);
 
   const clientRef = useRef<DeskDockWsClient | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  const activePc = savedPcs.find((p) => p.id === activePcId) ?? savedPcs[0] ?? null;
+
+  // Load encrypted saved PC profiles on startup
+  useEffect(() => {
+    void Promise.all([loadSavedPcs(), loadActivePcId()]).then(([pcs, activeId]) => {
+      setSavedPcs(pcs);
+      setActivePcId(activeId && pcs.some((p) => p.id === activeId) ? activeId : pcs[0]?.id ?? null);
+      setProfilesLoaded(true);
+    });
+  }, []);
 
   // Configure native Android fullscreen / landscape lock / keep-awake
   useEffect(() => {
@@ -132,127 +154,238 @@ export function PhoneApp() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!token) {
-      setConnectionState('unauthorized');
-      return;
-    }
-    if (Capacitor.isNativePlatform() && !agentUrl) {
-      setConnectionState('unauthorized');
-      setShowPairModal(true);
-      return;
-    }
+  // Resolve USB (127.0.0.1:8766) -> saved Wi-Fi URLs -> mDNS discovery with pinned TLS check
+  const resolveReachableEndpoint = useCallback(
+    async (pc: SavedPcProfile): Promise<{ url: string; transport: 'usb' | 'wifi' } | null> => {
+      if (!Capacitor.isNativePlatform()) {
+        return { url: pc.lastUrl || window.location.origin, transport: 'wifi' };
+      }
 
-    const baseHttp = agentUrl || window.location.origin;
-    let cancelled = false;
+      const usbUrl = `https://127.0.0.1:${pc.phonePort || 8766}`;
+      try {
+        const res = await pinnedHttpRequest(`${usbUrl}/health`, {
+          expectedFingerprint: pc.certFingerprint,
+          timeoutMs: 1200,
+        });
+        if (res.ok) return { url: usbUrl, transport: 'usb' };
+      } catch {
+        // USB cable / adb reverse not connected; fall back to Wi-Fi.
+      }
 
-    fetch(`${baseHttp}/api/bootstrap`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((res) => {
-        if (res.status === 401 && !cancelled) {
-          localStorage.removeItem(TOKEN_STORAGE_KEY);
-          setToken('');
-          setConnectionState('unauthorized');
-          return null;
-        }
-        return res.ok ? (res.json() as Promise<BootstrapResponse>) : null;
-      })
-      .then((boot) => {
-        if (cancelled || !boot) return;
-        setLayout(boot.layout);
-        setShortcuts(boot.shortcuts_public);
-        applyThemeToDocument(boot.theme);
-      })
-      .catch(() => {
-        // WS reconnect loop handles offline recovery silently.
-      });
-
-    const client = new DeskDockWsClient(buildWsUrl(agentUrl), token, {
-      onStateChange: (state) => {
-        if (cancelled) return;
-        setConnectionState(state);
-        if (state === 'connected') {
-          client.sendDeviceStatus({
-            viewport: { width: window.innerWidth, height: window.innerHeight },
+      const wifiCandidates = [pc.lastUrl, ...pc.altUrls].filter(
+        (u, i, arr) => Boolean(u) && !u.includes('127.0.0.1') && arr.indexOf(u) === i,
+      );
+      for (const candidate of wifiCandidates) {
+        try {
+          const res = await pinnedHttpRequest(`${candidate}/health`, {
+            expectedFingerprint: pc.certFingerprint,
+            timeoutMs: 2500,
           });
-        } else if (state === 'unauthorized') {
-          localStorage.removeItem(TOKEN_STORAGE_KEY);
-          setToken('');
+          if (res.ok) return { url: candidate, transport: 'wifi' };
+        } catch {
+          // Try next alternate IP.
         }
-      },
-      onLayout: (nextLayout) => {
-        if (!cancelled) setLayout(nextLayout);
-      },
-      onTheme: (nextTheme) => {
-        if (!cancelled) applyThemeToDocument(nextTheme);
-      },
-      onStats: (nextStats) => {
-        if (!cancelled) setStats(nextStats);
-      },
-      onActivity: (nextActivity) => {
-        if (!cancelled) setActivity(nextActivity);
-      },
-      onActionResult: (result) => {
-        if (cancelled || typeof result.pressed_state !== 'boolean') return;
-        setPressedStates((prev) => ({ ...prev, [result.action_id]: result.pressed_state as boolean }));
-      },
-      onAiUsage: (nextUsage) => {
-        if (!cancelled) {
-          setAiUsage(nextUsage);
-        }
-      },
-      onAiPermissionRequest: (req) => {
-        if (!cancelled) {
-          setAiPermissions((prev) => [req, ...prev]);
-        }
-      },
-      onAiPermissionResolved: ({ request_id, decision }) => {
-        if (!cancelled) {
-          setAiPermissions((prev) =>
-            prev.map((p) => (p.request_id === request_id ? { ...p, decision } : p)),
-          );
-        }
-      },
-    });
+      }
 
-    clientRef.current = client;
-    client.connect();
+      // DHCP fallback: scan mDNS _deskdock._tcp. and accept only if pinned cert fingerprint matches!
+      const discovered = await discoverLocalPcs();
+      for (const item of discovered) {
+        const url = `https://${item.host}:${item.port || pc.phonePort || 8766}`;
+        try {
+          const res = await pinnedHttpRequest(`${url}/health`, {
+            expectedFingerprint: pc.certFingerprint,
+            timeoutMs: 2500,
+          });
+          if (res.ok) {
+            // Update saved lastUrl for next launch
+            const updated = savedPcs.map((p) => (p.id === pc.id ? { ...p, lastUrl: url } : p));
+            setSavedPcs(updated);
+            void saveSavedPcs(updated);
+            return { url, transport: 'wifi' };
+          }
+        } catch {
+          // Mismatched fingerprint or unreachable host.
+        }
+      }
+      return null;
+    },
+    [savedPcs],
+  );
+
+  // Connect to active paired PC (USB preferred, automatic Wi-Fi fallback)
+  useEffect(() => {
+    if (!profilesLoaded || !activePc) {
+      setConnectionState('disconnected');
+      return;
+    }
+
+    let cancelled = false;
+    let client: DeskDockWsClient | null = null;
+    let retryTimer: number | undefined;
+    let backoffAttempt = 0;
+
+    const connectToActivePc = async () => {
+      if (cancelled) return;
+      setConnectionState('connecting');
+      setPcNotFound(false);
+
+      const endpoint = await resolveReachableEndpoint(activePc);
+      if (cancelled) return;
+
+      if (!endpoint) {
+        setConnectionState('disconnected');
+        setPcNotFound(true);
+        const delay = Math.min(10_000, 1500 * 2 ** Math.min(backoffAttempt, 3));
+        backoffAttempt += 1;
+        retryTimer = window.setTimeout(() => void connectToActivePc(), delay);
+        return;
+      }
+
+      backoffAttempt = 0;
+      setPcNotFound(false);
+
+      try {
+        const bootRes = await pinnedHttpRequest(`${endpoint.url}/api/bootstrap`, {
+          headers: { Authorization: `Bearer ${activePc.deviceKey}` },
+          expectedFingerprint: activePc.certFingerprint,
+          timeoutMs: 4000,
+        });
+        if (bootRes.status === 401) {
+          if (!cancelled) {
+            setConnectionState('unauthorized');
+            const remaining = savedPcs.filter((p) => p.id !== activePc.id);
+            setSavedPcs(remaining);
+            void saveSavedPcs(remaining);
+            const nextId = remaining[0]?.id ?? null;
+            setActivePcId(nextId);
+            void saveActivePcId(nextId);
+          }
+          return;
+        }
+        if (bootRes.ok && !cancelled) {
+          const boot = JSON.parse(bootRes.body) as BootstrapResponse;
+          setLayout(boot.layout);
+          setShortcuts(boot.shortcuts_public);
+          applyThemeToDocument(boot.theme);
+        }
+      } catch {
+        // WS loop will retry.
+      }
+
+      if (cancelled) return;
+
+      client = new DeskDockWsClient(
+        buildWsUrl(endpoint.url, endpoint.transport),
+        activePc.deviceKey,
+        {
+          onStateChange: (state) => {
+            if (cancelled) return;
+            setConnectionState(state);
+            if (state === 'connected') {
+              client?.sendDeviceStatus({
+                viewport: { width: window.innerWidth, height: window.innerHeight },
+              });
+            } else if (state === 'unauthorized') {
+              const remaining = savedPcs.filter((p) => p.id !== activePc.id);
+              setSavedPcs(remaining);
+              void saveSavedPcs(remaining);
+              const nextId = remaining[0]?.id ?? null;
+              setActivePcId(nextId);
+              void saveActivePcId(nextId);
+            } else if (state === 'disconnected' && !cancelled && endpoint.transport === 'usb') {
+              // USB cable dropped — immediately re-resolve to fall back to Wi-Fi!
+              client?.disconnect();
+              void connectToActivePc();
+            }
+          },
+          onLayout: (nextLayout) => {
+            if (!cancelled) setLayout(nextLayout);
+          },
+          onTheme: (nextTheme) => {
+            if (!cancelled) applyThemeToDocument(nextTheme);
+          },
+          onStats: (nextStats) => {
+            if (!cancelled) setStats(nextStats);
+          },
+          onActivity: (nextActivity) => {
+            if (!cancelled) setActivity(nextActivity);
+          },
+          onActionResult: (result) => {
+            if (cancelled || typeof result.pressed_state !== 'boolean') return;
+            setPressedStates((prev) => ({ ...prev, [result.action_id]: result.pressed_state as boolean }));
+          },
+          onAiUsage: (nextUsage) => {
+            if (!cancelled) setAiUsage(nextUsage);
+          },
+          onAiPermissionRequest: (req) => {
+            if (!cancelled) setAiPermissions((prev) => [req, ...prev]);
+          },
+          onAiPermissionResolved: ({ request_id, decision }) => {
+            if (!cancelled) {
+              setAiPermissions((prev) =>
+                prev.map((p) => (p.request_id === request_id ? { ...p, decision } : p)),
+              );
+            }
+          },
+        },
+        activePc.certFingerprint,
+      );
+
+      clientRef.current = client;
+      client.connect();
+    };
+
+    void connectToActivePc();
 
     return () => {
       cancelled = true;
-      client.disconnect();
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
+      client?.disconnect();
       clientRef.current = null;
     };
-  }, [token, agentUrl]);
+  }, [profilesLoaded, activePc?.id, activePc?.deviceKey]);
 
-  // Poll pending approval when phone pairs without a PIN
+  // Poll pending approval when phone pairs without a PIN ("Ask PC")
   useEffect(() => {
-    if (pairStatus !== 'pending' || !pendingRequestId) return;
-    const baseHttp = normalizeAgentUrl(agentUrlInput) || agentUrl || window.location.origin;
+    if (pairStatus !== 'pending' || !pendingRequestId || !pendingMeta) return;
     let cancelled = false;
     const timer = window.setInterval(async () => {
       try {
-        const res = await fetch(`${baseHttp}/api/pair/status/${encodeURIComponent(pendingRequestId)}`);
-        if (!res.ok) return;
-        const body = (await res.json()) as PairApiResponse;
-        if (cancelled) return;
-        if (body.status === 'approved' && body.token) {
-          localStorage.setItem(AGENT_URL_STORAGE_KEY, baseHttp);
-          localStorage.setItem(TOKEN_STORAGE_KEY, body.token);
-          setAgentUrl(baseHttp);
-          setToken(body.token);
+        const res = await pinnedHttpRequest(
+          `${pendingMeta.baseUrl}/api/pair/status/${encodeURIComponent(pendingRequestId)}`,
+          { expectedFingerprint: pendingMeta.certFingerprint, timeoutMs: 3500 },
+        );
+        if (!res.ok || cancelled) return;
+        const body = JSON.parse(res.body) as PairApiResponse;
+        if (body.status === 'approved' && body.device_id) {
+          const profile: SavedPcProfile = {
+            id: pendingMeta.certFingerprint || body.device_id,
+            pcName: body.pc_name || pendingMeta.pcName,
+            deviceId: body.device_id,
+            deviceKey: pendingMeta.deviceKey,
+            certFingerprint: pendingMeta.certFingerprint,
+            phonePort: pendingMeta.phonePort,
+            lastUrl: pendingMeta.baseUrl,
+            altUrls: pendingMeta.altUrls,
+          };
+          const nextPcs = [...savedPcs.filter((p) => p.id !== profile.id), profile];
+          setSavedPcs(nextPcs);
+          setActivePcId(profile.id);
+          await saveSavedPcs(nextPcs);
+          await saveActivePcId(profile.id);
           setPendingRequestId(null);
+          setPendingMeta(null);
           setPairStatus('idle');
           setPairMessage('');
           setShowPairModal(false);
         } else if (body.status === 'denied' || body.status === 'expired') {
           setPendingRequestId(null);
+          setPendingMeta(null);
           setPairStatus('error');
           setPairMessage(body.status === 'denied' ? 'Pairing request was denied on PC.' : 'Pairing request expired.');
         }
       } catch {
-        // Keep polling softly until timeout/cancel.
+        // Keep polling softly.
       }
     }, 1500);
 
@@ -260,13 +393,10 @@ export function PhoneApp() {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [pairStatus, pendingRequestId, agentUrlInput, agentUrl]);
+  }, [pairStatus, pendingRequestId, pendingMeta, savedPcs]);
 
   const handleAction = useCallback((actionId: string) => {
-    const sent = clientRef.current?.sendAction(actionId);
-    if (!sent) {
-      setPressedStates((prev) => ({ ...prev, [actionId]: !prev[actionId] }));
-    }
+    clientRef.current?.sendAction(actionId);
   }, []);
 
   const handlePermissionDecision = useCallback(
@@ -280,51 +410,66 @@ export function PhoneApp() {
   );
 
   const pairWithCredentials = useCallback(
-    async (rawUrl: string, rawPin?: string, altRawUrls: string[] = []) => {
-      const candidates = [rawUrl, ...altRawUrls]
+    async (
+      rawUrl: string,
+      opts: { pin?: string; nonce?: string; fp?: string; phonePort?: number; pcName?: string; altUrls?: string[] } = {},
+    ) => {
+      const candidates = [rawUrl, ...(opts.altUrls ?? [])]
         .map(normalizeAgentUrl)
-        .filter((u, idx, arr) => Boolean(u) && !(Capacitor.isNativePlatform() && u.includes('localhost')) && arr.indexOf(u) === idx);
+        .filter((u, idx, arr) => Boolean(u) && arr.indexOf(u) === idx);
 
       if (candidates.length === 0) {
         setPairStatus('error');
-        setPairMessage('Enter your PC Wi-Fi address shown in the PC Control Panel (e.g. 192.168.1.100:8420).');
+        setPairMessage('Enter your PC Wi-Fi address (e.g. 192.168.1.100:8766) or 127.0.0.1:8766 for USB.');
         return;
       }
 
-      const payload: { device_name: string; model: string; pin?: string } = {
-        device_name: deviceName.trim() || 'DeskDock Phone',
-        model: Capacitor.isNativePlatform() ? 'Android' : 'Browser',
-      };
-      if (rawPin !== undefined) {
-        const cleaned = rawPin.replace(/\D/g, '');
+      if (opts.pin && !opts.nonce) {
+        const cleaned = opts.pin.replace(/\D/g, '');
         if (cleaned.length !== 6) {
           setPairStatus('error');
           setPairMessage('Enter the 6-digit PIN shown on your PC.');
           return;
         }
-        payload.pin = cleaned;
       }
 
+      const generatedKey = generateDeviceKey();
       let lastErr = '';
+
       for (const targetUrl of candidates) {
         setPairStatus('submitting');
         setPairMessage(`Connecting to ${targetUrl}...`);
         setAgentUrlInput(targetUrl);
 
         try {
-          const controller = new AbortController();
-          const timer = window.setTimeout(() => controller.abort(), 5000);
-          let res: Response;
-          try {
-            res = await fetch(`${targetUrl}/api/pair/request`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload),
-              signal: controller.signal,
-            });
-          } finally {
-            window.clearTimeout(timer);
+          let certFp = opts.fp || '';
+          let detectedPort = opts.phonePort || 8766;
+          if (!certFp) {
+            const hRes = await pinnedHttpRequest(`${targetUrl}/health`, { timeoutMs: 4000 });
+            if (hRes.ok) {
+              const hData = JSON.parse(hRes.body) as { cert_fingerprint?: string; phone_port?: number };
+              certFp = hRes.certFingerprint || hData.cert_fingerprint || '';
+              if (hData.phone_port) detectedPort = hData.phone_port;
+            }
           }
+
+          const isUsb = targetUrl.includes('127.0.0.1') || targetUrl.includes('localhost');
+          const payload: Record<string, unknown> = {
+            device_name: deviceName.trim() || 'DeskDock Phone',
+            model: Capacitor.isNativePlatform() ? 'Android' : 'Browser',
+            device_key: generatedKey,
+            connection_type: isUsb && Capacitor.isNativePlatform() ? 'usb' : 'wifi',
+          };
+          if (opts.nonce) payload.qr_nonce = opts.nonce;
+          else if (opts.pin) payload.pin = opts.pin.replace(/\D/g, '');
+
+          const res = await pinnedHttpRequest(`${targetUrl}/api/pair/request`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            expectedFingerprint: certFp,
+            timeoutMs: 5000,
+          });
 
           if (res.status === 429) {
             setPairStatus('error');
@@ -333,7 +478,7 @@ export function PhoneApp() {
           }
           if (res.status === 403) {
             setPairStatus('error');
-            setPairMessage('Invalid or expired pairing PIN. Scan the latest QR code on your PC.');
+            setPairMessage('Invalid or expired pairing PIN/QR secret (2-min limit).');
             return;
           }
           if (!res.ok) {
@@ -341,38 +486,57 @@ export function PhoneApp() {
             continue;
           }
 
-          const body = (await res.json()) as PairApiResponse;
-          if (body.status === 'approved' && body.token) {
-            localStorage.setItem(AGENT_URL_STORAGE_KEY, targetUrl);
-            localStorage.setItem(TOKEN_STORAGE_KEY, body.token);
-            setAgentUrl(targetUrl);
-            setAgentUrlInput(targetUrl);
-            setToken(body.token);
+          const body = JSON.parse(res.body) as PairApiResponse;
+          const finalFp = res.certFingerprint || certFp;
+          if (body.status === 'approved' && body.device_id) {
+            const profile: SavedPcProfile = {
+              id: finalFp || body.device_id,
+              pcName: body.pc_name || opts.pcName || 'DeskDock PC',
+              deviceId: body.device_id,
+              deviceKey: body.token || generatedKey,
+              certFingerprint: finalFp,
+              phonePort: detectedPort,
+              lastUrl: targetUrl,
+              altUrls: candidates.filter((u) => u !== targetUrl),
+            };
+            const nextPcs = [...savedPcs.filter((p) => p.id !== profile.id), profile];
+            setSavedPcs(nextPcs);
+            setActivePcId(profile.id);
+            await saveSavedPcs(nextPcs);
+            await saveActivePcId(profile.id);
             setPinInput('');
             setPairStatus('idle');
+            setPairMessage('');
             setShowPairModal(false);
             return;
           }
+
           if (body.status === 'pending') {
-            localStorage.setItem(AGENT_URL_STORAGE_KEY, targetUrl);
-            setAgentUrl(targetUrl);
-            setAgentUrlInput(targetUrl);
+            setPendingMeta({
+              baseUrl: targetUrl,
+              altUrls: candidates.filter((u) => u !== targetUrl),
+              deviceKey: generatedKey,
+              certFingerprint: finalFp,
+              phonePort: detectedPort,
+              pcName: body.pc_name || opts.pcName || 'DeskDock PC',
+              connectionType: isUsb && Capacitor.isNativePlatform() ? 'usb' : 'wifi',
+            });
             setPendingRequestId(body.request_id);
             setPairStatus('pending');
             setPairMessage(`Waiting for approval on ${body.pc_name}...`);
             return;
           }
         } catch (err) {
-          lastErr = err instanceof Error && err.message ? err.message : 'Network error';
+          lastErr = err instanceof Error && err.message ? err.message : 'TLS or network error';
         }
       }
 
       setPairStatus('error');
       setPairMessage(
-        `Cannot reach ${candidates[0]} (${lastErr}). Check same Wi-Fi, DeskDockAgent running, and Firewall port 8420.`,
+        `Cannot reach ${candidates[0]} (${lastErr}). Check same Wi-Fi, DeskDockAgent running, and Firewall port ${opts.phonePort ?? 8766}.`,
       );
     },
-    [deviceName],
+    [deviceName, savedPcs],
   );
 
   const handlePairUri = useCallback(
@@ -387,13 +551,29 @@ export function PhoneApp() {
         const pcUrl = params.get('url') || '';
         const alts = (params.get('alts') || '').split(',').map((s) => s.trim()).filter(Boolean);
         const pin = params.get('pin') || '';
+        const nonce = params.get('nonce') || '';
+        const fp = params.get('fp') || '';
+        const ccParam = params.get('cc') || '';
+        const port = Number(params.get('port') || 8766) || 8766;
         const pcName = params.get('pc') || 'your PC';
-        if (!pcUrl || !pin) return false;
+        if (!pcUrl || (!pin && !nonce)) return false;
 
         setAgentUrlInput(pcUrl);
-        setPinInput(pin);
+        if (pin) setPinInput(pin);
         setShowPairModal(true);
-        setConfirmPair({ pcName, pcUrl, alts, pin });
+
+        void computeCheckCode(nonce, fp).then((computedCc) => {
+          setConfirmPair({
+            pcName,
+            pcUrl,
+            alts,
+            pin,
+            nonce,
+            fp,
+            checkCode: ccParam || computedCc || (pin.length === 6 ? `${pin.slice(0, 3)} ${pin.slice(3)}` : pin),
+            phonePort: port,
+          });
+        });
         return true;
       } catch {
         return false;
@@ -403,32 +583,26 @@ export function PhoneApp() {
   );
 
   const handlePairSubmit = (withPin: boolean) => {
-    const rawUrl = agentUrlInput || agentUrl || window.location.origin;
-    void pairWithCredentials(rawUrl, withPin ? pinInput : undefined);
+    const rawUrl = agentUrlInput || activePc?.lastUrl || window.location.origin;
+    void pairWithCredentials(rawUrl, withPin ? { pin: pinInput } : {});
   };
 
   const handleTestConnection = async () => {
-    const targetUrl = normalizeAgentUrl(agentUrlInput || agentUrl || window.location.origin);
-    if (!targetUrl || (Capacitor.isNativePlatform() && targetUrl.includes('localhost'))) {
+    const targetUrl = normalizeAgentUrl(agentUrlInput || activePc?.lastUrl || window.location.origin);
+    if (!targetUrl) {
       setPairStatus('error');
-      setPairMessage('Enter your PC Wi-Fi address first (e.g. 192.168.1.100:8420).');
+      setPairMessage('Enter your PC Wi-Fi address first (e.g. 192.168.1.100:8766).');
       return;
     }
     setPairStatus('submitting');
     setPairMessage(`Testing ${targetUrl}...`);
     try {
-      const controller = new AbortController();
-      const timer = window.setTimeout(() => controller.abort(), 4000);
-      let res: Response;
-      try {
-        res = await fetch(`${targetUrl}/health`, { signal: controller.signal });
-      } finally {
-        window.clearTimeout(timer);
-      }
+      const res = await pinnedHttpRequest(`${targetUrl}/health`, { timeoutMs: 4000 });
       if (res.ok) {
-        const data = (await res.json()) as { version?: string };
+        const data = JSON.parse(res.body) as { version?: string; cert_fingerprint?: string };
         setPairStatus('idle');
-        setPairMessage(`Reachable! DeskDock Agent v${data.version ?? '0.2.0'} ready.`);
+        const fpShort = (res.certFingerprint || data.cert_fingerprint || '').slice(0, 12);
+        setPairMessage(`Reachable! DeskDock v${data.version ?? '0.2.0'}${fpShort ? ` (TLS ${fpShort}…)` : ''}`);
       } else {
         setPairStatus('error');
         setPairMessage(`PC responded with HTTP ${res.status}.`);
@@ -436,7 +610,7 @@ export function PhoneApp() {
     } catch (err) {
       const detail = err instanceof Error && err.message ? ` (${err.message})` : '';
       setPairStatus('error');
-      setPairMessage(`Cannot reach ${targetUrl}${detail}. Allow port 8420 in PC Firewall & check same Wi-Fi.`);
+      setPairMessage(`Cannot reach ${targetUrl}${detail}. Allow port 8766 in PC Firewall & check same Wi-Fi.`);
     }
   };
 
@@ -510,12 +684,21 @@ export function PhoneApp() {
     };
   }, [scanningQr, handlePairUri]);
 
-  const handleUnpairLocal = () => {
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
-    setToken('');
-    setPendingRequestId(null);
-    setPairStatus('idle');
-    setPairMessage('');
+  const handleRemoveSavedPc = async (pcId: string) => {
+    const remaining = savedPcs.filter((p) => p.id !== pcId);
+    setSavedPcs(remaining);
+    await saveSavedPcs(remaining);
+    if (activePcId === pcId) {
+      const nextId = remaining[0]?.id ?? null;
+      setActivePcId(nextId);
+      await saveActivePcId(nextId);
+    }
+  };
+
+  const handleSwitchPc = async (pcId: string) => {
+    setActivePcId(pcId);
+    await saveActivePcId(pcId);
+    setShowPairModal(false);
   };
 
   const rawPages = [...layout.pages];
@@ -579,11 +762,32 @@ export function PhoneApp() {
         clockFormat={layout.settings.clock_format}
         onOpenConnectionSettings={() => {
           setPairMessage('');
-          setAgentUrlInput(agentUrl || (Capacitor.isNativePlatform() ? '' : window.location.origin));
+          setAgentUrlInput(activePc?.lastUrl || (Capacitor.isNativePlatform() ? '' : window.location.origin));
           setPairStatus(pendingRequestId ? 'pending' : 'idle');
           setShowPairModal(true);
         }}
       >
+        {pcNotFound && activePc && (
+          <div
+            className="dd-glass-strip dd-card-header"
+            style={{ padding: '8px 14px', marginBottom: 'var(--space-gutter-sm)', flexShrink: 0 }}
+          >
+            <span className="dd-body-md" style={{ color: 'var(--color-accent-amber)' }}>
+              PC not found ({activePc.pcName}). Check Wi-Fi or plug in USB.
+            </span>
+            <button
+              type="button"
+              className="dd-glass-control dd-compact-btn"
+              style={{ height: 30, padding: '0 10px' }}
+              onClick={() => {
+                setAgentUrlInput(activePc.lastUrl);
+                setShowPairModal(true);
+              }}
+            >
+              <span className="dd-label-sm">Manual Address</span>
+            </button>
+          </div>
+        )}
         {renderScreen()}
       </PhoneShell>
 
@@ -594,9 +798,38 @@ export function PhoneApp() {
               <div className="dd-card-header">
                 <h2 className="dd-headline-md">Pair with PC</h2>
                 <span className="dd-label-sm dd-accent">
-                  {connected ? 'PAIRED' : pairStatus === 'pending' ? 'WAITING' : 'PIN / APPROVAL'}
+                  {connected ? 'PAIRED (TLS)' : pairStatus === 'pending' ? 'WAITING' : 'QR / PIN / USB'}
                 </span>
               </div>
+
+              {savedPcs.length > 0 && (
+                <div className="dd-stack-xs">
+                  <span className="dd-label-sm dd-muted">SAVED PCS ({savedPcs.length})</span>
+                  <div className="dd-row-sm" style={{ flexWrap: 'wrap' }}>
+                    {savedPcs.map((pc) => (
+                      <div key={pc.id} className="dd-row-sm">
+                        <button
+                          type="button"
+                          className={`dd-compact-btn ${pc.id === activePc?.id ? 'dd-glass-pill-active' : 'dd-glass-control'}`}
+                          style={{ height: 32, padding: '0 10px' }}
+                          onClick={() => void handleSwitchPc(pc.id)}
+                        >
+                          <span className="dd-label-sm">{pc.pcName}</span>
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Forget ${pc.pcName}`}
+                          className="dd-glass-danger-button dd-compact-btn"
+                          style={{ height: 32, padding: '0 8px' }}
+                          onClick={() => void handleRemoveSavedPc(pc.id)}
+                        >
+                          <span className="dd-label-sm">×</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="dd-connect-grid">
                 <div className="dd-stack-xs">
@@ -615,7 +848,7 @@ export function PhoneApp() {
                         }
                         setAgentUrlInput(val);
                       }}
-                      placeholder="192.168.1.100:8420"
+                      placeholder="192.168.1.100:8766"
                       className="dd-glass-input dd-connect-input dd-tabular-nums"
                       style={{ flex: 1, minWidth: 0 }}
                     />
@@ -674,7 +907,7 @@ export function PhoneApp() {
                     playsInline
                     style={{
                       width: '100%',
-                      maxHeight: 160,
+                      maxHeight: 150,
                       borderRadius: 'var(--radius-control)',
                       objectFit: 'cover',
                       border: 'var(--border-width) solid var(--color-border-strong)',
@@ -710,16 +943,6 @@ export function PhoneApp() {
                   <span className="dd-label-lg">Pair with PIN</span>
                 </button>
               </div>
-
-              {token && (
-                <button
-                  type="button"
-                  className="dd-glass-danger-button dd-touch-btn"
-                  onClick={handleUnpairLocal}
-                >
-                  <span className="dd-label-lg">Forget this PC token</span>
-                </button>
-              )}
             </GlassModal>
           </div>
         </div>
@@ -731,20 +954,15 @@ export function PhoneApp() {
             <GlassModal className="dd-connect-modal" style={{ maxWidth: 460 }}>
               <div className="dd-card-header">
                 <h2 className="dd-headline-md">Pair with a computer?</h2>
-                <span className="dd-label-sm dd-accent">CONFIRM</span>
+                <span className="dd-label-sm dd-accent">TLS PINNED</span>
               </div>
               <p className="dd-body-md">
                 <strong>&ldquo;{confirmPair.pcName}&rdquo;</strong> at{' '}
                 <strong className="dd-tabular-nums">{confirmPair.pcUrl}</strong>
               </p>
               <p className="dd-body-md dd-muted">
-                Check that the computer&apos;s pairing window shows the PIN{' '}
-                <strong className="dd-accent dd-tabular-nums">
-                  {confirmPair.pin.length === 6
-                    ? `${confirmPair.pin.slice(0, 3)} ${confirmPair.pin.slice(3)}`
-                    : confirmPair.pin}
-                </strong>
-                . Continue only if you started pairing on that computer.
+                Confirm the check code matches your PC Control Panel:{' '}
+                <strong className="dd-accent dd-tabular-nums">{confirmPair.checkCode}</strong>
               </p>
               <div className="dd-row-md">
                 <button
@@ -761,7 +979,14 @@ export function PhoneApp() {
                   onClick={() => {
                     const target = confirmPair;
                     setConfirmPair(null);
-                    void pairWithCredentials(target.pcUrl, target.pin, target.alts);
+                    void pairWithCredentials(target.pcUrl, {
+                      pin: target.pin,
+                      nonce: target.nonce,
+                      fp: target.fp,
+                      phonePort: target.phonePort,
+                      pcName: target.pcName,
+                      altUrls: target.alts,
+                    });
                   }}
                 >
                   <span className="dd-label-lg">Pair</span>
