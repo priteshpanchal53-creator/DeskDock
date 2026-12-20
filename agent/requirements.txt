@@ -1,0 +1,12 @@
+# DeskDock PC Agent — Phase 1 & 2 dependencies (free, local-only)
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.32.0,<1.0.0
+pydantic>=2.9.0,<3.0.0
+psutil>=6.0.0,<8.0.0
+nvidia-ml-py>=12.560.0
+zeroconf>=0.132.0,<1.0.0
+pystray>=0.19.5,<1.0.0
+pillow>=10.0.0,<13.0.0
+pyinstaller>=6.10.0,<7.0.0
+# Used by agent/smoke_test.py (FastAPI TestClient)
+httpx>=0.27.0,<1.0.0

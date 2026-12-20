@@ -1,0 +1,604 @@
+"""DeskDock PC Agent — Phase 1 FastAPI skeleton.
+
+Provides:
+- GET /health                   (local liveness check)
+- GET /api/bootstrap            (Bearer token required; strips secret shortcut fields)
+- WS  /ws?token=<device_token>  (4001 close if invalid; pushes layout, theme, mock stats/activity)
+
+Run locally:
+    python -m agent.main
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import ipaddress
+import logging
+import os
+import sys
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
+
+import uvicorn
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, WebSocket, WebSocketDisconnect, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import ValidationError
+
+from . import __version__
+from .actions import execute_shortcut
+from .ai_bridge import AiBridge
+from .config import AgentConfig
+from .discovery import MdnsAdvertiser, detect_lan_ipv4
+from .mock_data import MockTelemetryGenerator
+from .pairing import PairingManager
+from .schemas import (
+    ActionPayload,
+    ActionResultPayload,
+    AiConfigUpdatePayload,
+    AiPermissionCreatePayload,
+    AiPermissionResponsePayload,
+    AiUsageReportPayload,
+    BootstrapResponse,
+    DeviceStatusPayload,
+    ErrorPayload,
+    PairDecisionPayload,
+    PairRequestPayload,
+    PairResultResponse,
+    WsEnvelope,
+)
+from .telemetry import SystemTelemetryCollector
+from .ws_manager import ConnectionManager
+
+logger = logging.getLogger("deskdock.agent")
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
+
+WS_CLOSE_UNAUTHORIZED = 4001
+
+
+def _extract_bearer_token(authorization: str | None) -> str | None:
+    if not authorization:
+        return None
+    parts = authorization.split(" ", 1)
+    if len(parts) != 2 or parts[0].lower() != "bearer":
+        return None
+    token = parts[1].strip()
+    return token or None
+
+
+LOCALHOST_HOSTS = {"127.0.0.1", "::1", "testclient"}
+
+
+def create_app(
+    config: AgentConfig | None = None,
+    use_mock: bool | None = None,
+    enable_mdns: bool | None = None,
+) -> FastAPI:
+    cfg = config or AgentConfig()
+    manager = ConnectionManager()
+    mock_mode = (os.environ.get("DESKDOCK_MOCK") == "1") if use_mock is None else use_mock
+    mdns_enabled = (os.environ.get("DESKDOCK_DISABLE_MDNS") != "1") if enable_mdns is None else enable_mdns
+    collector = MockTelemetryGenerator() if mock_mode else SystemTelemetryCollector()
+    pairing = PairingManager(port=int(cfg.settings["port"]))
+    advertiser = MdnsAdvertiser(port=int(cfg.settings["port"]), enabled=mdns_enabled)
+    ai_bridge = AiBridge(cfg.ai_config)
+    toggle_states: dict[str, bool] = {}
+
+    async def broadcaster_loop() -> None:
+        interval_sec = max(0.25, float(cfg.settings.get("update_interval_ms", 1000)) / 1000.0)
+        while True:
+            await asyncio.sleep(interval_sec)
+            if await manager.count() == 0:
+                continue
+            stats, activity = collector.next_snapshot()
+            await manager.broadcast_envelope("stats", stats)
+            await manager.broadcast_envelope("activity", activity)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        dev_hint = cfg.get_dev_token_hint()
+        logger.info("DeskDock Agent v%s starting (mock_data=%s)", __version__, mock_mode)
+        logger.info("Data dir: %s", cfg.data_dir)
+        logger.info("Bind host: %s:%s", cfg.settings["host"], cfg.settings["port"])
+        advertiser.start()
+        if dev_hint:
+            logger.info("Dev token loaded; PIN pairing also active (_deskdock._tcp.local.).")
+        task = asyncio.create_task(broadcaster_loop(), name="deskdock-telemetry-broadcaster")
+        try:
+            yield
+        finally:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
+            advertiser.stop()
+            close_fn = getattr(collector, "close", None)
+            if callable(close_fn):
+                close_fn()
+
+    app = FastAPI(
+        title="DeskDock PC Agent",
+        version=__version__,
+        lifespan=lifespan,
+    )
+    # Allow Capacitor Android WebView & local LAN origins to call pairing/bootstrap endpoints.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origin_regex=r"^(capacitor://localhost|ionic://localhost|https?://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:\d+)?)$",
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
+    @app.middleware("http")
+    async def lan_only_guard(request: Request, call_next):
+        client_host = request.client.host if request.client else ""
+        if client_host not in LOCALHOST_HOSTS:
+            try:
+                addr = ipaddress.ip_address(client_host)
+                allowed = addr.is_loopback or addr.is_private
+            except ValueError:
+                allowed = False
+            if not allowed:
+                return JSONResponse(status_code=403, content={"detail": "DeskDock accepts local network connections only."})
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        if request.headers.get("access-control-request-private-network") == "true":
+            response.headers["Access-Control-Allow-Private-Network"] = "true"
+        return response
+
+    app.state.config = cfg
+    app.state.ws_manager = manager
+    app.state.pairing = pairing
+    app.state.advertiser = advertiser
+    app.state.ai_bridge = ai_bridge
+
+    def require_device(authorization: str | None = Header(default=None)) -> str:
+        token = _extract_bearer_token(authorization)
+        device_id = cfg.authenticate_token(token)
+        if not device_id:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Missing or invalid device token.",
+            )
+        return device_id
+
+    def require_localhost(request: Request) -> None:
+        client_host = request.client.host if request.client else ""
+        if client_host not in LOCALHOST_HOSTS:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Control panel endpoint is accessible from localhost only.",
+            )
+        origin = request.headers.get("origin")
+        if origin:
+            from urllib.parse import urlparse
+
+            parsed_host = (urlparse(origin).hostname or "").lower()
+            if parsed_host not in ("127.0.0.1", "localhost", "::1"):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Cross-origin access to local control panel is forbidden.",
+                )
+
+    def _lan_ip() -> str | None:
+        return advertiser.advertised_ip or detect_lan_ipv4()
+
+    @app.get("/health")
+    async def health() -> dict[str, Any]:
+        lan_ip = _lan_ip()
+        return {
+            "status": "ok",
+            "service": "DeskDock",
+            "version": __version__,
+            "mock_data": mock_mode,
+            "connected_clients": await manager.count(),
+            "mdns_service": "_deskdock._tcp.local." if advertiser.advertised_ip else None,
+            "lan_url": f"http://{lan_ip}:{cfg.settings['port']}" if lan_ip else None,
+        }
+
+    @app.get("/api/bootstrap", response_model=BootstrapResponse)
+    async def bootstrap(_device_id: str = Depends(require_device)) -> BootstrapResponse:
+        return BootstrapResponse(
+            layout=cfg.layout,
+            theme=cfg.theme,
+            shortcuts_public=cfg.public_shortcuts(),
+            capabilities={
+                "mock_data": mock_mode,
+                "usage_only": True,
+                "temperatures": False,
+                "fan_rpm": False,
+                "pairing_enabled": True,
+                "mdns_enabled": bool(advertiser.advertised_ip),
+                "real_actions_enabled": False,
+            },
+            server_version=__version__,
+        )
+
+    # ------------------------------------------------------------------
+    # Public (rate-limited) pairing endpoints
+    # ------------------------------------------------------------------
+    @app.post("/api/pair/request", response_model=PairResultResponse)
+    async def pair_request(payload: PairRequestPayload, request: Request) -> PairResultResponse:
+        client_ip = request.client.host if request.client else "unknown"
+        if not pairing.check_rate_limit(client_ip):
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many pairing attempts. Please wait a minute and try again.",
+            )
+
+        # If phone supplied a PIN or QR nonce, validate strictly (wrong code -> 403).
+        if payload.pin or payload.qr_nonce:
+            if not pairing.verify_pin_or_nonce(payload.pin, payload.qr_nonce):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Invalid or expired pairing PIN/QR code.",
+                )
+            device_id, token = cfg.add_paired_device(payload.device_name, payload.model, client_ip)
+            req = pairing.create_pending_request(payload.device_name, payload.model, client_ip)
+            pairing.resolve_request(req.request_id, "allow", device_id=device_id, token=token)
+            pairing.consume_status_response(req.request_id)  # mark token delivered
+            logger.info("Paired device via PIN/QR: %s (%s)", device_id, payload.device_name)
+            return PairResultResponse(
+                request_id=req.request_id,
+                status="approved",
+                pc_name=pairing.pc_name,
+                device_id=device_id,
+                token=token,
+            )
+
+        # No PIN/QR: queue pending request for manual PC approval.
+        req = pairing.create_pending_request(payload.device_name, payload.model, client_ip)
+        logger.info("Pending pairing request created: %s from %s", req.request_id, client_ip)
+        return PairResultResponse(
+            request_id=req.request_id,
+            status="pending",
+            pc_name=pairing.pc_name,
+        )
+
+    @app.get("/api/pair/status/{request_id}", response_model=PairResultResponse)
+    async def pair_status(request_id: str) -> PairResultResponse:
+        resp = pairing.consume_status_response(request_id)
+        if resp is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pairing request not found.")
+        return PairResultResponse(**resp)
+
+    # ------------------------------------------------------------------
+    # Localhost-only Control Panel device & pairing management routes
+    # ------------------------------------------------------------------
+    @app.get("/api/pair/info", dependencies=[Depends(require_localhost)])
+    async def pair_info() -> dict[str, Any]:
+        lan_ip = _lan_ip()
+        info = pairing.get_pairing_info(advertised_ip=lan_ip)
+        info["lan_url"] = f"http://{lan_ip}:{cfg.settings['port']}" if lan_ip else f"http://127.0.0.1:{cfg.settings['port']}"
+        return info
+
+    @app.post("/api/pair/pin/regenerate", dependencies=[Depends(require_localhost)])
+    async def pair_pin_regenerate() -> dict[str, Any]:
+        pairing.regenerate_pin()
+        lan_ip = _lan_ip()
+        info = pairing.get_pairing_info(advertised_ip=lan_ip)
+        info["lan_url"] = f"http://{lan_ip}:{cfg.settings['port']}" if lan_ip else f"http://127.0.0.1:{cfg.settings['port']}"
+        return info
+
+    @app.get("/api/pair/pending", dependencies=[Depends(require_localhost)])
+    async def pair_pending() -> dict[str, Any]:
+        return {"pending": pairing.list_pending()}
+
+    @app.post("/api/pair/{request_id}/decision", dependencies=[Depends(require_localhost)])
+    async def pair_decision(request_id: str, payload: PairDecisionPayload) -> dict[str, Any]:
+        req = pairing.get_request(request_id)
+        if req is None or req.status != "pending":
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pending pairing request not found.")
+        if payload.decision == "allow":
+            device_id, token = cfg.add_paired_device(req.device_name, req.model, req.client_ip)
+            pairing.resolve_request(request_id, "allow", device_id=device_id, token=token)
+            logger.info("Approved pending pairing request %s -> device %s", request_id, device_id)
+            return {"request_id": request_id, "status": "approved", "device_id": device_id}
+        pairing.resolve_request(request_id, "deny")
+        logger.info("Denied pending pairing request %s", request_id)
+        return {"request_id": request_id, "status": "denied"}
+
+    @app.get("/api/devices", dependencies=[Depends(require_localhost)])
+    async def list_devices() -> dict[str, Any]:
+        connected_ids = await manager.connected_device_ids()
+        statuses = await manager.connected_statuses()
+        return {"devices": cfg.list_devices(connected_ids=connected_ids, statuses=statuses)}
+
+    @app.post("/api/devices/{device_id}/revoke", dependencies=[Depends(require_localhost)])
+    async def revoke_device(device_id: str) -> dict[str, Any]:
+        found = cfg.revoke_device(device_id)
+        if not found:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device not found.")
+        closed = await manager.disconnect_device(device_id, code=WS_CLOSE_UNAUTHORIZED)
+        logger.info("Revoked device %s (disconnected %d active sockets)", device_id, closed)
+        return {"device_id": device_id, "revoked": True, "disconnected_sockets": closed}
+
+    @app.get("/api/layout", dependencies=[Depends(require_localhost)])
+    async def get_layout() -> dict[str, Any]:
+        return cfg.layout
+
+    @app.put("/api/layout", dependencies=[Depends(require_localhost)])
+    async def put_layout(layout: dict[str, Any]) -> dict[str, Any]:
+        if "pages" not in layout or "grid" not in layout:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Layout must contain 'grid' and 'pages'.")
+        saved = cfg.save_layout(layout)
+        await manager.broadcast_envelope("layout", saved)
+        return saved
+
+    @app.get("/api/theme", dependencies=[Depends(require_localhost)])
+    async def get_theme() -> dict[str, Any]:
+        return cfg.theme
+
+    @app.put("/api/theme", dependencies=[Depends(require_localhost)])
+    async def put_theme(theme: dict[str, Any]) -> dict[str, Any]:
+        saved = cfg.save_theme(theme)
+        await manager.broadcast_envelope("theme", saved)
+        return saved
+
+    @app.get("/api/shortcuts", dependencies=[Depends(require_localhost)])
+    async def get_shortcuts() -> dict[str, Any]:
+        return {"shortcuts": cfg.shortcuts_doc.get("shortcuts", [])}
+
+    @app.post("/api/shortcuts", dependencies=[Depends(require_localhost)])
+    async def create_shortcut(shortcut: dict[str, Any]) -> dict[str, Any]:
+        if not shortcut.get("id") or not shortcut.get("label"):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Shortcut requires 'id' and 'label'.")
+        shortcut.setdefault("icon", "bolt")
+        shortcut.setdefault("type", "hotkey")
+        shortcut.setdefault("enabled", True)
+        shortcut.setdefault("toggle", False)
+        return cfg.upsert_shortcut(shortcut)
+
+    @app.delete("/api/shortcuts/{shortcut_id}", dependencies=[Depends(require_localhost)])
+    async def remove_shortcut(shortcut_id: str) -> dict[str, Any]:
+        if not cfg.delete_shortcut(shortcut_id):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Shortcut not found.")
+        return {"id": shortcut_id, "deleted": True}
+
+    @app.get("/api/settings", dependencies=[Depends(require_localhost)])
+    async def get_settings() -> dict[str, Any]:
+        return cfg.settings
+
+    @app.put("/api/settings", dependencies=[Depends(require_localhost)])
+    async def put_settings(settings: dict[str, Any]) -> dict[str, Any]:
+        return cfg.save_settings(settings)
+
+    # ------------------------------------------------------------------
+    # Localhost-only AI tools usage & permission bridge (Phase 9)
+    # ------------------------------------------------------------------
+    @app.get("/api/ai/status", dependencies=[Depends(require_localhost)])
+    async def ai_status() -> dict[str, Any]:
+        return {
+            "usage": ai_bridge.build_usage_payload(),
+            "permissions": ai_bridge.list_permissions(),
+        }
+
+    @app.get("/api/ai/config", dependencies=[Depends(require_localhost)])
+    async def ai_config_get() -> dict[str, Any]:
+        return ai_bridge.get_config()
+
+    @app.put("/api/ai/config", dependencies=[Depends(require_localhost)])
+    async def ai_config_put(payload: AiConfigUpdatePayload) -> dict[str, Any]:
+        updated = ai_bridge.set_tool_handling(payload.tool_id, payload.handling)
+        if updated is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="AI tool not found.")
+        cfg.save_ai_config(ai_bridge.get_config())
+        usage = ai_bridge.build_usage_payload()
+        await manager.broadcast_envelope("ai_usage", usage)
+        return usage
+
+    @app.post("/api/ai/usage/report", dependencies=[Depends(require_localhost)])
+    async def ai_usage_report(payload: AiUsageReportPayload) -> dict[str, Any]:
+        usage = ai_bridge.update_usage(
+            tool_id=payload.tool_id,
+            usage_pct=payload.usage_pct,
+            reset_in_sec=payload.reset_in_sec,
+            burn_rate_pct_hr=payload.burn_rate_pct_hr,
+            sessions=payload.sessions,
+        )
+        await manager.broadcast_envelope("ai_usage", usage)
+        return usage
+
+    @app.post("/api/ai/permission/request", dependencies=[Depends(require_localhost)])
+    async def ai_permission_request(payload: AiPermissionCreatePayload) -> dict[str, Any]:
+        req, broadcast = ai_bridge.create_permission_request(
+            tool_id=payload.tool_id,
+            kind=payload.kind,
+            summary=payload.summary,
+        )
+        data = req.to_payload()
+        if broadcast:
+            await manager.broadcast_envelope("ai_permission_request", data)
+        return data
+
+    @app.get("/api/ai/permission/{request_id}", dependencies=[Depends(require_localhost)])
+    async def ai_permission_status(request_id: str) -> dict[str, Any]:
+        req = ai_bridge.get_permission(request_id)
+        if req is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Permission request not found.")
+        return req.to_payload()
+
+    @app.websocket("/ws")
+    async def websocket_endpoint(websocket: WebSocket, token: str | None = Query(default=None)) -> None:
+        device_id = cfg.authenticate_token(token)
+        if not device_id:
+            await websocket.close(code=WS_CLOSE_UNAUTHORIZED, reason="Unauthorized")
+            return
+
+        client = await manager.connect(websocket, device_id)
+        logger.info("Client connected: %s (total=%d)", device_id, await manager.count())
+        try:
+            # Push initial configuration + one immediate snapshot so UI populates right away.
+            await manager.send_envelope(client, "layout", cfg.layout)
+            await manager.send_envelope(client, "theme", cfg.theme)
+            stats, activity = collector.next_snapshot()
+            await manager.send_envelope(client, "stats", stats)
+            await manager.send_envelope(client, "activity", activity)
+            await manager.send_envelope(client, "ai_usage", ai_bridge.build_usage_payload())
+
+            while True:
+                raw = await websocket.receive_json()
+                try:
+                    envelope = WsEnvelope.model_validate(raw)
+                except ValidationError:
+                    await manager.send_envelope(
+                        client,
+                        "error",
+                        ErrorPayload(code="invalid_envelope", message="Malformed WebSocket message envelope."),
+                    )
+                    continue
+
+                if envelope.type == "ping":
+                    await manager.send_envelope(client, "pong", {}, msg_id=envelope.id)
+                elif envelope.type == "device_status":
+                    try:
+                        status_payload = DeviceStatusPayload.model_validate(envelope.payload)
+                    except ValidationError:
+                        await manager.send_envelope(
+                            client,
+                            "error",
+                            ErrorPayload(code="invalid_payload", message="Invalid device_status payload.", ref_id=envelope.id),
+                        )
+                        continue
+                    client.last_status = status_payload.model_dump(exclude_none=True)
+                elif envelope.type == "action":
+                    try:
+                        action = ActionPayload.model_validate(envelope.payload)
+                    except ValidationError:
+                        await manager.send_envelope(
+                            client,
+                            "error",
+                            ErrorPayload(code="invalid_action", message="Action must contain action_id only.", ref_id=envelope.id),
+                        )
+                        continue
+
+                    shortcut = cfg.lookup_shortcut(action.action_id)
+                    if shortcut is None:
+                        await manager.send_envelope(
+                            client,
+                            "action_result",
+                            ActionResultPayload(
+                                action_id=action.action_id,
+                                ok=False,
+                                message="Unknown or disabled action_id.",
+                            ),
+                            msg_id=envelope.id,
+                        )
+                        continue
+
+                    # Execute allowlisted shortcut on PC (ID-only from phone; never raw strings).
+                    dry_run = os.environ.get("DESKDOCK_DRY_RUN_ACTIONS") == "1"
+                    ok, action_msg = execute_shortcut(shortcut, dry_run=dry_run)
+
+                    pressed_state: bool | None = None
+                    if ok and shortcut.get("toggle"):
+                        next_state = not toggle_states.get(action.action_id, False)
+                        toggle_states[action.action_id] = next_state
+                        pressed_state = next_state
+
+                    await manager.send_envelope(
+                        client,
+                        "action_result",
+                        ActionResultPayload(
+                            action_id=action.action_id,
+                            ok=ok,
+                            message=action_msg,
+                            pressed_state=pressed_state,
+                        ),
+                        msg_id=envelope.id,
+                    )
+                elif envelope.type == "ai_permission_response":
+                    try:
+                        resp_payload = AiPermissionResponsePayload.model_validate(envelope.payload)
+                    except ValidationError:
+                        await manager.send_envelope(
+                            client,
+                            "error",
+                            ErrorPayload(code="invalid_payload", message="Invalid ai_permission_response payload.", ref_id=envelope.id),
+                        )
+                        continue
+                    resolved = ai_bridge.resolve_permission(
+                        resp_payload.request_id,
+                        resp_payload.decision,
+                        resolved_by=device_id,
+                    )
+                    if resolved is None:
+                        await manager.send_envelope(
+                            client,
+                            "error",
+                            ErrorPayload(code="not_pending", message="Permission request not found or already resolved.", ref_id=envelope.id),
+                        )
+                        continue
+                    await manager.broadcast_envelope(
+                        "ai_permission_resolved",
+                        {
+                            "request_id": resolved.request_id,
+                            "decision": resolved.decision,
+                            "resolved_by": resolved.resolved_by,
+                        },
+                    )
+                else:
+                    await manager.send_envelope(
+                        client,
+                        "error",
+                        ErrorPayload(
+                            code="unsupported_type",
+                            message=f"Unsupported message type: {envelope.type}",
+                            ref_id=envelope.id,
+                        ),
+                    )
+        except WebSocketDisconnect:
+            pass
+        finally:
+            await manager.disconnect(client)
+            logger.info("Client disconnected: %s (total=%d)", device_id, await manager.count())
+
+    # ------------------------------------------------------------------
+    # Static hosting for built UI (serves PC Web Panel at /panel & Phone at /)
+    # ------------------------------------------------------------------
+    def _resolve_dist_dir() -> Path | None:
+        candidates = []
+        if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+            candidates.append(Path(sys._MEIPASS) / "app_dist")
+        candidates.append(Path(__file__).resolve().parent.parent / "app" / "dist")
+        for c in candidates:
+            if (c / "index.html").is_file():
+                return c
+        return None
+
+    dist_dir = _resolve_dist_dir()
+    if dist_dir is not None:
+        assets_dir = dist_dir / "assets"
+        if assets_dir.is_dir():
+            app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+        index_html = dist_dir / "index.html"
+
+        @app.get("/", include_in_schema=False)
+        async def serve_root() -> FileResponse:
+            return FileResponse(index_html)
+
+        @app.get("/panel", include_in_schema=False)
+        @app.get("/panel/{_rest:path}", include_in_schema=False)
+        async def serve_panel(_rest: str = "") -> FileResponse:
+            return FileResponse(index_html)
+
+    return app
+
+
+def main() -> None:
+    app = create_app()
+    cfg: AgentConfig = app.state.config
+    uvicorn.run(
+        app,
+        host=str(cfg.settings["host"]),
+        port=int(cfg.settings["port"]),
+        log_level="info",
+    )
+
+
+if __name__ == "__main__":
+    main()

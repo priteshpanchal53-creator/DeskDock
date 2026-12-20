@@ -1,0 +1,27 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+*.spec
+
+# Node / Vite / Capacitor (upcoming phases)
+node_modules/
+dist/
+android/app/build/
+
+# Local secrets / env / signing keys / runtime configs
+.env
+.env.local
+*.jks
+*.keystore
+*.pem
+*.key
+devices.json
+settings.json
+shortcuts.json
+ai_config.json
+layout.json
+theme.json

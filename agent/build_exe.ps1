@@ -1,0 +1,28 @@
+# Build DeskDock PC Agent Windows executable (PyInstaller)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+Set-Location $root
+
+Write-Host "1/2 Building frontend bundle (app/dist)..."
+npm --prefix app run build
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+Write-Host "2/2 Packaging DeskDockAgent.exe via PyInstaller..."
+& "$root\.venv\Scripts\pyinstaller.exe" `
+  "$root\agent\entry.py" `
+  --noconfirm `
+  --onefile `
+  --noconsole `
+  --name DeskDockAgent `
+  --paths "$root" `
+  --add-data "$root\app\dist;app_dist" `
+  --hidden-import pynvml `
+  --hidden-import zeroconf `
+  --hidden-import pystray._win32 `
+  --hidden-import uvicorn.logging `
+  --hidden-import uvicorn.loops.auto `
+  --hidden-import uvicorn.protocols.http.auto `
+  --hidden-import uvicorn.protocols.websockets.auto `
+  --hidden-import uvicorn.lifespan.on
+
+Write-Host "Done: $root\dist\DeskDockAgent.exe"

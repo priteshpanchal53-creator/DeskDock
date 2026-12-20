@@ -1,0 +1,435 @@
+/*
+ * DeskDock Phone Shell & Viewport-Adaptive Landscape Styles (zero scroll!)
+ * Automatically scales to ANY phone/tablet/desktop landscape size (e.g. 640x320 to 2400x1080)
+ * using fluid clamp() tokens — strictly consuming CSS variables from `app/shared/theme.css`.
+ */
+
+.dd-phone-root {
+  /* Auto-fit fluid overrides scoped to the phone app */
+  --rail-width: clamp(60px, 9.5vw, 120px);
+  --rail-tab-width: clamp(48px, 7.6vw, 88px);
+  --rail-tab-min-height: clamp(34px, 11dvh, 72px);
+  --status-strip-height: clamp(32px, 9dvh, 56px);
+  --strip-network-min-height: clamp(34px, 10dvh, 68px);
+  --strip-sessions-min-height: clamp(32px, 9dvh, 64px);
+  --pagination-height: clamp(20px, 5dvh, 48px);
+  --touch-target-min: clamp(32px, 9dvh, 56px);
+
+  --space-page-margin: clamp(8px, 2.2vmin, 32px);
+  --space-gutter-xs: clamp(2px, 0.5vmin, 4px);
+  --space-gutter-sm: clamp(4px, 1vmin, 8px);
+  --space-gutter-md: clamp(6px, 1.5vmin, 16px);
+  --space-gutter-lg: clamp(8px, 2vmin, 24px);
+  --space-gutter-xl: clamp(10px, 2.6vmin, 32px);
+
+  --text-display-xl-size: clamp(26px, 9dvh, 72px);
+  --text-display-xl-lh: 1.05;
+  --text-display-lg-size: clamp(20px, 7dvh, 52px);
+  --text-display-lg-lh: 1.06;
+  --text-display-md-size: clamp(16px, 5dvh, 36px);
+  --text-display-md-lh: 1.1;
+  --text-headline-lg-size: clamp(14px, 3.8dvh, 28px);
+  --text-headline-lg-lh: 1.15;
+  --text-headline-md-size: clamp(11px, 2.8dvh, 22px);
+  --text-headline-md-lh: 1.2;
+  --text-title-md-size: clamp(10px, 2.3dvh, 18px);
+  --text-title-md-lh: 1.25;
+  --text-body-lg-size: clamp(10px, 2.2dvh, 18px);
+  --text-body-lg-lh: 1.28;
+  --text-body-md-size: clamp(9px, 1.9dvh, 16px);
+  --text-body-md-lh: 1.25;
+  --text-label-lg-size: clamp(8.5px, 1.7dvh, 14px);
+  --text-label-lg-lh: 1.2;
+  --text-label-sm-size: clamp(7.5px, 1.4dvh, 12px);
+  --text-label-sm-lh: 1.2;
+
+  --radius-panel: clamp(12px, 3vmin, 24px);
+  --radius-control: clamp(8px, 2vmin, 16px);
+
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  overflow: hidden;
+  background-color: var(--color-charcoal-bg);
+  color: var(--color-on-surface);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Left Vertical Glass Rail (auto-sizes from 60px to 120px) */
+.dd-phone-rail {
+  width: var(--rail-width);
+  height: 100%;
+  flex-shrink: 0;
+  padding: var(--space-gutter-md) var(--space-gutter-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  z-index: var(--z-rail);
+  overflow: hidden;
+}
+
+.dd-phone-brand {
+  width: clamp(28px, 7dvh, 52px);
+  height: clamp(28px, 7dvh, 52px);
+  border-radius: var(--radius-control);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-on-surface);
+  flex-shrink: 0;
+}
+
+.dd-phone-brand svg {
+  width: clamp(18px, 4.5dvh, 32px);
+  height: clamp(18px, 4.5dvh, 32px);
+}
+
+.dd-phone-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(3px, 1.1dvh, 14px);
+  width: 100%;
+  min-height: 0;
+}
+
+@keyframes dd-rail-squish-squash {
+  0% {
+    transform: scale(0.92, 0.86);
+  }
+  38% {
+    transform: scale(1.06, 0.93);
+  }
+  68% {
+    transform: scale(0.97, 1.04);
+  }
+  86% {
+    transform: scale(1.01, 0.99);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+.dd-phone-tab {
+  width: var(--rail-tab-width);
+  min-height: var(--rail-tab-min-height);
+  padding: 4px 2px;
+  border-radius: var(--radius-control);
+  border: none;
+  background: transparent;
+  color: var(--color-on-surface-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(2px, 0.7dvh, 8px);
+  transform-origin: center center;
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    color var(--duration-state-change) var(--ease-state-change);
+}
+
+.dd-phone-tab svg {
+  width: clamp(16px, 4.2dvh, 28px);
+  height: clamp(16px, 4.2dvh, 28px);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dd-phone-tab:hover {
+  color: var(--color-on-surface);
+  transform: scale(1.03, 0.98);
+}
+
+.dd-phone-tab:active {
+  transform: scale(1.05, 0.88);
+}
+
+.dd-phone-tab[aria-selected='true'] {
+  color: var(--color-on-surface);
+  animation: dd-rail-squish-squash 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dd-phone-tab[aria-selected='true'] {
+    animation: none;
+  }
+}
+
+.dd-phone-rail-footer {
+  width: clamp(30px, 7.5dvh, 52px);
+  height: clamp(30px, 7.5dvh, 52px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: none;
+  border-radius: var(--radius-control);
+}
+
+/* Main Workspace (strictly locked inside viewport height — zero scroll) */
+.dd-phone-main {
+  position: relative;
+  z-index: var(--z-content);
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-page-margin);
+  gap: var(--space-gutter-md);
+  overflow: hidden;
+}
+
+.dd-phone-header {
+  height: var(--status-strip-height);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-gutter-md);
+}
+
+.dd-phone-status-strip {
+  height: 100%;
+  padding: 0 var(--space-gutter-md);
+  display: flex;
+  align-items: center;
+  gap: var(--space-gutter-md);
+  white-space: nowrap;
+}
+
+.dd-phone-content {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Compact overrides inside phone cards so 2x2 grids never clip or scroll */
+.dd-phone-root .dd-card,
+.dd-phone-root .dd-card-compact {
+  padding: var(--space-gutter-lg);
+  gap: var(--space-gutter-sm);
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.dd-phone-root .dd-sparkline {
+  height: clamp(28px, 11dvh, 92px);
+  gap: clamp(3px, 0.5vw, 8px);
+  padding-top: 0;
+}
+
+.dd-phone-root .dd-sparkline-bar {
+  width: clamp(6px, 1vw, 16px);
+}
+
+.dd-phone-root .dd-segmented-bar {
+  height: clamp(12px, 3.8dvh, 28px);
+  gap: clamp(2px, 0.5vw, 8px);
+}
+
+.dd-phone-root .dd-progress-track {
+  height: clamp(6px, 1.8dvh, 12px);
+}
+
+.dd-phone-root .dd-strip-bar,
+.dd-phone-root .dd-sessions-bar {
+  padding: var(--space-gutter-sm) var(--space-gutter-lg);
+  gap: var(--space-gutter-md);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.dd-phone-root .dd-card-header svg {
+  width: clamp(14px, 3.5dvh, 24px);
+  height: clamp(14px, 3.5dvh, 24px);
+}
+
+.dd-phone-root .dd-shortcut-tile {
+  padding: var(--space-gutter-sm);
+  gap: clamp(4px, 1.2dvh, 14px);
+  min-height: 0;
+  overflow: hidden;
+  text-align: center;
+}
+
+.dd-phone-root .dd-shortcut-tile svg {
+  width: clamp(18px, 5.5dvh, 48px);
+  height: clamp(18px, 5.5dvh, 48px);
+}
+
+.dd-phone-root .dd-permission-card {
+  padding: var(--space-gutter-md) var(--space-gutter-lg);
+  gap: var(--space-gutter-md);
+}
+
+.dd-phone-root .dd-icon-box {
+  width: clamp(28px, 7dvh, 48px);
+  height: clamp(28px, 7dvh, 48px);
+}
+
+.dd-phone-root .dd-icon-box svg {
+  width: clamp(14px, 3.5dvh, 24px);
+  height: clamp(14px, 3.5dvh, 24px);
+}
+
+.dd-phone-root .dd-touch-btn {
+  padding: 0 clamp(10px, 2vw, 28px);
+  min-height: clamp(30px, 8dvh, 52px);
+}
+
+.dd-phone-root .dd-chip-btn {
+  min-height: clamp(26px, 6.8dvh, 48px);
+  padding: 0 clamp(8px, 1.4vw, 18px);
+}
+
+.dd-phone-root .dd-pet-stage {
+  gap: clamp(6px, 2dvh, 24px);
+  justify-content: center;
+  min-height: 0;
+}
+
+.dd-phone-root .dd-pet-stage svg {
+  width: clamp(100px, 44dvh, 300px);
+  height: clamp(100px, 44dvh, 300px);
+  max-width: 100%;
+  display: block;
+}
+
+.dd-phone-root .dd-pet-ledge {
+  height: clamp(10px, 3dvh, 26px);
+  width: min(72%, 440px);
+}
+
+.dd-phone-root .dd-pet-state-strip {
+  gap: clamp(4px, 1vmin, 12px);
+}
+
+/* Home Screen: 12-col layout (7 pet / 5 right cards) */
+.dd-home-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-gutter-lg);
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.dd-home-pet-col {
+  grid-column: span 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.dd-home-cards-col {
+  grid-column: span 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-gutter-lg);
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.dd-home-cards-col > * {
+  flex: 1;
+  min-height: 0;
+}
+
+/* System Screen: 2x2 grid + bottom network strip */
+.dd-system-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-gutter-md);
+  overflow: hidden;
+}
+
+.dd-system-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: var(--space-gutter-md);
+  overflow: hidden;
+}
+
+/* AI Screen: 3 usage cards + permissions area + sessions strip */
+.dd-ai-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-gutter-md);
+  overflow: hidden;
+}
+
+.dd-ai-usage-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-gutter-md);
+  flex-shrink: 0;
+}
+
+.dd-ai-permissions {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-gutter-sm);
+  overflow-y: auto;
+}
+
+/* Pairing Modal (compact landscape fit so zero scroll on phones) */
+.dd-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(8px, 2vmin, 24px);
+  background-color: rgba(var(--color-black-rgb), 0.62);
+}
+
+.dd-connect-modal {
+  width: min(560px, 94vw);
+  max-height: 94dvh;
+  padding: clamp(12px, 3vmin, 28px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 2dvh, 18px);
+  overflow-y: auto;
+}
+
+.dd-connect-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: clamp(8px, 1.8vw, 16px);
+}
+
+.dd-connect-input {
+  width: 100%;
+  height: clamp(34px, 9dvh, 46px);
+  padding: 0 12px;
+  font-size: clamp(12px, 2.2dvh, 16px);
+}

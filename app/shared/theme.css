@@ -1,0 +1,604 @@
+/*
+ * DeskDock Design System Tokens & Real Glass Surfaces — Phase 0 Final
+ * Source of truth: /design Stitch export (read-only reference)
+ *
+ * Approved Phase 0 decisions:
+ * - Product name: DeskDock (matches workspace folder).
+ * - Dark charcoal only, Inter geometric sans-serif only (no Light mode, no extra fonts).
+ * - Usage-only metrics: NO temperatures (°C) and NO fan RPM anywhere.
+ * - Real frosted glass everywhere: translucent fill + backdrop-filter blur/saturate
+ *   + 4-side bevelled 1px border (brighter top/left, fainter bottom/right)
+ *   + top-edge specular inset highlight + soft drop shadow.
+ * - NO CSS gradients anywhere (backgrounds, buttons, charts, or gridlines).
+ * - Standardised: --rail-width: 120px, --glass-blur: 24px, --scale-pressed: 0.97.
+ * - Weak Android WebView fallback via [data-glass-fallback="true"] (no backdrop-filter).
+ */
+
+:root {
+  /* =========================================================================
+   * 1. Colour Palette (Flat Solid)
+   * ========================================================================= */
+  --color-charcoal-bg: #14161A;
+  --color-surface: #14161A;
+  --color-surface-elevated: #1E2127;
+
+  --color-on-surface: #F0F0F6;
+  --color-on-surface-muted: #AAABB0;
+  --color-on-surface-subtle: #8F9096;
+  --color-on-surface-elevated: #F0F0F6;
+
+  --color-accent-teal: #4FD1C5;
+  --color-on-teal: #00201D;
+
+  --color-accent-amber: #FFB547;
+  --color-on-amber: #291800;
+
+  --color-warning-red: #FF5C5C;
+  --color-on-warning-red: #14161A;
+
+  /* Active theme accent (configurable: teal | amber | white | red) */
+  --color-accent: var(--color-accent-teal);
+  --color-on-accent: var(--color-on-teal);
+
+  /* Semantic usage-load thresholds (<60% teal, 60-85% amber, >85% red) */
+  --color-load-normal: var(--color-accent-teal);
+  --color-load-warm: var(--color-accent-amber);
+  --color-load-high: var(--color-warning-red);
+
+  /* Pet flat vector palette */
+  --color-pet-body: #F0F0F6;
+  --color-pet-visor: #14161A;
+  --color-pet-prop: #1E2127;
+  --color-pet-primary: var(--color-accent-teal);
+  --color-pet-secondary: var(--color-accent-amber);
+
+  /* Base RGB tuples for translucent glass composition */
+  --color-white-rgb: 255, 255, 255;
+  --color-black-rgb: 0, 0, 0;
+  --color-teal-rgb: 79, 209, 197;
+  --color-amber-rgb: 255, 181, 71;
+  --color-red-rgb: 255, 92, 92;
+
+  /* Utility translucent colours (dividers, tracks, inputs, dots) */
+  --color-divider: rgba(var(--color-white-rgb), 0.15);
+  --color-divider-subtle: rgba(var(--color-white-rgb), 0.10);
+  --color-track-bg: rgba(var(--color-white-rgb), 0.10);
+  --color-dot-inactive: rgba(var(--color-white-rgb), 0.25);
+  --color-surface-tint-subtle: rgba(var(--color-white-rgb), 0.05);
+
+  --color-border-subtle: rgba(var(--color-white-rgb), 0.10);
+  --color-border-input: rgba(var(--color-white-rgb), 0.15);
+  --color-border-strong: rgba(var(--color-white-rgb), 0.20);
+  --color-border-checkbox: rgba(var(--color-white-rgb), 0.30);
+  --color-border-dashed: rgba(var(--color-white-rgb), 0.15);
+  --color-danger-border-soft: rgba(var(--color-red-rgb), 0.60);
+
+  /* Editor snap grid line colour (32px cell; rendered with borders/SVG, no gradients) */
+  --color-snap-grid-line: rgba(var(--color-white-rgb), 0.06);
+
+  /* Telemetry sparkline bar opacity steps */
+  --sparkline-bar-opacity-min: 0.40;
+  --sparkline-bar-opacity-mid: 0.65;
+  --sparkline-bar-opacity-high: 0.85;
+  --sparkline-bar-opacity-max: 1.00;
+
+  /* =========================================================================
+   * 2. Real Glass Physics (Every Surface Uses Frost + Bevel + Specular + Shadow)
+   * ========================================================================= */
+  /* Configurable theme knobs (Themes panel & Layout Editor inspector) */
+  --glass-opacity: 0.09;            /* Slider: 0.04–0.20 */
+  --glass-blur: 24px;               /* Standardised everywhere; slider: 10px–32px */
+  --glass-saturate: 135%;
+  --glass-border-highlight: 0.26;   /* Slider: 0.10–0.45 */
+
+  /* Shared bevel/specular/shadow ratios */
+  --glass-bevel-left-alpha: 0.22;
+  --glass-bevel-right-alpha: 0.07;
+  --glass-bevel-bottom-alpha: 0.06;
+  --glass-specular-alpha: 0.22;
+  --glass-shadow-alpha: 0.55;
+
+  /* --- Primary Panel (cards, inspector, containers) --- */
+  --glass-panel-bg: rgba(var(--color-white-rgb), var(--glass-opacity));
+  --glass-panel-backdrop: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  --glass-panel-border-top: rgba(var(--color-white-rgb), var(--glass-border-highlight));
+  --glass-panel-border-left: rgba(var(--color-white-rgb), var(--glass-bevel-left-alpha));
+  --glass-panel-border-right: rgba(var(--color-white-rgb), var(--glass-bevel-right-alpha));
+  --glass-panel-border-bottom: rgba(var(--color-white-rgb), var(--glass-bevel-bottom-alpha));
+  --glass-panel-specular: inset 0 1px 0 rgba(var(--color-white-rgb), var(--glass-specular-alpha));
+  --glass-panel-shadow: 0 20px 44px -12px rgba(var(--color-black-rgb), var(--glass-shadow-alpha));
+
+  /* --- Modal / Dialog (elevated frost) --- */
+  --glass-modal-bg: rgba(var(--color-white-rgb), 0.11);
+  --glass-modal-blur: 28px;
+  --glass-modal-saturate: 140%;
+  --glass-modal-backdrop: blur(var(--glass-modal-blur)) saturate(var(--glass-modal-saturate));
+  --glass-modal-border-top: rgba(var(--color-white-rgb), 0.30);
+  --glass-modal-border-left: rgba(var(--color-white-rgb), 0.24);
+  --glass-modal-border-right: rgba(var(--color-white-rgb), 0.08);
+  --glass-modal-border-bottom: rgba(var(--color-white-rgb), 0.07);
+  --glass-modal-specular: inset 0 1px 0 rgba(var(--color-white-rgb), 0.26);
+  --glass-modal-shadow: 0 28px 56px -14px rgba(var(--color-black-rgb), 0.62);
+
+  /* --- Navigation Rail / Sidebar --- */
+  --glass-rail-bg: rgba(var(--color-white-rgb), 0.07);
+  --glass-rail-blur: var(--glass-blur);
+  --glass-rail-saturate: 135%;
+  --glass-rail-backdrop: blur(var(--glass-rail-blur)) saturate(var(--glass-rail-saturate));
+  --glass-rail-border-right: rgba(var(--color-white-rgb), 0.16);
+  --glass-rail-specular: inset -1px 0 0 rgba(var(--color-white-rgb), 0.08);
+  --glass-rail-shadow: 8px 0 32px -12px rgba(var(--color-black-rgb), 0.45);
+
+  /* --- Strip (status strip, network strip, sessions strip, toolbar) --- */
+  --glass-strip-bg: rgba(var(--color-white-rgb), 0.085);
+  --glass-strip-backdrop: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  --glass-strip-border-top: rgba(var(--color-white-rgb), 0.24);
+  --glass-strip-border-left: rgba(var(--color-white-rgb), 0.18);
+  --glass-strip-border-right: rgba(var(--color-white-rgb), 0.07);
+  --glass-strip-border-bottom: rgba(var(--color-white-rgb), 0.06);
+  --glass-strip-specular: inset 0 1px 0 rgba(var(--color-white-rgb), 0.20);
+  --glass-strip-shadow: 0 14px 32px -10px rgba(var(--color-black-rgb), 0.50);
+
+  /* --- Active Nav Pill / Active Preset / Active Chip --- */
+  --glass-pill-bg: rgba(var(--color-white-rgb), 0.14);
+  --glass-pill-blur: 20px;
+  --glass-pill-saturate: 140%;
+  --glass-pill-backdrop: blur(var(--glass-pill-blur)) saturate(var(--glass-pill-saturate));
+  --glass-pill-border-top: rgba(var(--color-white-rgb), 0.30);
+  --glass-pill-border-left: rgba(var(--color-white-rgb), 0.24);
+  --glass-pill-border-right: rgba(var(--color-white-rgb), 0.08);
+  --glass-pill-border-bottom: rgba(var(--color-white-rgb), 0.06);
+  --glass-pill-specular: inset 0 1px 0 rgba(var(--color-white-rgb), 0.24);
+  --glass-pill-shadow: 0 8px 20px -6px rgba(var(--color-black-rgb), 0.50);
+
+  /* --- Chip / Secondary Control (now real frosted glass everywhere) --- */
+  --glass-control-bg: rgba(var(--color-white-rgb), 0.08);
+  --glass-control-hover-bg: rgba(var(--color-white-rgb), 0.12);
+  --glass-control-blur: 20px;
+  --glass-control-saturate: 135%;
+  --glass-control-backdrop: blur(var(--glass-control-blur)) saturate(var(--glass-control-saturate));
+  --glass-control-border-top: rgba(var(--color-white-rgb), 0.22);
+  --glass-control-border-left: rgba(var(--color-white-rgb), 0.18);
+  --glass-control-border-right: rgba(var(--color-white-rgb), 0.06);
+  --glass-control-border-bottom: rgba(var(--color-white-rgb), 0.06);
+  --glass-control-specular: inset 0 1px 0 rgba(var(--color-white-rgb), 0.18);
+  --glass-control-shadow: 0 10px 24px -10px rgba(var(--color-black-rgb), 0.45);
+
+  /* --- Input / Select / Key Combo Recorder (recessed dark glass) --- */
+  --glass-input-bg: rgba(var(--color-black-rgb), 0.26);
+  --glass-input-blur: 16px;
+  --glass-input-saturate: 125%;
+  --glass-input-backdrop: blur(var(--glass-input-blur)) saturate(var(--glass-input-saturate));
+  --glass-input-border-top: rgba(var(--color-white-rgb), 0.12);
+  --glass-input-border-left: rgba(var(--color-white-rgb), 0.10);
+  --glass-input-border-right: rgba(var(--color-white-rgb), 0.18);
+  --glass-input-border-bottom: rgba(var(--color-white-rgb), 0.20);
+  --glass-input-shadow: inset 0 2px 8px rgba(var(--color-black-rgb), 0.38);
+
+  /* --- Pressed Shortcut Tile / Active Depressed State --- */
+  --glass-pressed-bg: rgba(var(--color-black-rgb), 0.30);
+  --glass-pressed-blur: 12px;
+  --glass-pressed-saturate: 115%;
+  --glass-pressed-backdrop: blur(var(--glass-pressed-blur)) saturate(var(--glass-pressed-saturate));
+  --glass-pressed-border-top: rgba(var(--color-white-rgb), 0.10);
+  --glass-pressed-border-left: rgba(var(--color-white-rgb), 0.08);
+  --glass-pressed-border-right: rgba(var(--color-white-rgb), 0.16);
+  --glass-pressed-border-bottom: rgba(var(--color-white-rgb), 0.18);
+  --glass-pressed-shadow: inset 0 4px 12px rgba(var(--color-black-rgb), 0.55);
+
+  /* --- Danger Outline Glass Button (Deny / Revoke / Delete) --- */
+  --glass-danger-bg: rgba(var(--color-red-rgb), 0.10);
+  --glass-danger-hover-bg: rgba(var(--color-red-rgb), 0.18);
+  --glass-danger-border: var(--color-warning-red);
+  --glass-danger-specular: inset 0 1px 0 rgba(var(--color-white-rgb), 0.16);
+
+  /* --- Solid Accent Glass Button (Allow / Save / Publish) --- */
+  --glass-accent-specular: inset 0 1px 0 rgba(var(--color-white-rgb), 0.35);
+  --glass-accent-shadow: 0 10px 24px -8px rgba(var(--color-black-rgb), 0.50);
+
+  /* Device mockup bezel shadow (Control Panel live preview) */
+  --shadow-device-frame: 0 25px 50px -12px rgba(var(--color-black-rgb), 0.45);
+
+  /* =========================================================================
+   * 3. Border Widths & Radii
+   * ========================================================================= */
+  --border-width: 1px;
+  --border-width-strong: 2px;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  /* Themeable aliases */
+  --radius-panel: var(--radius-xl);
+  --radius-control: var(--radius-lg);
+
+  /* =========================================================================
+   * 4. Typography (Inter only — geometric sans-serif)
+   * ========================================================================= */
+  --font-family-base: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: var(--font-family-base);
+  --font-headline: var(--font-family-base);
+  --font-title: var(--font-family-base);
+  --font-body: var(--font-family-base);
+  --font-label: var(--font-family-base);
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --text-display-xl-size: 72px;
+  --text-display-xl-lh: 76px;
+  --text-display-xl-ls: -1.5px;
+  --text-display-xl-weight: var(--font-weight-bold);
+
+  --text-display-xl-mobile-size: 32px;
+  --text-display-xl-mobile-lh: 38px;
+  --text-display-xl-mobile-ls: -0.5px;
+
+  --text-display-lg-size: 52px;
+  --text-display-lg-lh: 56px;
+  --text-display-lg-ls: -1px;
+  --text-display-lg-weight: var(--font-weight-bold);
+
+  --text-display-lg-mobile-size: 32px;
+  --text-display-lg-mobile-lh: 36px;
+  --text-display-lg-mobile-ls: -0.5px;
+
+  --text-display-md-size: 36px;
+  --text-display-md-lh: 40px;
+  --text-display-md-ls: -0.5px;
+  --text-display-md-weight: var(--font-weight-semibold);
+
+  --text-display-md-mobile-size: 28px;
+  --text-display-md-mobile-lh: 34px;
+  --text-display-md-mobile-ls: -0.25px;
+
+  --text-headline-lg-size: 28px;
+  --text-headline-lg-lh: 34px;
+  --text-headline-lg-ls: -0.25px;
+  --text-headline-lg-weight: var(--font-weight-semibold);
+
+  --text-headline-md-size: 22px;
+  --text-headline-md-lh: 28px;
+  --text-headline-md-ls: 0px;
+  --text-headline-md-weight: var(--font-weight-semibold);
+
+  --text-title-md-size: 18px;
+  --text-title-md-lh: 24px;
+  --text-title-md-ls: 0px;
+  --text-title-md-weight: var(--font-weight-medium);
+
+  --text-body-lg-size: 18px;
+  --text-body-lg-lh: 26px;
+  --text-body-lg-ls: 0px;
+  --text-body-lg-weight: var(--font-weight-regular);
+
+  --text-body-md-size: 16px;
+  --text-body-md-lh: 22px;
+  --text-body-md-ls: 0px;
+  --text-body-md-weight: var(--font-weight-regular);
+
+  --text-label-lg-size: 14px;
+  --text-label-lg-lh: 18px;
+  --text-label-lg-ls: 0.8px;
+  --text-label-lg-weight: var(--font-weight-semibold);
+
+  --text-label-sm-size: 12px;
+  --text-label-sm-lh: 16px;
+  --text-label-sm-ls: 1px;
+  --text-label-sm-weight: var(--font-weight-semibold);
+
+  --text-micro-size: 10px;
+  --icon-stroke-width: 2px;
+
+  /* =========================================================================
+   * 5. Spacing & Layout Shell Dimensions
+   * ========================================================================= */
+  --space-gutter-xs: 4px;
+  --space-gutter-sm: 8px;
+  --space-gutter-md: 16px;
+  --space-gutter-lg: 24px;
+  --space-gutter-xl: 32px;
+  --space-section: 40px;
+  --space-page-margin: 32px;
+
+  --grid-columns: 12;
+  --grid-rows: 12;
+  --grid-snap-size: 32px;
+
+  /* Reference viewports */
+  --viewport-phone-width: 2400px;
+  --viewport-phone-height: 1080px;
+  --viewport-panel-width: 1440px;
+  --viewport-panel-height: 900px;
+
+  /* Shared shell dimensions */
+  --rail-width: 120px;
+  --rail-tab-width: 88px;
+  --rail-tab-min-height: 84px;
+  --sidebar-width: 224px;
+  --editor-library-width: 256px;
+  --editor-inspector-width: 288px;
+  --panel-modal-width: 384px;
+
+  --status-strip-height: 56px;
+  --topbar-height: 64px;
+  --strip-network-min-height: 68px;
+  --strip-sessions-min-height: 64px;
+  --pagination-height: 48px;
+  --touch-target-min: 56px;
+
+  --z-backdrop: 0;
+  --z-content: 10;
+  --z-rail: 20;
+  --z-modal: 40;
+
+  /* =========================================================================
+   * 6. Motion & Micro-interactions
+   * ========================================================================= */
+  --duration-state-change: 100ms;
+  --duration-surface-enter: 220ms;
+  --duration-pet-breathe: 2400ms;
+
+  --delay-state-change: 0ms;
+  --delay-surface-enter: 0ms;
+  --delay-pet-breathe: 0ms;
+
+  --ease-state-change: ease-out;
+  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-pet-breathe: ease-in-out;
+
+  --scale-pressed: 0.97;
+  --pet-breathe-offset-y: -6px;
+}
+
+/* ===========================================================================
+ * Reusable Real Glass Surface Classes (apply everywhere — zero gradients)
+ * =========================================================================== */
+.dd-glass-panel {
+  background-color: var(--glass-panel-bg);
+  backdrop-filter: var(--glass-panel-backdrop);
+  -webkit-backdrop-filter: var(--glass-panel-backdrop);
+  border-top: var(--border-width) solid var(--glass-panel-border-top);
+  border-left: var(--border-width) solid var(--glass-panel-border-left);
+  border-right: var(--border-width) solid var(--glass-panel-border-right);
+  border-bottom: var(--border-width) solid var(--glass-panel-border-bottom);
+  box-shadow: var(--glass-panel-specular), var(--glass-panel-shadow);
+  border-radius: var(--radius-panel);
+}
+
+.dd-glass-modal {
+  background-color: var(--glass-modal-bg);
+  backdrop-filter: var(--glass-modal-backdrop);
+  -webkit-backdrop-filter: var(--glass-modal-backdrop);
+  border-top: var(--border-width) solid var(--glass-modal-border-top);
+  border-left: var(--border-width) solid var(--glass-modal-border-left);
+  border-right: var(--border-width) solid var(--glass-modal-border-right);
+  border-bottom: var(--border-width) solid var(--glass-modal-border-bottom);
+  box-shadow: var(--glass-modal-specular), var(--glass-modal-shadow);
+  border-radius: var(--radius-panel);
+}
+
+.dd-glass-rail {
+  background-color: var(--glass-rail-bg);
+  backdrop-filter: var(--glass-rail-backdrop);
+  -webkit-backdrop-filter: var(--glass-rail-backdrop);
+  border-right: var(--border-width) solid var(--glass-rail-border-right);
+  box-shadow: var(--glass-rail-specular), var(--glass-rail-shadow);
+}
+
+.dd-glass-strip {
+  background-color: var(--glass-strip-bg);
+  backdrop-filter: var(--glass-strip-backdrop);
+  -webkit-backdrop-filter: var(--glass-strip-backdrop);
+  border-top: var(--border-width) solid var(--glass-strip-border-top);
+  border-left: var(--border-width) solid var(--glass-strip-border-left);
+  border-right: var(--border-width) solid var(--glass-strip-border-right);
+  border-bottom: var(--border-width) solid var(--glass-strip-border-bottom);
+  box-shadow: var(--glass-strip-specular), var(--glass-strip-shadow);
+  border-radius: var(--radius-control);
+}
+
+.dd-glass-pill-active {
+  background-color: var(--glass-pill-bg);
+  backdrop-filter: var(--glass-pill-backdrop);
+  -webkit-backdrop-filter: var(--glass-pill-backdrop);
+  border-top: var(--border-width) solid var(--glass-pill-border-top);
+  border-left: var(--border-width) solid var(--glass-pill-border-left);
+  border-right: var(--border-width) solid var(--glass-pill-border-right);
+  border-bottom: var(--border-width) solid var(--glass-pill-border-bottom);
+  box-shadow: var(--glass-pill-specular), var(--glass-pill-shadow);
+  border-radius: var(--radius-control);
+}
+
+.dd-glass-chip,
+.dd-glass-control {
+  background-color: var(--glass-control-bg);
+  backdrop-filter: var(--glass-control-backdrop);
+  -webkit-backdrop-filter: var(--glass-control-backdrop);
+  border-top: var(--border-width) solid var(--glass-control-border-top);
+  border-left: var(--border-width) solid var(--glass-control-border-left);
+  border-right: var(--border-width) solid var(--glass-control-border-right);
+  border-bottom: var(--border-width) solid var(--glass-control-border-bottom);
+  box-shadow: var(--glass-control-specular), var(--glass-control-shadow);
+  border-radius: var(--radius-control);
+  transition:
+    transform var(--duration-state-change) var(--ease-state-change),
+    background-color var(--duration-state-change) var(--ease-state-change);
+}
+
+.dd-glass-chip:hover,
+.dd-glass-control:hover {
+  background-color: var(--glass-control-hover-bg);
+}
+
+.dd-glass-chip:active,
+.dd-glass-control:active {
+  transform: scale(var(--scale-pressed));
+}
+
+.dd-glass-tile {
+  background-color: var(--glass-panel-bg);
+  backdrop-filter: var(--glass-panel-backdrop);
+  -webkit-backdrop-filter: var(--glass-panel-backdrop);
+  border-top: var(--border-width) solid var(--glass-panel-border-top);
+  border-left: var(--border-width) solid var(--glass-panel-border-left);
+  border-right: var(--border-width) solid var(--glass-panel-border-right);
+  border-bottom: var(--border-width) solid var(--glass-panel-border-bottom);
+  box-shadow: var(--glass-panel-specular), var(--glass-panel-shadow);
+  border-radius: var(--radius-panel);
+  transition:
+    transform var(--duration-state-change) var(--ease-state-change),
+    background-color var(--duration-state-change) var(--ease-state-change),
+    backdrop-filter var(--duration-state-change) var(--ease-state-change);
+}
+
+.dd-glass-tile:active,
+.dd-glass-tile-pressed {
+  background-color: var(--glass-pressed-bg);
+  backdrop-filter: var(--glass-pressed-backdrop);
+  -webkit-backdrop-filter: var(--glass-pressed-backdrop);
+  border-top: var(--border-width) solid var(--glass-pressed-border-top);
+  border-left: var(--border-width) solid var(--glass-pressed-border-left);
+  border-right: var(--border-width) solid var(--glass-pressed-border-right);
+  border-bottom: var(--border-width) solid var(--glass-pressed-border-bottom);
+  box-shadow: var(--glass-pressed-shadow);
+  border-radius: var(--radius-panel);
+  transform: scale(var(--scale-pressed));
+}
+
+.dd-glass-input {
+  background-color: var(--glass-input-bg);
+  backdrop-filter: var(--glass-input-backdrop);
+  -webkit-backdrop-filter: var(--glass-input-backdrop);
+  border-top: var(--border-width) solid var(--glass-input-border-top);
+  border-left: var(--border-width) solid var(--glass-input-border-left);
+  border-right: var(--border-width) solid var(--glass-input-border-right);
+  border-bottom: var(--border-width) solid var(--glass-input-border-bottom);
+  box-shadow: var(--glass-input-shadow);
+  border-radius: var(--radius-control);
+  color: var(--color-on-surface);
+}
+
+.dd-glass-input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+.dd-glass-accent-button {
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+  border: var(--border-width) solid rgba(var(--color-white-rgb), 0.28);
+  box-shadow: var(--glass-accent-specular), var(--glass-accent-shadow);
+  border-radius: var(--radius-control);
+  transition: transform var(--duration-state-change) var(--ease-state-change);
+}
+
+.dd-glass-accent-button:active {
+  transform: scale(var(--scale-pressed));
+}
+
+.dd-glass-danger-button {
+  background-color: var(--glass-danger-bg);
+  backdrop-filter: var(--glass-control-backdrop);
+  -webkit-backdrop-filter: var(--glass-control-backdrop);
+  color: var(--color-warning-red);
+  border: var(--border-width-strong) solid var(--glass-danger-border);
+  box-shadow: var(--glass-danger-specular), var(--glass-control-shadow);
+  border-radius: var(--radius-control);
+  transition:
+    transform var(--duration-state-change) var(--ease-state-change),
+    background-color var(--duration-state-change) var(--ease-state-change);
+}
+
+.dd-glass-danger-button:hover {
+  background-color: var(--glass-danger-hover-bg);
+}
+
+.dd-glass-danger-button:active {
+  transform: scale(var(--scale-pressed));
+}
+
+.dd-backdrop-shape {
+  position: absolute;
+  pointer-events: none;
+  z-index: var(--z-backdrop);
+}
+
+.dd-tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===========================================================================
+ * Weak Android WebView Fallback (no backdrop-filter, higher-opacity fill)
+ * =========================================================================== */
+[data-glass-fallback="true"] {
+  --glass-panel-bg: rgba(30, 33, 39, 0.94);
+  --glass-panel-backdrop: none;
+
+  --glass-modal-bg: rgba(34, 38, 46, 0.96);
+  --glass-modal-backdrop: none;
+
+  --glass-rail-bg: rgba(24, 27, 32, 0.96);
+  --glass-rail-backdrop: none;
+
+  --glass-strip-bg: rgba(28, 31, 38, 0.95);
+  --glass-strip-backdrop: none;
+
+  --glass-pill-bg: rgba(46, 51, 60, 0.96);
+  --glass-pill-backdrop: none;
+
+  --glass-control-bg: rgba(36, 40, 48, 0.94);
+  --glass-control-hover-bg: rgba(46, 51, 60, 0.96);
+  --glass-control-backdrop: none;
+
+  --glass-input-bg: rgba(20, 22, 26, 0.96);
+  --glass-input-backdrop: none;
+
+  --glass-pressed-bg: rgba(16, 18, 22, 0.96);
+  --glass-pressed-backdrop: none;
+
+  --glass-danger-bg: rgba(40, 22, 24, 0.94);
+}
+
+/* ===========================================================================
+ * Theme Preset Overrides (Dark charcoal only, Inter only)
+ * =========================================================================== */
+[data-theme-preset="charcoal-glass"] {
+  --color-accent: var(--color-accent-teal);
+  --color-on-accent: var(--color-on-teal);
+  --glass-blur: 24px;
+  --glass-opacity: 0.09;
+  --glass-border-highlight: 0.26;
+  --radius-panel: var(--radius-xl);
+}
+
+[data-theme-preset="amber-studio"] {
+  --color-accent: var(--color-accent-amber);
+  --color-on-accent: var(--color-on-amber);
+  --glass-blur: 24px;
+  --glass-opacity: 0.09;
+  --glass-border-highlight: 0.26;
+  --radius-panel: var(--radius-xl);
+}
+
+[data-theme-preset="high-contrast"] {
+  --color-accent: var(--color-on-surface);
+  --color-on-accent: var(--color-charcoal-bg);
+  --glass-opacity: 0.14;
+  --glass-border-highlight: 0.40;
+  --radius-panel: var(--radius-lg);
+}
+
+[data-theme-preset="midnight-crisp"] {
+  --color-accent: var(--color-accent-teal);
+  --color-on-accent: var(--color-on-teal);
+  --glass-blur: 16px;
+  --glass-opacity: 0.07;
+  --glass-border-highlight: 0.30;
+  --radius-panel: var(--radius-md);
+}
