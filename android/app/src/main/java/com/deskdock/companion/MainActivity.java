@@ -1,7 +1,12 @@
 package com.deskdock.companion;
 
 import android.Manifest;
+import android.content.Context;
 import android.content.pm.PackageManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.os.Bundle;
 import android.webkit.PermissionRequest;
 import androidx.activity.EdgeToEdge;
@@ -13,11 +18,14 @@ import com.getcapacitor.BridgeWebChromeClient;
 public class MainActivity extends BridgeActivity {
     private static final int CAMERA_PERMISSION_REQUEST = 1001;
     private PermissionRequest pendingCameraRequest;
+    private ConnectivityManager connectivityManager;
+    private ConnectivityManager.NetworkCallback wifiNetworkCallback;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        bindToWifiNetwork();
 
         if (this.bridge != null && this.bridge.getWebView() != null) {
             this.bridge.getWebView().setWebChromeClient(new BridgeWebChromeClient(this.bridge) {
@@ -45,6 +53,46 @@ public class MainActivity extends BridgeActivity {
                 }
             });
         }
+    }
+
+    private void bindToWifiNetwork() {
+        try {
+            connectivityManager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (connectivityManager == null) return;
+            NetworkRequest request = new NetworkRequest.Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                    .build();
+            wifiNetworkCallback = new ConnectivityManager.NetworkCallback() {
+                @Override
+                public void onAvailable(Network network) {
+                    if (connectivityManager != null) {
+                        connectivityManager.bindProcessToNetwork(network);
+                    }
+                }
+
+                @Override
+                public void onLost(Network network) {
+                    if (connectivityManager != null) {
+                        connectivityManager.bindProcessToNetwork(null);
+                    }
+                }
+            };
+            connectivityManager.registerNetworkCallback(request, wifiNetworkCallback);
+        } catch (Exception ignored) {
+            // Fall back to default OS routing if callback registration fails.
+        }
+    }
+
+    @Override
+    public void onDestroy() {
+        if (connectivityManager != null && wifiNetworkCallback != null) {
+            try {
+                connectivityManager.unregisterNetworkCallback(wifiNetworkCallback);
+                connectivityManager.bindProcessToNetwork(null);
+            } catch (Exception ignored) {
+            }
+        }
+        super.onDestroy();
     }
 
     @Override
