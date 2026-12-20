@@ -29,6 +29,7 @@ export interface PairInfo {
   qr_nonce: string;
   expires_at: string;
   lan_url?: string;
+  lan_urls?: string[];
 }
 
 export interface HostSettings {
@@ -58,6 +59,8 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
   const [releaseUrl, setReleaseUrl] = useState('');
   const [updateNote, setUpdateNote] = useState('');
   const [qrDataUrl, setQrDataUrl] = useState('');
+  const [pairUri, setPairUri] = useState('');
+  const [copiedLink, setCopiedLink] = useState(false);
   const [firewallNote, setFirewallNote] = useState('');
 
   useEffect(() => {
@@ -65,17 +68,21 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
     const pin = pairInfo?.pin;
     if (!lanUrl || !pin) {
       setQrDataUrl('');
+      setPairUri('');
       return;
     }
-    const pairUri = `deskdock://pair?url=${encodeURIComponent(lanUrl)}&pin=${encodeURIComponent(pin)}`;
-    void QRCode.toDataURL(pairUri, {
+    const alts = (pairInfo?.lan_urls ?? []).filter((u) => u && u !== lanUrl);
+    const altsParam = alts.length > 0 ? `&alts=${encodeURIComponent(alts.join(','))}` : '';
+    const uri = `deskdock://pair?url=${encodeURIComponent(lanUrl)}${altsParam}&pin=${encodeURIComponent(pin)}`;
+    setPairUri(uri);
+    void QRCode.toDataURL(uri, {
       width: 172,
       margin: 1,
       color: { dark: '#14161A', light: '#F2F4F7' },
     })
       .then(setQrDataUrl)
       .catch(() => setQrDataUrl(''));
-  }, [pairInfo?.lan_url, pairInfo?.pin]);
+  }, [pairInfo?.lan_url, pairInfo?.lan_urls, pairInfo?.pin]);
 
   const loadAll = useCallback(async () => {
     try {
@@ -460,14 +467,30 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
           </p>
         </div>
 
-        <button
-          type="button"
-          className="dd-glass-control dd-compact-btn"
-          style={{ width: '100%' }}
-          onClick={() => void handleRegenPin()}
-        >
-          <span className="dd-label-lg">Regenerate PIN</span>
-        </button>
+        <div className="dd-row-sm" style={{ width: '100%' }}>
+          <button
+            type="button"
+            className="dd-glass-control dd-compact-btn"
+            style={{ flex: 1 }}
+            onClick={() => void handleRegenPin()}
+          >
+            <span className="dd-label-lg">Regenerate PIN</span>
+          </button>
+          <button
+            type="button"
+            disabled={!pairUri}
+            className="dd-glass-accent-button dd-compact-btn"
+            style={{ flex: 1 }}
+            onClick={() => {
+              if (!pairUri) return;
+              void navigator.clipboard.writeText(pairUri);
+              setCopiedLink(true);
+              window.setTimeout(() => setCopiedLink(false), 2000);
+            }}
+          >
+            <span className="dd-label-lg">{copiedLink ? 'Copied!' : 'Copy Pairing Link'}</span>
+          </button>
+        </div>
       </GlassModal>
     </div>
   );

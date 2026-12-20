@@ -33,7 +33,7 @@ from . import __version__
 from .actions import execute_shortcut
 from .ai_bridge import AiBridge
 from .config import AgentConfig
-from .discovery import MdnsAdvertiser, detect_lan_ipv4
+from .discovery import MdnsAdvertiser, detect_all_lan_ipv4s, detect_lan_ipv4
 from .mock_data import MockTelemetryGenerator
 from .pairing import PairingManager
 from .schemas import (
@@ -276,16 +276,20 @@ def create_app(
     @app.get("/api/pair/info", dependencies=[Depends(require_localhost)])
     async def pair_info() -> dict[str, Any]:
         lan_ip = _lan_ip()
+        port = int(cfg.settings["port"])
         info = pairing.get_pairing_info(advertised_ip=lan_ip)
-        info["lan_url"] = f"http://{lan_ip}:{cfg.settings['port']}" if lan_ip else f"http://127.0.0.1:{cfg.settings['port']}"
+        info["lan_url"] = f"http://{lan_ip}:{port}" if lan_ip else f"http://127.0.0.1:{port}"
+        info["lan_urls"] = [f"http://{ip}:{port}" for ip in detect_all_lan_ipv4s()]
         return info
 
     @app.post("/api/pair/pin/regenerate", dependencies=[Depends(require_localhost)])
     async def pair_pin_regenerate() -> dict[str, Any]:
         pairing.regenerate_pin()
         lan_ip = _lan_ip()
+        port = int(cfg.settings["port"])
         info = pairing.get_pairing_info(advertised_ip=lan_ip)
-        info["lan_url"] = f"http://{lan_ip}:{cfg.settings['port']}" if lan_ip else f"http://127.0.0.1:{cfg.settings['port']}"
+        info["lan_url"] = f"http://{lan_ip}:{port}" if lan_ip else f"http://127.0.0.1:{port}"
+        info["lan_urls"] = [f"http://{ip}:{port}" for ip in detect_all_lan_ipv4s()]
         return info
 
     @app.get("/api/pair/pending", dependencies=[Depends(require_localhost)])

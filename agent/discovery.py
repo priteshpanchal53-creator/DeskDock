@@ -16,16 +16,16 @@ logger = logging.getLogger("deskdock.discovery")
 SERVICE_TYPE = "_deskdock._tcp.local."
 
 
-def detect_lan_ipv4() -> str | None:
-    """Detect the active private LAN IPv4 address without sending external traffic."""
-    # Prefer the OS default-route interface first (avoids picking WSL/VirtualBox/VPN adapters).
+def detect_all_lan_ipv4s() -> list[str]:
+    """Return all active private LAN IPv4 addresses, prioritizing the OS default-route IP."""
+    ips: list[str] = []
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
             sock.connect(("10.255.255.255", 1))
             ip_str = sock.getsockname()[0]
             addr = ipaddress.ip_address(ip_str)
             if addr.is_private and not addr.is_loopback and not addr.is_link_local:
-                return ip_str
+                ips.append(ip_str)
     except OSError:
         pass
 
@@ -36,11 +36,17 @@ def detect_lan_ipv4() -> str | None:
                 addr = ipaddress.ip_address(ip_str)
             except ValueError:
                 continue
-            if addr.is_private and not addr.is_loopback and not addr.is_link_local:
-                return ip_str
+            if addr.is_private and not addr.is_loopback and not addr.is_link_local and ip_str not in ips:
+                ips.append(ip_str)
     except OSError:
         pass
-    return None
+    return ips
+
+
+def detect_lan_ipv4() -> str | None:
+    """Detect the active private LAN IPv4 address without sending external traffic."""
+    ips = detect_all_lan_ipv4s()
+    return ips[0] if ips else None
 
 
 class MdnsAdvertiser:
