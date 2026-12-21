@@ -156,7 +156,7 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
     if (pairInfo?.check_code) hashParams.set('cc', pairInfo.check_code);
     if (alts.length > 0) hashParams.set('alts', alts.join(','));
 
-    const uri = `${lanUrl}/pair#${hashParams.toString()}`;
+    const uri = `deskdock://pair?${hashParams.toString()}`;
     setPairUri(uri);
     void QRCode.toDataURL(uri, {
       width: 172,

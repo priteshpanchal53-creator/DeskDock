@@ -128,6 +128,37 @@ export function PhoneApp() {
     });
   }, []);
 
+  // Auto-detect USB (adb reverse 127.0.0.1:8766) or mDNS PC when unpaired or opening Pair modal
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || !profilesLoaded) return;
+    if (!showPairModal && activePc) return;
+    if (agentUrlInput.trim()) return;
+    let cancelled = false;
+    const probe = async () => {
+      try {
+        const usbRes = await pinnedHttpRequest('https://127.0.0.1:8766/health', { timeoutMs: 1200 });
+        if (!cancelled && usbRes.ok) {
+          setAgentUrlInput('https://127.0.0.1:8766');
+          setPairMessage('USB PC detected (127.0.0.1:8766). Enter PIN or tap Ask PC.');
+          return;
+        }
+      } catch {
+        // Not connected over USB adb reverse yet; try mDNS when Pair modal is open.
+      }
+      if (!showPairModal || cancelled) return;
+      const found = await discoverLocalPcs();
+      if (!cancelled && found.length > 0) {
+        const target = `https://${found[0].host}:${found[0].port || 8766}`;
+        setAgentUrlInput(target);
+        setPairMessage(`Found ${found[0].pcName} on Wi-Fi. Enter PIN or tap Ask PC.`);
+      }
+    };
+    void probe();
+    return () => {
+      cancelled = true;
+    };
+  }, [profilesLoaded, activePc, showPairModal, agentUrlInput]);
+
   // Configure native Android fullscreen / landscape lock / keep-awake
   useEffect(() => {
     let cleanup: (() => void) | undefined;
