@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import jsQR from 'jsqr';
-import { GlassModal } from '@shared/components';
+import { CustomPageGrid, GlassModal } from '@shared/components';
 import type {
   ActivityPayload,
   AiPermissionRequest,
@@ -737,7 +737,7 @@ export function PhoneApp() {
     const fallbackAppsPage = DEFAULT_PHONE_LAYOUT.pages.find((p) => p.id === 'page_apps');
     if (fallbackAppsPage) rawPages.push(fallbackAppsPage);
   }
-  const pages = rawPages.sort((a, b) => a.order - b.order);
+  const pages = rawPages.filter((p) => !p.hidden).sort((a, b) => a.order - b.order);
   const currentPage = pages.find((p) => p.id === activePageId) ?? pages[0];
   const connected = connectionState === 'connected';
   const regularShortcuts = shortcuts.filter((s) => s.type !== 'app');
@@ -772,8 +772,29 @@ export function PhoneApp() {
           />
         );
       case 'page_home':
-      default:
         return (
+          <HomeScreen
+            activity={activity}
+            clockFormat={layout.settings.clock_format}
+            connected={connected}
+          />
+        );
+      default:
+        return currentPage ? (
+          <CustomPageGrid
+            page={currentPage}
+            stats={stats}
+            activity={activity}
+            shortcuts={regularShortcuts}
+            pressedStates={pressedStates}
+            aiUsage={aiUsage}
+            aiPermissions={aiPermissions}
+            clockFormat={layout.settings.clock_format}
+            connected={connected}
+            onAction={handleAction}
+            onPermissionDecision={handlePermissionDecision}
+          />
+        ) : (
           <HomeScreen
             activity={activity}
             clockFormat={layout.settings.clock_format}

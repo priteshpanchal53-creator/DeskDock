@@ -58,7 +58,15 @@ export type IconName =
   | 'redo'
   | 'copy'
   | 'trash'
-  | 'apps';
+  | 'apps'
+  | 'music'
+  | 'chevron_up'
+  | 'chevron_down'
+  | 'skip_back'
+  | 'skip_forward'
+  | 'volume_2'
+  | 'note'
+  | 'sparkles';
 
 export interface WsEnvelope<T = unknown> {
   type: string;
@@ -109,12 +117,19 @@ export interface NetworkStats {
   up_mbps: number;
 }
 
+export interface ProcessStat {
+  name: string;
+  cpu_pct: number;
+  ram_mb: number;
+}
+
 export interface StatsPayload {
   cpu: CpuStats;
   gpu: GpuStats | null;
   ram: RamStats;
   storage: StorageDriveStats[];
   network: NetworkStats;
+  processes?: ProcessStat[];
 }
 
 export interface ActivityPayload {
@@ -161,8 +176,13 @@ export interface AiToolUsage {
   name: string;
   status: 'connected' | 'offline';
   usage_pct: number;
+  session_pct?: number;
+  weekly_pct?: number;
   reset_in_sec: number;
+  weekly_reset_in_sec?: number;
   burn_rate_pct_hr: number;
+  plan_label?: string;
+  updated_ago_sec?: number;
   handling: AiHandlingMode;
 }
 
@@ -220,7 +240,11 @@ export interface WidgetConfig {
     | 'shortcuts_grid'
     | 'ai_usage_row'
     | 'ai_permissions'
-    | 'ai_sessions_strip';
+    | 'ai_sessions_strip'
+    | 'media_player'
+    | 'ai_quotas'
+    | 'processes'
+    | 'notes';
   x: number;
   y: number;
   w: number;
@@ -235,6 +259,7 @@ export interface PageConfig {
   title: string;
   icon: IconName | string;
   order: number;
+  hidden?: boolean;
   backdrop_shapes: BackdropShape[];
   widgets: WidgetConfig[];
 }

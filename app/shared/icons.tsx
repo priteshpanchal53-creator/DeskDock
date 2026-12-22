@@ -274,6 +274,55 @@ function renderPaths(name: string) {
           <path d="M17.5 14v7M14 17.5h7" />
         </>
       );
+    case 'music':
+      return (
+        <>
+          <path d="M9 18V5l12-2v13" />
+          <circle cx="6" cy="18" r="3" />
+          <circle cx="18" cy="16" r="3" />
+        </>
+      );
+    case 'chevron_up':
+      return <polyline points="18 15 12 9 6 15" />;
+    case 'chevron_down':
+      return <polyline points="6 9 12 15 18 9" />;
+    case 'skip_back':
+      return (
+        <>
+          <polygon points="19 20 9 12 19 4 19 20" />
+          <line x1="5" y1="19" x2="5" y2="5" />
+        </>
+      );
+    case 'skip_forward':
+      return (
+        <>
+          <polygon points="5 4 15 12 5 20 5 4" />
+          <line x1="19" y1="5" x2="19" y2="19" />
+        </>
+      );
+    case 'volume_2':
+      return (
+        <>
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+        </>
+      );
+    case 'note':
+      return (
+        <>
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="8" y1="13" x2="16" y2="13" />
+          <line x1="8" y1="17" x2="13" y2="17" />
+        </>
+      );
+    case 'sparkles':
+      return (
+        <>
+          <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+        </>
+      );
     default:
       return <rect x="4" y="4" width="16" height="16" rx="2" />;
   }

@@ -25,6 +25,7 @@ from .schemas import (
     GpuStats,
     LoadLevel,
     NetworkStats,
+    ProcessStat,
     RamStats,
     StatsPayload,
     StorageDriveStats,
@@ -262,12 +263,32 @@ class SystemTelemetryCollector:
             up_mbps=up_mbps,
         )
 
+        # Sample top 4 processes by RAM/CPU every ~2.5s so 100ms ticks stay lightweight
+        if not hasattr(self, "_cached_processes") or (now - getattr(self, "_last_proc_sample", 0.0)) >= 2.5:
+            procs: list[ProcessStat] = []
+            try:
+                for p in psutil.process_iter(["name", "cpu_percent", "memory_info"]):
+                    info = p.info
+                    pname = str(info.get("name") or "")
+                    if not pname or pname.lower() in ("system idle process", "system"):
+                        continue
+                    mem_info = info.get("memory_info")
+                    ram_mb = round(float(mem_info.rss) / _MIB, 0) if mem_info else 0.0
+                    cpu_p = round(float(info.get("cpu_percent") or 0.0), 1)
+                    procs.append(ProcessStat(name=pname[:28], cpu_pct=cpu_p, ram_mb=ram_mb))
+                procs.sort(key=lambda x: (x.cpu_pct, x.ram_mb), reverse=True)
+                self._cached_processes = procs[:4]
+            except Exception:
+                self._cached_processes = []
+            self._last_proc_sample = now
+
         stats = StatsPayload(
             cpu=cpu,
             gpu=gpu,
             ram=ram,
             storage=storage,
             network=network,
+            processes=getattr(self, "_cached_processes", []),
         )
 
         # Rich live activity classification (idle / typing / gaming / high_load / sleeping)

@@ -11,7 +11,10 @@ import secrets
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Literal
+
+import psutil
 
 HandlingMode = Literal["ask_phone", "auto_deny", "off"]
 DecisionType = Literal["allow", "deny", "expired", "auto_denied"]
@@ -103,23 +106,106 @@ class AiBridge:
                     self._sessions.append({"tool_id": tool_id, "tool_name": name, "label": clean})
         return self.build_usage_payload()
 
+    def _detect_local_activity(self) -> tuple[dict[str, dict[str, Any]], list[dict[str, str]]]:
+        """Detect running local AI tools and recent session activity (zero credentials read)."""
+        running: set[str] = set()
+        try:
+            for proc in psutil.process_iter(["name"]):
+                pname = str(proc.info.get("name") or "").lower()
+                if "antigravity" in pname:
+                    running.add("antigravity")
+                elif "codex" in pname:
+                    running.add("codex")
+                elif "claude" in pname:
+                    running.add("claude_code")
+        except Exception:
+            pass
+
+        home = Path.home()
+        dirs: dict[str, Path] = {
+            "antigravity": home / ".gemini" / "antigravity" / "brain",
+            "codex": home / ".codex" / "sessions",
+            "claude_code": home / ".claude" / "projects",
+        }
+        now = time.time()
+        five_hr_cutoff = now - 5 * 3600
+        week_cutoff = now - 7 * 86400
+        detected: dict[str, dict[str, Any]] = {}
+        sessions_out: list[dict[str, str]] = []
+
+        for tid, base_dir in dirs.items():
+            is_running = tid in running
+            recent_5h = 0
+            recent_7d = 0
+            latest_mtime = 0.0
+            try:
+                if base_dir.is_dir():
+                    for entry in base_dir.iterdir():
+                        try:
+                            mtime = entry.stat().st_mtime
+                            if mtime > latest_mtime:
+                                latest_mtime = mtime
+                            if mtime >= five_hr_cutoff:
+                                recent_5h += 1
+                            if mtime >= week_cutoff:
+                                recent_7d += 1
+                        except OSError:
+                            continue
+            except OSError:
+                pass
+
+            if is_running or recent_5h > 0 or recent_7d > 0:
+                # Estimate bounded 5-hour & weekly activity load from local session count (overridden by /api/ai/usage/report)
+                session_pct = min(100.0, round(recent_5h * 6.0 + (4.0 if is_running and recent_5h == 0 else 0.0), 1))
+                weekly_pct = min(100.0, round(recent_7d * 3.5 + (session_pct * 0.25), 1))
+                detected[tid] = {
+                    "connected": is_running or recent_5h > 0,
+                    "session_pct": session_pct,
+                    "weekly_pct": weekly_pct,
+                    "reset_in_sec": max(300, int(5 * 3600 - (now - (latest_mtime or now)))) if latest_mtime >= five_hr_cutoff else 5 * 3600,
+                    "weekly_reset_in_sec": 4 * 86400,
+                    "updated_ago_sec": max(0, int(now - latest_mtime)) if latest_mtime else 0,
+                }
+                if is_running:
+                    tool_obj = self.get_tool(tid)
+                    tname = str(tool_obj["name"]) if tool_obj else tid
+                    sessions_out.append({"tool_id": tid, "tool_name": tname, "label": f"{tname} active ({recent_5h} recent)"})
+
+        return detected, sessions_out
+
     def build_usage_payload(self) -> dict[str, Any]:
+        detected, local_sessions = self._detect_local_activity()
         tools_out: list[dict[str, Any]] = []
+        now = time.time()
         for tool in self._config.get("tools", []):
             tid = str(tool["id"])
             rep = self._usage_by_tool.get(tid)
+            loc = detected.get(tid)
+            is_connected = bool(rep) or bool(loc and loc.get("connected"))
+            session_pct = rep["usage_pct"] if rep else (loc["session_pct"] if loc else 0.0)
+            weekly_pct = rep.get("weekly_pct", round(min(100.0, session_pct * 1.4), 1)) if rep else (loc["weekly_pct"] if loc else 0.0)
+            reset_in = rep["reset_in_sec"] if rep else (loc["reset_in_sec"] if loc else 0)
+            weekly_reset = rep.get("weekly_reset_in_sec", 4 * 86400) if rep else (loc["weekly_reset_in_sec"] if loc else 0)
+            burn_rate = rep["burn_rate_pct_hr"] if rep else (round(session_pct / 2.5, 1) if session_pct > 0 else 0.0)
+            updated_ago = max(0, int(now - rep["reported_at"])) if rep else (loc["updated_ago_sec"] if loc else 0)
             tools_out.append(
                 {
                     "id": tid,
                     "name": str(tool["name"]).upper(),
-                    "status": "connected" if rep else "offline",
-                    "usage_pct": rep["usage_pct"] if rep else 0,
-                    "reset_in_sec": rep["reset_in_sec"] if rep else 0,
-                    "burn_rate_pct_hr": rep["burn_rate_pct_hr"] if rep else 0,
+                    "status": "connected" if is_connected else "offline",
+                    "usage_pct": session_pct,
+                    "session_pct": session_pct,
+                    "weekly_pct": weekly_pct,
+                    "reset_in_sec": reset_in,
+                    "weekly_reset_in_sec": weekly_reset,
+                    "burn_rate_pct_hr": burn_rate,
+                    "plan_label": "Pro" if is_connected else "Local",
+                    "updated_ago_sec": updated_ago,
                     "handling": tool.get("handling", "ask_phone"),
                 }
             )
-        return {"tools": tools_out, "sessions": list(self._sessions)}
+        sessions = list(self._sessions) if self._sessions else local_sessions
+        return {"tools": tools_out, "sessions": sessions}
 
     def _prune(self) -> list[PendingAiPermission]:
         now = time.time()

@@ -13,3 +13,5 @@ export { ActivityStatusWidget, ClockWidget, DeskPet } from './HomeWidgets';
 export { CpuUsageCard, GpuUsageCard, NetworkStrip, RamUsageCard, StorageCard } from './SystemWidgets';
 export { ShortcutTile, ShortcutsGrid } from './ShortcutWidgets';
 export { ActiveSessionsStrip, AiPermissionCard, AiUsageCard } from './AiWidgets';
+export { CustomPageGrid } from './CustomPageGrid';
+export { MediaPlayerWidget, NotesWidget, ProcessesWidget } from './ExtraWidgets';

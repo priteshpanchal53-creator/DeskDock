@@ -92,6 +92,14 @@ class NetworkStats(BaseModel):
     up_mbps: float = Field(ge=0.0)
 
 
+class ProcessStat(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    cpu_pct: float = Field(ge=0.0)
+    ram_mb: float = Field(ge=0.0)
+
+
 class StatsPayload(BaseModel):
     """Usage-only system stats payload (strictly no temps or fan RPM)."""
 
@@ -102,6 +110,7 @@ class StatsPayload(BaseModel):
     ram: RamStats
     storage: list[StorageDriveStats]
     network: NetworkStats
+    processes: list[ProcessStat] = Field(default_factory=list)
 
 
 ActivityState = Literal["idle", "typing", "gaming", "high_load", "sleeping", "disconnected"]

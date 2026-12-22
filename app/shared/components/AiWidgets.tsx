@@ -6,23 +6,144 @@ import {
   type AiSession,
   type AiToolUsage,
 } from '../types';
-import { GlassPanel, GlassStrip, ProgressBar } from './Primitives';
+import { GlassPanel, GlassStrip } from './Primitives';
+
+function QuotaRing({
+  pct,
+  title,
+  resetSec,
+  paceText,
+}: {
+  pct: number;
+  title: string;
+  resetSec: number;
+  paceText: string;
+}) {
+  const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+  const colorVar = getLoadColorVar(clamped);
+  const r = 34;
+  const c = 2 * Math.PI * r;
+  const dash = (clamped / 100) * c;
+  // Subtle pace tick at current progress angle
+  const angleRad = ((clamped / 100) * 360 - 90) * (Math.PI / 180);
+  const tx1 = 44 + (r - 5) * Math.cos(angleRad);
+  const ty1 = 44 + (r - 5) * Math.sin(angleRad);
+  const tx2 = 44 + (r + 5) * Math.cos(angleRad);
+  const ty2 = 44 + (r + 5) * Math.sin(angleRad);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, flex: 1, minWidth: 0 }}>
+      <div style={{ position: 'relative', width: 88, height: 88 }}>
+        <svg width={88} height={88} viewBox="0 0 88 88" aria-label={`${title} ${clamped}%`}>
+          <circle
+            cx={44}
+            cy={44}
+            r={r}
+            fill="none"
+            stroke="rgba(255, 255, 255, 0.08)"
+            strokeWidth={7}
+          />
+          <circle
+            cx={44}
+            cy={44}
+            r={r}
+            fill="none"
+            stroke={colorVar}
+            strokeWidth={7}
+            strokeLinecap="round"
+            strokeDasharray={`${dash} ${c}`}
+            transform="rotate(-90 44 44)"
+          />
+          {clamped > 0 && (
+            <line
+              x1={tx1}
+              y1={ty1}
+              x2={tx2}
+              y2={ty2}
+              stroke="var(--color-on-surface)"
+              strokeWidth={2}
+              strokeLinecap="round"
+            />
+          )}
+        </svg>
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <span className="dd-headline-md dd-tabular-nums">
+            {clamped}
+            <span className="dd-label-sm dd-muted">%</span>
+          </span>
+        </div>
+      </div>
+      <span className="dd-label-sm" style={{ color: 'var(--color-on-surface)' }}>
+        {title}
+      </span>
+      <span className="dd-body-md dd-muted" style={{ fontSize: 11 }}>
+        {resetSec > 0 ? formatResetCountdown(resetSec) : 'No active window'}
+      </span>
+      <span className="dd-label-sm" style={{ fontSize: 10, color: clamped > 85 ? 'var(--color-warning-red)' : 'var(--color-on-surface-muted)' }}>
+        {paceText}
+      </span>
+    </div>
+  );
+}
 
 export function AiUsageCard({ tool }: { tool: AiToolUsage }) {
-  const colorVar = getLoadColorVar(tool.usage_pct);
+  const sessionPct = tool.session_pct ?? tool.usage_pct;
+  const weeklyPct = tool.weekly_pct ?? Math.min(100, Math.round(sessionPct * 1.4));
+  const weeklyReset = tool.weekly_reset_in_sec ?? 4 * 86400;
+  const isOnline = tool.status === 'connected';
+  const updatedLabel =
+    !isOnline
+      ? 'Offline'
+      : (tool.updated_ago_sec ?? 0) < 60
+        ? 'Live'
+        : `${Math.floor((tool.updated_ago_sec ?? 0) / 60)}m ago`;
+
   return (
-    <GlassPanel className="dd-card-compact">
+    <GlassPanel className="dd-card-compact" style={{ gap: 10 }}>
       <header className="dd-card-header">
-        <h2 className="dd-label-lg dd-muted">{tool.name}</h2>
-        <span className="dd-body-md dd-muted">{formatResetCountdown(tool.reset_in_sec)}</span>
-      </header>
-      <div className="dd-row-baseline">
-        <span className="dd-display-lg">{Math.round(tool.usage_pct)}%</span>
-        <span className="dd-body-md" style={{ color: colorVar }}>
-          Burn rate: ~{Math.round(tool.burn_rate_pct_hr)}% / hr
+        <div className="dd-row-sm" style={{ alignItems: 'center' }}>
+          <Icon name="sparkles" size={14} />
+          <h2 className="dd-label-lg" style={{ color: 'var(--color-on-surface)' }}>
+            {tool.name}
+          </h2>
+          <span
+            className="dd-glass-pill dd-label-sm"
+            style={{
+              padding: '2px 7px',
+              fontSize: 10,
+              color: isOnline ? 'var(--color-accent)' : 'var(--color-on-surface-muted)',
+            }}
+          >
+            {tool.plan_label || (isOnline ? 'Pro' : 'Local')}
+          </span>
+        </div>
+        <span className="dd-body-md dd-muted" style={{ fontSize: 11 }}>
+          {updatedLabel}
         </span>
+      </header>
+
+      <div style={{ display: 'flex', gap: 12, justifyContent: 'space-around', alignItems: 'flex-start' }}>
+        <QuotaRing
+          pct={sessionPct}
+          title="5-hour"
+          resetSec={tool.reset_in_sec}
+          paceText={isOnline ? (sessionPct > 85 ? 'Near 5h cap' : 'On pace') : 'Idle'}
+        />
+        <QuotaRing
+          pct={weeklyPct}
+          title="Weekly"
+          resetSec={weeklyReset}
+          paceText={tool.burn_rate_pct_hr > 0 ? `~${Math.round(tool.burn_rate_pct_hr)}%/hr` : 'On pace'}
+        />
       </div>
-      <ProgressBar valuePct={tool.usage_pct} label={`${tool.name} usage`} colorVar={colorVar} />
     </GlassPanel>
   );
 }
