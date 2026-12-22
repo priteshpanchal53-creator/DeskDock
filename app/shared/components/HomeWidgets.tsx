@@ -20,33 +20,6 @@ const PET_BADGES: Record<ActivityState, string> = {
   disconnected: 'OFFLINE',
 };
 
-const PET_PATHS: Record<ActivityState, { eyes: string; mouth: string }> = {
-  idle: {
-    eyes: 'M92 112 L106 112 M134 112 L148 112',
-    mouth: 'M114 128 L126 128',
-  },
-  typing: {
-    eyes: 'M94 110 A4 4 0 1 1 93.9 110 M142 110 A4 4 0 1 1 141.9 110',
-    mouth: 'M114 128 Q120 132 126 128',
-  },
-  gaming: {
-    eyes: 'M92 114 Q100 102 108 114 M132 114 Q140 102 148 114',
-    mouth: 'M112 128 Q120 136 128 128',
-  },
-  high_load: {
-    eyes: 'M92 108 L106 114 M148 108 L134 114',
-    mouth: 'M110 130 Q120 124 130 130',
-  },
-  sleeping: {
-    eyes: 'M90 114 Q100 120 110 114 M130 114 Q140 120 150 114',
-    mouth: 'M118 128 A3 3 0 1 1 117.9 128',
-  },
-  disconnected: {
-    eyes: 'M92 116 Q100 110 108 116 M132 116 Q140 110 148 116',
-    mouth: 'M110 134 Q120 124 130 134',
-  },
-};
-
 export interface DeskPetProps {
   state: ActivityState;
   size?: number;
@@ -55,12 +28,14 @@ export interface DeskPetProps {
 }
 
 /**
- * Flat 3-colour vector companion pet matching the Stitch export.
- * Uses CSS variables from `theme.css` only (no hard-coded hex values).
+ * Pixel-art orange cat desk companion with 6 live PC activity states.
  */
 export function DeskPet({ state, size = 320, showStateStrip = false, onSelectState }: DeskPetProps) {
-  const face = PET_PATHS[state] ?? PET_PATHS.idle;
-  const eyeColor = state === 'disconnected' ? 'var(--color-warning-red)' : 'var(--color-pet-primary)';
+  const isDisconnected = state === 'disconnected';
+  const isTyping = state === 'typing';
+  const isGaming = state === 'gaming';
+  const isHighLoad = state === 'high_load';
+  const isSleeping = state === 'sleeping';
 
   return (
     <div className="dd-pet-stage">
@@ -68,57 +43,138 @@ export function DeskPet({ state, size = 320, showStateStrip = false, onSelectSta
         <svg
           width={size}
           height={size}
-          viewBox="0 0 240 240"
-          fill="none"
+          viewBox="0 0 32 32"
+          shapeRendering="crispEdges"
           role="img"
           aria-label={`DeskDock companion pet in ${state} state`}
+          style={{ opacity: isDisconnected ? 0.5 : 1 }}
         >
-          {/* Antenna */}
-          <line x1="120" y1="38" x2="120" y2="62" stroke="var(--color-pet-body)" strokeWidth="6" strokeLinecap="round" />
-          <circle cx="120" cy="30" r="10" fill="var(--color-pet-secondary)" />
+          {/* Sleeping mat */}
+          {isSleeping && <rect x="6" y="25" width="20" height="2" fill="#5A4B81" />}
+
+          {/* Tail (right side) */}
+          <rect x="24" y="18" width="2" height="4" fill="#D97E34" />
+          <rect x="25" y="15" width="2" height="4" fill="#F4A950" />
+
           {/* Ears */}
-          <rect x="44" y="96" width="16" height="44" rx="8" fill="var(--color-pet-secondary)" />
-          <rect x="180" y="96" width="16" height="44" rx="8" fill="var(--color-pet-secondary)" />
-          {/* Head / Body */}
-          <rect x="56" y="62" width="128" height="122" rx="34" fill="var(--color-pet-body)" />
-          {/* Visor */}
-          <rect x="74" y="84" width="92" height="58" rx="18" fill="var(--color-pet-visor)" />
-          {/* Eyes & Mouth */}
-          <path d={face.eyes} stroke={eyeColor} strokeWidth="6" strokeLinecap="round" fill="none" />
-          <path d={face.mouth} stroke="var(--color-pet-secondary)" strokeWidth="5" strokeLinecap="round" fill="none" />
-          {/* Feet */}
-          <rect x="82" y="180" width="26" height="18" rx="9" fill="var(--color-pet-primary)" />
-          <rect x="132" y="180" width="26" height="18" rx="9" fill="var(--color-pet-primary)" />
-          {/* State Props */}
-          {state === 'gaming' && (
-            <g>
-              <rect x="84" y="148" width="72" height="32" rx="14" fill="var(--color-pet-prop)" stroke="var(--color-pet-primary)" strokeWidth="4" />
-              <line x1="98" y1="164" x2="108" y2="164" stroke="var(--color-pet-body)" strokeWidth="3" strokeLinecap="round" />
-              <line x1="103" y1="159" x2="103" y2="169" stroke="var(--color-pet-body)" strokeWidth="3" strokeLinecap="round" />
-              <circle cx="136" cy="161" r="3.5" fill="var(--color-pet-secondary)" />
-              <circle cx="144" cy="167" r="3.5" fill="var(--color-pet-primary)" />
-            </g>
+          <rect x="7" y="8" width="4" height="4" fill="#F4A950" />
+          <rect x="8" y="9" width="2" height="2" fill="#D97E34" />
+          <rect x="21" y="8" width="4" height="4" fill="#F4A950" />
+          <rect x="22" y="9" width="2" height="2" fill="#D97E34" />
+
+          {/* Headphones band (typing / gaming) */}
+          {(isTyping || isGaming) && (
+            <>
+              <rect x="7" y="7" width="18" height="2" fill="#232730" />
+              <rect x="5" y="12" width="2" height="6" fill="#232730" />
+              <rect x="25" y="12" width="2" height="6" fill="#232730" />
+              <rect x="4" y="14" width="2" height="2" fill="#4FD1C5" />
+              <rect x="26" y="14" width="2" height="2" fill="#F56565" />
+            </>
           )}
-          {state === 'typing' && (
-            <g>
-              <rect x="78" y="156" width="84" height="22" rx="6" fill="var(--color-pet-prop)" stroke="var(--color-pet-primary)" strokeWidth="3" />
-              <line x1="88" y1="167" x2="152" y2="167" stroke="var(--color-pet-body)" strokeWidth="3" strokeDasharray="6 4" />
-            </g>
+
+          {/* Main Head & Chubby Body */}
+          <rect x="7" y="10" width="18" height="14" fill="#F4A950" />
+          <rect x="6" y="12" width="20" height="10" fill="#F4A950" />
+          {/* Forehead stripes */}
+          <rect x="14" y="10" width="1" height="2" fill="#D97E34" />
+          <rect x="17" y="10" width="1" height="2" fill="#D97E34" />
+
+          {/* Cream Muzzle & Belly */}
+          <rect x="10" y="17" width="12" height="6" fill="#FDE1B2" />
+          <rect x="12" y="16" width="8" height="2" fill="#FDE1B2" />
+
+          {/* Rosy Cheeks */}
+          <rect x="7" y="17" width="2" height="2" fill="#FFA5B0" />
+          <rect x="23" y="17" width="2" height="2" fill="#FFA5B0" />
+
+          {/* Paws */}
+          <rect x="8" y="23" width="4" height="2" fill="#D97E34" />
+          <rect x="20" y="23" width="4" height="2" fill="#D97E34" />
+
+          {/* Eyes by state */}
+          {isSleeping ? (
+            <>
+              <rect x="9" y="15" width="3" height="1" fill="#3B2416" />
+              <rect x="20" y="15" width="3" height="1" fill="#3B2416" />
+              {/* Zzz */}
+              <rect x="25" y="7" width="2" height="1" fill="#8088B8" />
+              <rect x="26" y="8" width="1" height="1" fill="#8088B8" />
+              <rect x="25" y="9" width="2" height="1" fill="#8088B8" />
+              <rect x="27" y="4" width="3" height="1" fill="#9CA6DB" />
+              <rect x="28" y="5" width="1" height="1" fill="#9CA6DB" />
+              <rect x="27" y="6" width="3" height="1" fill="#9CA6DB" />
+            </>
+          ) : isHighLoad ? (
+            <>
+              {/* Wide startled eyes */}
+              <rect x="9" y="13" width="4" height="4" fill="#FFFFFF" />
+              <rect x="10" y="14" width="2" height="2" fill="#14161A" />
+              <rect x="19" y="13" width="4" height="4" fill="#FFFFFF" />
+              <rect x="20" y="14" width="2" height="2" fill="#14161A" />
+              {/* Sweat drop */}
+              <rect x="25" y="10" width="2" height="3" fill="#63B3ED" />
+              <rect x="24" y="11" width="4" height="1" fill="#63B3ED" />
+            </>
+          ) : isDisconnected ? (
+            <>
+              <rect x="9" y="14" width="1" height="1" fill="#FF5C5C" />
+              <rect x="11" y="14" width="1" height="1" fill="#FF5C5C" />
+              <rect x="10" y="15" width="1" height="1" fill="#FF5C5C" />
+              <rect x="9" y="16" width="1" height="1" fill="#FF5C5C" />
+              <rect x="11" y="16" width="1" height="1" fill="#FF5C5C" />
+              <rect x="20" y="14" width="1" height="1" fill="#FF5C5C" />
+              <rect x="22" y="14" width="1" height="1" fill="#FF5C5C" />
+              <rect x="21" y="15" width="1" height="1" fill="#FF5C5C" />
+              <rect x="20" y="16" width="1" height="1" fill="#FF5C5C" />
+              <rect x="22" y="16" width="1" height="1" fill="#FF5C5C" />
+            </>
+          ) : (
+            <>
+              {/* Normal / Typing / Gaming bright pixel eyes */}
+              <rect x="9" y="14" width="3" height="3" fill="#14161A" />
+              <rect x="9" y="14" width="1" height="1" fill="#FFFFFF" />
+              <rect x="20" y="14" width="3" height="3" fill="#14161A" />
+              <rect x="20" y="14" width="1" height="1" fill="#FFFFFF" />
+            </>
           )}
-          {state === 'high_load' && (
-            <path d="M158 90 Q166 102 158 108 Q150 102 158 90 Z" fill="var(--color-pet-secondary)" />
+
+          {/* Teal pixel glasses in typing (coding) state */}
+          {isTyping && (
+            <>
+              <rect x="8" y="13" width="5" height="1" fill="#4FD1C5" />
+              <rect x="8" y="17" width="5" height="1" fill="#4FD1C5" />
+              <rect x="8" y="14" width="1" height="3" fill="#4FD1C5" />
+              <rect x="12" y="14" width="1" height="3" fill="#4FD1C5" />
+              <rect x="13" y="15" width="6" height="1" fill="#4FD1C5" />
+              <rect x="19" y="13" width="5" height="1" fill="#4FD1C5" />
+              <rect x="19" y="17" width="5" height="1" fill="#4FD1C5" />
+              <rect x="19" y="14" width="1" height="3" fill="#4FD1C5" />
+              <rect x="23" y="14" width="1" height="3" fill="#4FD1C5" />
+            </>
           )}
-          {state === 'sleeping' && (
-            <text
-              x="164"
-              y="68"
-              fill="var(--color-pet-secondary)"
-              fontFamily="var(--font-family-base)"
-              fontWeight="700"
-              fontSize="22"
-            >
-              Zzz
-            </text>
+
+          {/* Nose & Mouth */}
+          <rect x="15" y="17" width="2" height="1" fill="#7A3E1D" />
+          {isHighLoad ? (
+            <rect x="14" y="19" width="4" height="2" fill="#7A3E1D" />
+          ) : (
+            <>
+              <rect x="14" y="19" width="1" height="1" fill="#7A3E1D" />
+              <rect x="15" y="20" width="2" height="1" fill="#7A3E1D" />
+              <rect x="17" y="19" width="1" height="1" fill="#7A3E1D" />
+            </>
+          )}
+
+          {/* Gaming pixel controller */}
+          {isGaming && (
+            <>
+              <rect x="10" y="21" width="12" height="4" fill="#3D434F" />
+              <rect x="11" y="22" width="3" height="1" fill="#9CA3AF" />
+              <rect x="12" y="21" width="1" height="3" fill="#9CA3AF" />
+              <rect x="19" y="22" width="1" height="1" fill="#4FD1C5" />
+              <rect x="20" y="23" width="1" height="1" fill="#F56565" />
+            </>
           )}
         </svg>
       </div>
