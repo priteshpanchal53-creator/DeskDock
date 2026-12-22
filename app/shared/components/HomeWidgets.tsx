@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { ActivityPayload, ActivityState } from '../types';
+import type { ActivityPayload, ActivityState, PetStyle } from '../types';
 import { GlassPanel } from './Primitives';
 
 const PET_STATES: { key: ActivityState; label: string; dotVar: string }[] = [
@@ -22,15 +22,67 @@ const PET_BADGES: Record<ActivityState, string> = {
 
 export interface DeskPetProps {
   state: ActivityState;
+  petStyle?: PetStyle;
   size?: number;
   showStateStrip?: boolean;
   onSelectState?: (state: ActivityState) => void;
 }
 
+const CLASSIC_PET_PATHS: Record<ActivityState, { eyes: string; mouth: string }> = {
+  idle: { eyes: 'M92 112 L106 112 M134 112 L148 112', mouth: 'M114 128 L126 128' },
+  typing: { eyes: 'M94 110 A4 4 0 1 1 93.9 110 M142 110 A4 4 0 1 1 141.9 110', mouth: 'M114 128 Q120 132 126 128' },
+  gaming: { eyes: 'M92 114 Q100 102 108 114 M132 114 Q140 102 148 114', mouth: 'M112 128 Q120 136 128 128' },
+  high_load: { eyes: 'M92 108 L106 114 M148 108 L134 114', mouth: 'M110 130 Q120 124 130 130' },
+  sleeping: { eyes: 'M90 114 Q100 120 110 114 M130 114 Q140 120 150 114', mouth: 'M118 128 A3 3 0 1 1 117.9 128' },
+  disconnected: { eyes: 'M92 116 Q100 110 108 116 M132 116 Q140 110 148 116', mouth: 'M110 134 Q120 124 130 134' },
+};
+
+function ClassicBotSvg({ state, size }: { state: ActivityState; size: number }) {
+  const face = CLASSIC_PET_PATHS[state] ?? CLASSIC_PET_PATHS.idle;
+  const eyeColor = state === 'disconnected' ? 'var(--color-warning-red)' : 'var(--color-pet-primary)';
+  return (
+    <svg width={size} height={size} viewBox="0 0 240 240" fill="none" role="img" aria-label={`DeskDock companion pet in ${state} state`}>
+      <line x1="120" y1="38" x2="120" y2="62" stroke="var(--color-pet-body)" strokeWidth="6" strokeLinecap="round" />
+      <circle cx="120" cy="30" r="10" fill="var(--color-pet-secondary)" />
+      <rect x="44" y="96" width="16" height="44" rx="8" fill="var(--color-pet-secondary)" />
+      <rect x="180" y="96" width="16" height="44" rx="8" fill="var(--color-pet-secondary)" />
+      <rect x="56" y="62" width="128" height="122" rx="34" fill="var(--color-pet-body)" />
+      <rect x="74" y="84" width="92" height="58" rx="18" fill="var(--color-pet-visor)" />
+      <path d={face.eyes} stroke={eyeColor} strokeWidth="6" strokeLinecap="round" fill="none" />
+      <path d={face.mouth} stroke="var(--color-pet-secondary)" strokeWidth="5" strokeLinecap="round" fill="none" />
+      <rect x="82" y="180" width="26" height="18" rx="9" fill="var(--color-pet-primary)" />
+      <rect x="132" y="180" width="26" height="18" rx="9" fill="var(--color-pet-primary)" />
+      {state === 'gaming' && (
+        <g>
+          <rect x="84" y="148" width="72" height="32" rx="14" fill="var(--color-pet-prop)" stroke="var(--color-pet-primary)" strokeWidth="4" />
+          <line x1="98" y1="164" x2="108" y2="164" stroke="var(--color-pet-body)" strokeWidth="3" strokeLinecap="round" />
+          <line x1="103" y1="159" x2="103" y2="169" stroke="var(--color-pet-body)" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="136" cy="161" r="3.5" fill="var(--color-pet-secondary)" />
+          <circle cx="144" cy="167" r="3.5" fill="var(--color-pet-primary)" />
+        </g>
+      )}
+      {state === 'typing' && (
+        <g>
+          <rect x="78" y="156" width="84" height="22" rx="6" fill="var(--color-pet-prop)" stroke="var(--color-pet-primary)" strokeWidth="3" />
+          <line x1="88" y1="167" x2="152" y2="167" stroke="var(--color-pet-body)" strokeWidth="3" strokeDasharray="6 4" />
+        </g>
+      )}
+      {state === 'high_load' && (
+        <path d="M158 90 Q166 102 158 108 Q150 102 158 90 Z" fill="var(--color-pet-secondary)" />
+      )}
+      {state === 'sleeping' && (
+        <text x="164" y="68" fill="var(--color-pet-secondary)" fontFamily="var(--font-family-base)" fontWeight="700" fontSize="22">
+          Zzz
+        </text>
+      )}
+    </svg>
+  );
+}
+
 /**
- * Pixel-art orange cat desk companion in its pixel room across all 6 live PC activity states.
+ * Desk companion renderer supporting both Pixel Cat Room and Classic Vector Bot styles.
  */
-export function DeskPet({ state, size = 320, showStateStrip = false, onSelectState }: DeskPetProps) {
+export function DeskPet({ state, petStyle = 'pixel_cat', size = 320, showStateStrip = false, onSelectState }: DeskPetProps) {
   const isDisconnected = state === 'disconnected';
   const isTyping = state === 'typing';
   const isGaming = state === 'gaming';
@@ -43,6 +95,9 @@ export function DeskPet({ state, size = 320, showStateStrip = false, onSelectSta
         className={`dd-pet-anim-${state}`}
         style={{ position: 'relative', zIndex: 'var(--z-content)', width: '100%', display: 'flex', justifyContent: 'center' }}
       >
+        {petStyle === 'classic_bot' ? (
+          <ClassicBotSvg state={state} size={size} />
+        ) : (
         <svg
           width={Math.round(size * 1.35)}
           height={Math.round(size * 0.82)}
@@ -282,6 +337,7 @@ export function DeskPet({ state, size = 320, showStateStrip = false, onSelectSta
             )}
           </g>
         </svg>
+        )}
       </div>
 
       <div className="dd-glass-panel dd-pet-ledge" aria-hidden="true" />

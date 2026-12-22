@@ -5,6 +5,8 @@
 
 export type LoadLevel = 'normal' | 'warm' | 'high';
 
+export type PetStyle = 'pixel_cat' | 'classic_bot';
+
 export type ActivityState =
   | 'idle'
   | 'typing'
@@ -282,6 +284,7 @@ export interface LayoutConfig {
     show_status_strip: boolean;
     update_interval_ms: number;
     glass_fallback: boolean;
+    pet_style?: PetStyle;
   };
   pages: PageConfig[];
 }

@@ -776,6 +776,7 @@ export function PhoneApp() {
           <HomeScreen
             activity={activity}
             clockFormat={layout.settings.clock_format}
+            petStyle={layout.settings.pet_style}
             connected={connected}
           />
         );
@@ -790,6 +791,7 @@ export function PhoneApp() {
             aiUsage={aiUsage}
             aiPermissions={aiPermissions}
             clockFormat={layout.settings.clock_format}
+            petStyle={layout.settings.pet_style}
             connected={connected}
             onAction={handleAction}
             onPermissionDecision={handlePermissionDecision}
@@ -798,6 +800,7 @@ export function PhoneApp() {
           <HomeScreen
             activity={activity}
             clockFormat={layout.settings.clock_format}
+            petStyle={layout.settings.pet_style}
             connected={connected}
           />
         );

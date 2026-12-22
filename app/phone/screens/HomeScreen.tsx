@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { ActivityStatusWidget, ClockWidget, DeskPet } from '@shared/components';
-import type { ActivityPayload, ActivityState } from '@shared/types';
+import type { ActivityPayload, ActivityState, PetStyle } from '@shared/types';
 
 export interface HomeScreenProps {
   activity: ActivityPayload | null;
   clockFormat?: '12h' | '24h';
+  petStyle?: PetStyle;
   connected: boolean;
 }
 
-export function HomeScreen({ activity, clockFormat = '12h', connected }: HomeScreenProps) {
+export function HomeScreen({ activity, clockFormat = '12h', petStyle = 'pixel_cat', connected }: HomeScreenProps) {
   const [previewState, setPreviewState] = useState<ActivityState | null>(null);
   const effectiveState: ActivityState = previewState ?? (connected ? activity?.state ?? 'idle' : 'disconnected');
 
@@ -17,6 +18,7 @@ export function HomeScreen({ activity, clockFormat = '12h', connected }: HomeScr
       <div className="dd-home-pet-col">
         <DeskPet
           state={effectiveState}
+          petStyle={petStyle}
           showStateStrip
           onSelectState={(next) => setPreviewState((curr) => (curr === next ? null : next))}
         />

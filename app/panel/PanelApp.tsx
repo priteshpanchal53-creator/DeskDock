@@ -1,22 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Icon } from '@shared/icons';
-import type { IconName, LayoutConfig, ThemeConfig, WidgetConfig } from '@shared/types';
+import type { IconName, LayoutConfig, PetStyle, ThemeConfig, WidgetConfig } from '@shared/types';
 import { applyThemeToDocument } from '@shared/wsClient';
 import { DEFAULT_PHONE_LAYOUT } from '@phone/defaultData';
 import { AiToolsView } from './views/AiToolsView';
 import { AppsView } from './views/AppsView';
 import { DevicesSettingsView } from './views/DevicesSettingsView';
 import { LayoutEditorView } from './views/LayoutEditorView';
+import { PetsView } from './views/PetsView';
 import { ShortcutsView, type AdminShortcut } from './views/ShortcutsView';
 import { ThemesView } from './views/ThemesView';
 import { WidgetsView } from './views/WidgetsView';
 import './panel.css';
 
-type PanelTab = 'layout' | 'widgets' | 'themes' | 'shortcuts' | 'ai' | 'apps' | 'devices';
+type PanelTab = 'layout' | 'widgets' | 'pets' | 'themes' | 'shortcuts' | 'ai' | 'apps' | 'devices';
 
 const NAV_ITEMS: { id: PanelTab; label: string; icon: IconName }[] = [
   { id: 'layout', label: 'Layout Editor', icon: 'layout' },
   { id: 'widgets', label: 'Widgets', icon: 'grid' },
+  { id: 'pets', label: 'Pets', icon: 'sparkles' },
   { id: 'themes', label: 'Themes', icon: 'palette' },
   { id: 'shortcuts', label: 'Shortcuts', icon: 'bolt' },
   { id: 'ai', label: 'AI Tools', icon: 'terminal' },
@@ -149,6 +151,29 @@ export function PanelApp() {
     }
   };
 
+  const handleSelectPet = async (petStyle: PetStyle) => {
+    const nextLayout: LayoutConfig = {
+      ...layout,
+      settings: {
+        ...layout.settings,
+        pet_style: petStyle,
+      },
+    };
+    setLayout(nextLayout);
+    setSaveStatus('Publishing pet...');
+    try {
+      const res = await fetch('/api/layout', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(nextLayout),
+      });
+      setSaveStatus(res.ok ? 'Pet published live' : 'Save failed');
+    } catch {
+      setSaveStatus('Agent offline');
+    }
+    window.setTimeout(() => setSaveStatus(''), 2500);
+  };
+
   return (
     <div className="dd-panel-root">
       <div
@@ -227,6 +252,7 @@ export function PanelApp() {
         <main className="dd-panel-body">
           {tab === 'layout' && <LayoutEditorView layout={layout} onChangeLayout={setLayout} />}
           {tab === 'widgets' && <WidgetsView onAddWidget={handleAddFromGallery} />}
+          {tab === 'pets' && <PetsView layout={layout} onSelectPet={(p) => void handleSelectPet(p)} />}
           {tab === 'themes' && <ThemesView theme={theme} onChangeTheme={handleThemeChange} />}
           {tab === 'shortcuts' && (
             <ShortcutsView

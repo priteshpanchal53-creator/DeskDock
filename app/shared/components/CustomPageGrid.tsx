@@ -3,6 +3,7 @@ import type {
   AiPermissionRequest,
   AiUsagePayload,
   PageConfig,
+  PetStyle,
   PublicShortcut,
   StatsPayload,
   WidgetConfig,
@@ -23,6 +24,7 @@ export interface CustomPageGridProps {
   aiUsage: AiUsagePayload;
   aiPermissions: AiPermissionRequest[];
   clockFormat: '12h' | '24h';
+  petStyle?: PetStyle;
   connected: boolean;
   onAction?: (actionId: string) => void;
   onPermissionDecision?: (requestId: string, decision: 'allow' | 'deny') => void;
@@ -34,7 +36,7 @@ function renderWidget(w: WidgetConfig, props: CustomPageGridProps) {
     case 'pet':
       return (
         <GlassPanel className="dd-card-compact" style={{ height: '100%', alignItems: 'center', justifyContent: 'center' }}>
-          <DeskPet state={connected ? (activity?.state ?? 'idle') : 'disconnected'} />
+          <DeskPet state={connected ? (activity?.state ?? 'idle') : 'disconnected'} petStyle={props.petStyle} />
         </GlassPanel>
       );
     case 'clock':
