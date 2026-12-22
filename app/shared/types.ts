@@ -177,6 +177,7 @@ export interface AiToolUsage {
   id: string;
   name: string;
   status: 'connected' | 'offline';
+  quota_available?: boolean;
   usage_pct: number;
   session_pct?: number;
   weekly_pct?: number;

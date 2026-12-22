@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import json
 import secrets
 import time
 from dataclasses import dataclass
@@ -89,15 +90,25 @@ class AiBridge:
         reset_in_sec: int,
         burn_rate_pct_hr: float,
         sessions: list[str] | None = None,
+        weekly_pct: float | None = None,
+        weekly_reset_in_sec: int | None = None,
+        plan_label: str | None = None,
     ) -> dict[str, Any]:
         tool = self.get_tool(tool_id)
         name = tool["name"] if tool else tool_id
-        self._usage_by_tool[tool_id] = {
+        entry: dict[str, Any] = {
             "usage_pct": round(max(0.0, min(100.0, usage_pct)), 1),
             "reset_in_sec": max(0, int(reset_in_sec)),
             "burn_rate_pct_hr": round(max(0.0, burn_rate_pct_hr), 1),
             "reported_at": time.time(),
         }
+        if weekly_pct is not None:
+            entry["weekly_pct"] = round(max(0.0, min(100.0, weekly_pct)), 1)
+        if weekly_reset_in_sec is not None:
+            entry["weekly_reset_in_sec"] = max(0, int(weekly_reset_in_sec))
+        if plan_label:
+            entry["plan_label"] = plan_label.strip()[:32]
+        self._usage_by_tool[tool_id] = entry
         if sessions is not None:
             self._sessions = [s for s in self._sessions if s["tool_id"] != tool_id]
             for label in sessions[:6]:
@@ -106,8 +117,43 @@ class AiBridge:
                     self._sessions.append({"tool_id": tool_id, "tool_name": name, "label": clean})
         return self.build_usage_payload()
 
+    def _read_codex_rate_limits(self) -> dict[str, Any] | None:
+        """Read exact `rate_limits` from the latest Codex session log if present."""
+        sessions_dir = Path.home() / ".codex" / "sessions"
+        if not sessions_dir.is_dir():
+            return None
+        try:
+            latest = max(sessions_dir.rglob("*.jsonl"), key=lambda p: p.stat().st_mtime, default=None)
+            if not latest:
+                return None
+            lines = latest.read_text(encoding="utf-8", errors="ignore").splitlines()[-40:]
+            for line in reversed(lines):
+                if "rate_limits" not in line:
+                    continue
+                obj = json.loads(line)
+                rl = obj.get("payload", {}).get("rate_limits")
+                if isinstance(rl, dict):
+                    primary = rl.get("primary") or {}
+                    secondary = rl.get("secondary") or {}
+                    p_used = primary.get("used_percent")
+                    s_used = secondary.get("used_percent")
+                    if isinstance(p_used, (int, float)) or isinstance(s_used, (int, float)):
+                        now = time.time()
+                        p_res = int(max(0, (primary.get("resets_at") or now) - now)) if isinstance(primary.get("resets_at"), (int, float)) else 0
+                        s_res = int(max(0, (secondary.get("resets_at") or now) - now)) if isinstance(secondary.get("resets_at"), (int, float)) else 0
+                        return {
+                            "session_pct": round(float(p_used or 0.0), 1),
+                            "weekly_pct": round(float(s_used or 0.0), 1),
+                            "reset_in_sec": p_res,
+                            "weekly_reset_in_sec": s_res,
+                            "updated_ago_sec": max(0, int(now - latest.stat().st_mtime)),
+                        }
+        except Exception:
+            pass
+        return None
+
     def _detect_local_activity(self) -> tuple[dict[str, dict[str, Any]], list[dict[str, str]]]:
-        """Detect running local AI tools and recent session activity (zero credentials read)."""
+        """Detect running local AI tools and real quota logs (zero fake guesses, zero credentials read)."""
         running: set[str] = set()
         try:
             for proc in psutil.process_iter(["name"]):
@@ -121,55 +167,28 @@ class AiBridge:
         except Exception:
             pass
 
-        home = Path.home()
-        dirs: dict[str, Path] = {
-            "antigravity": home / ".gemini" / "antigravity" / "brain",
-            "codex": home / ".codex" / "sessions",
-            "claude_code": home / ".claude" / "projects",
-        }
-        now = time.time()
-        five_hr_cutoff = now - 5 * 3600
-        week_cutoff = now - 7 * 86400
+        codex_rl = self._read_codex_rate_limits()
         detected: dict[str, dict[str, Any]] = {}
         sessions_out: list[dict[str, str]] = []
 
-        for tid, base_dir in dirs.items():
+        for tid in ("claude_code", "codex", "antigravity"):
             is_running = tid in running
-            recent_5h = 0
-            recent_7d = 0
-            latest_mtime = 0.0
-            try:
-                if base_dir.is_dir():
-                    for entry in base_dir.iterdir():
-                        try:
-                            mtime = entry.stat().st_mtime
-                            if mtime > latest_mtime:
-                                latest_mtime = mtime
-                            if mtime >= five_hr_cutoff:
-                                recent_5h += 1
-                            if mtime >= week_cutoff:
-                                recent_7d += 1
-                        except OSError:
-                            continue
-            except OSError:
-                pass
-
-            if is_running or recent_5h > 0 or recent_7d > 0:
-                # Estimate bounded 5-hour & weekly activity load from local session count (overridden by /api/ai/usage/report)
-                session_pct = min(100.0, round(recent_5h * 6.0 + (4.0 if is_running and recent_5h == 0 else 0.0), 1))
-                weekly_pct = min(100.0, round(recent_7d * 3.5 + (session_pct * 0.25), 1))
+            if tid == "codex" and codex_rl:
+                detected[tid] = {"connected": True, "quota_available": True, **codex_rl}
+            elif is_running:
                 detected[tid] = {
-                    "connected": is_running or recent_5h > 0,
-                    "session_pct": session_pct,
-                    "weekly_pct": weekly_pct,
-                    "reset_in_sec": max(300, int(5 * 3600 - (now - (latest_mtime or now)))) if latest_mtime >= five_hr_cutoff else 5 * 3600,
-                    "weekly_reset_in_sec": 4 * 86400,
-                    "updated_ago_sec": max(0, int(now - latest_mtime)) if latest_mtime else 0,
+                    "connected": True,
+                    "quota_available": False,
+                    "session_pct": 0.0,
+                    "weekly_pct": 0.0,
+                    "reset_in_sec": 0,
+                    "weekly_reset_in_sec": 0,
+                    "updated_ago_sec": 0,
                 }
-                if is_running:
-                    tool_obj = self.get_tool(tid)
-                    tname = str(tool_obj["name"]) if tool_obj else tid
-                    sessions_out.append({"tool_id": tid, "tool_name": tname, "label": f"{tname} active ({recent_5h} recent)"})
+            if is_running:
+                tool_obj = self.get_tool(tid)
+                tname = str(tool_obj["name"]) if tool_obj else tid
+                sessions_out.append({"tool_id": tid, "tool_name": tname, "label": f"{tname} active"})
 
         return detected, sessions_out
 
@@ -182,24 +201,27 @@ class AiBridge:
             rep = self._usage_by_tool.get(tid)
             loc = detected.get(tid)
             is_connected = bool(rep) or bool(loc and loc.get("connected"))
+            quota_available = bool(rep) or bool(loc and loc.get("quota_available"))
             session_pct = rep["usage_pct"] if rep else (loc["session_pct"] if loc else 0.0)
-            weekly_pct = rep.get("weekly_pct", round(min(100.0, session_pct * 1.4), 1)) if rep else (loc["weekly_pct"] if loc else 0.0)
+            weekly_pct = rep.get("weekly_pct", session_pct) if rep else (loc["weekly_pct"] if loc else 0.0)
             reset_in = rep["reset_in_sec"] if rep else (loc["reset_in_sec"] if loc else 0)
-            weekly_reset = rep.get("weekly_reset_in_sec", 4 * 86400) if rep else (loc["weekly_reset_in_sec"] if loc else 0)
-            burn_rate = rep["burn_rate_pct_hr"] if rep else (round(session_pct / 2.5, 1) if session_pct > 0 else 0.0)
+            weekly_reset = rep.get("weekly_reset_in_sec", 0) if rep else (loc["weekly_reset_in_sec"] if loc else 0)
+            burn_rate = rep["burn_rate_pct_hr"] if rep else 0.0
             updated_ago = max(0, int(now - rep["reported_at"])) if rep else (loc["updated_ago_sec"] if loc else 0)
+            plan_label = rep.get("plan_label") if rep else ("Local" if is_connected else "Offline")
             tools_out.append(
                 {
                     "id": tid,
                     "name": str(tool["name"]).upper(),
                     "status": "connected" if is_connected else "offline",
+                    "quota_available": quota_available,
                     "usage_pct": session_pct,
                     "session_pct": session_pct,
                     "weekly_pct": weekly_pct,
                     "reset_in_sec": reset_in,
                     "weekly_reset_in_sec": weekly_reset,
                     "burn_rate_pct_hr": burn_rate,
-                    "plan_label": "Pro" if is_connected else "Local",
+                    "plan_label": plan_label or "Pro",
                     "updated_ago_sec": updated_ago,
                     "handling": tool.get("handling", "ask_phone"),
                 }

@@ -205,8 +205,11 @@ class AiUsageReportPayload(BaseModel):
 
     tool_id: str = Field(min_length=1, max_length=64)
     usage_pct: float = Field(ge=0.0, le=100.0)
+    weekly_pct: float | None = Field(default=None, ge=0.0, le=100.0)
     reset_in_sec: int = Field(default=0, ge=0)
+    weekly_reset_in_sec: int | None = Field(default=None, ge=0)
     burn_rate_pct_hr: float = Field(default=0.0, ge=0.0)
+    plan_label: str | None = Field(default=None, max_length=32)
     sessions: list[str] | None = None
 
 

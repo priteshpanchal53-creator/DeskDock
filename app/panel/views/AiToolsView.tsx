@@ -13,6 +13,28 @@ const MODES: { id: AiHandlingMode; label: string }[] = [
 /** Live AI Tools manager backed by `/api/ai/status` and `/api/ai/config` (zero fake data). */
 export function AiToolsView() {
   const [tools, setTools] = useState<AiToolUsage[]>(EMPTY_AI_USAGE.tools);
+  const [draft5h, setDraft5h] = useState<Record<string, string>>({});
+  const [draftWeekly, setDraftWeekly] = useState<Record<string, string>>({});
+
+  const syncQuota = async (toolId: string) => {
+    const pct5h = Math.max(0, Math.min(100, Number(draft5h[toolId] ?? 0) || 0));
+    const pctW = Math.max(0, Math.min(100, Number(draftWeekly[toolId] ?? pct5h) || 0));
+    const res = await fetch('/api/ai/usage/report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        tool_id: toolId,
+        usage_pct: pct5h,
+        weekly_pct: pctW,
+        reset_in_sec: 5 * 3600,
+        weekly_reset_in_sec: 4 * 86400,
+      }),
+    });
+    if (res.ok) {
+      const body = (await res.json()) as { tools: AiToolUsage[] };
+      setTools(body.tools);
+    }
+  };
 
   const loadStatus = useCallback(async () => {
     try {
@@ -58,7 +80,8 @@ export function AiToolsView() {
       <section className="dd-gallery-grid">
         {tools.map((tool) => {
           const online = tool.status === 'connected';
-          const colorVar = online ? getLoadColorVar(tool.usage_pct) : 'var(--color-on-surface-subtle)';
+          const hasQuota = tool.quota_available ?? (online && tool.usage_pct > 0);
+          const colorVar = hasQuota ? getLoadColorVar(tool.usage_pct) : online ? 'var(--color-accent)' : 'var(--color-on-surface-subtle)';
           return (
             <GlassPanel key={tool.id} className="dd-card-compact">
               <div className="dd-card-header">
@@ -69,21 +92,48 @@ export function AiToolsView() {
                   <h2 className="dd-headline-md">{tool.name}</h2>
                 </div>
                 <span className="dd-label-sm" style={{ color: online ? 'var(--color-accent)' : 'var(--color-on-surface-subtle)' }}>
-                  {online ? 'REPORTING' : 'WAITING'}
+                  {hasQuota ? 'LIVE QUOTA' : online ? 'RUNNING' : 'WAITING'}
                 </span>
               </div>
 
               <div className="dd-stack-sm">
                 <div className="dd-row-baseline">
-                  <span className="dd-display-md">{online ? `${Math.round(tool.usage_pct)}%` : '—'}</span>
+                  <span className="dd-display-md">{hasQuota ? `${Math.round(tool.usage_pct)}%` : '—'}</span>
                   <span className="dd-body-md dd-muted">
-                    {online ? formatResetCountdown(tool.reset_in_sec) : 'No local hook data yet'}
+                    {hasQuota ? formatResetCountdown(tool.reset_in_sec) : online ? 'No quota reported yet' : 'Not running'}
                   </span>
                 </div>
-                <ProgressBar valuePct={online ? tool.usage_pct : 0} colorVar={colorVar} />
-                <span className="dd-body-md dd-muted">
-                  {online ? `Burn rate: ~${tool.burn_rate_pct_hr}% / hr` : 'Waiting for local tool connection.'}
-                </span>
+                <ProgressBar valuePct={hasQuota ? tool.usage_pct : 0} colorVar={colorVar} />
+                <div className="dd-row-xs" style={{ marginTop: 4 }}>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    placeholder="5h %"
+                    value={draft5h[tool.id] ?? ''}
+                    onChange={(e) => setDraft5h((p) => ({ ...p, [tool.id]: e.target.value }))}
+                    className="dd-glass-input dd-field-input dd-tabular-nums"
+                    style={{ width: 72, height: 30, padding: '4px 8px' }}
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    placeholder="Wk %"
+                    value={draftWeekly[tool.id] ?? ''}
+                    onChange={(e) => setDraftWeekly((p) => ({ ...p, [tool.id]: e.target.value }))}
+                    className="dd-glass-input dd-field-input dd-tabular-nums"
+                    style={{ width: 72, height: 30, padding: '4px 8px' }}
+                  />
+                  <button
+                    type="button"
+                    className="dd-glass-control dd-compact-btn"
+                    style={{ height: 30 }}
+                    onClick={() => void syncQuota(tool.id)}
+                  >
+                    <span className="dd-label-sm">Sync</span>
+                  </button>
+                </div>
               </div>
 
               <div className="dd-stack-xs" style={{ paddingTop: 12, borderTop: 'var(--border-width) solid var(--color-divider-subtle)' }}>

@@ -10,17 +10,19 @@ import { GlassPanel, GlassStrip } from './Primitives';
 
 function QuotaRing({
   pct,
+  available,
   title,
   resetSec,
   paceText,
 }: {
   pct: number;
+  available: boolean;
   title: string;
   resetSec: number;
   paceText: string;
 }) {
-  const clamped = Math.max(0, Math.min(100, Math.round(pct)));
-  const colorVar = getLoadColorVar(clamped);
+  const clamped = available ? Math.max(0, Math.min(100, Math.round(pct))) : 0;
+  const colorVar = available ? getLoadColorVar(clamped) : 'var(--color-on-surface-subtle)';
   const r = 34;
   const c = 2 * Math.PI * r;
   const dash = (clamped / 100) * c;
@@ -76,8 +78,14 @@ function QuotaRing({
           }}
         >
           <span className="dd-headline-md dd-tabular-nums">
-            {clamped}
-            <span className="dd-label-sm dd-muted">%</span>
+            {available ? (
+              <>
+                {clamped}
+                <span className="dd-label-sm dd-muted">%</span>
+              </>
+            ) : (
+              '—'
+            )}
           </span>
         </div>
       </div>
@@ -85,7 +93,7 @@ function QuotaRing({
         {title}
       </span>
       <span className="dd-body-md dd-muted" style={{ fontSize: 11 }}>
-        {resetSec > 0 ? formatResetCountdown(resetSec) : 'No active window'}
+        {available && resetSec > 0 ? formatResetCountdown(resetSec) : available ? 'Active window' : 'Awaiting report'}
       </span>
       <span className="dd-label-sm" style={{ fontSize: 10, color: clamped > 85 ? 'var(--color-warning-red)' : 'var(--color-on-surface-muted)' }}>
         {paceText}
@@ -95,16 +103,19 @@ function QuotaRing({
 }
 
 export function AiUsageCard({ tool }: { tool: AiToolUsage }) {
+  const available = tool.quota_available ?? (tool.status === 'connected' && tool.usage_pct > 0);
   const sessionPct = tool.session_pct ?? tool.usage_pct;
-  const weeklyPct = tool.weekly_pct ?? Math.min(100, Math.round(sessionPct * 1.4));
-  const weeklyReset = tool.weekly_reset_in_sec ?? 4 * 86400;
+  const weeklyPct = tool.weekly_pct ?? sessionPct;
+  const weeklyReset = tool.weekly_reset_in_sec ?? 0;
   const isOnline = tool.status === 'connected';
   const updatedLabel =
     !isOnline
       ? 'Offline'
-      : (tool.updated_ago_sec ?? 0) < 60
-        ? 'Live'
-        : `${Math.floor((tool.updated_ago_sec ?? 0) / 60)}m ago`;
+      : !available
+        ? 'Running (no quota reported)'
+        : (tool.updated_ago_sec ?? 0) < 60
+          ? 'Live'
+          : `${Math.floor((tool.updated_ago_sec ?? 0) / 60)}m ago`;
 
   return (
     <GlassPanel className="dd-card-compact" style={{ gap: 10 }}>
@@ -133,15 +144,17 @@ export function AiUsageCard({ tool }: { tool: AiToolUsage }) {
       <div style={{ display: 'flex', gap: 12, justifyContent: 'space-around', alignItems: 'flex-start' }}>
         <QuotaRing
           pct={sessionPct}
+          available={available}
           title="5-hour"
           resetSec={tool.reset_in_sec}
-          paceText={isOnline ? (sessionPct > 85 ? 'Near 5h cap' : 'On pace') : 'Idle'}
+          paceText={!available ? (isOnline ? 'Sync in AI Tools' : 'Offline') : sessionPct > 85 ? 'Near 5h cap' : 'On pace'}
         />
         <QuotaRing
           pct={weeklyPct}
+          available={available}
           title="Weekly"
           resetSec={weeklyReset}
-          paceText={tool.burn_rate_pct_hr > 0 ? `~${Math.round(tool.burn_rate_pct_hr)}%/hr` : 'On pace'}
+          paceText={!available ? '—' : tool.burn_rate_pct_hr > 0 ? `~${Math.round(tool.burn_rate_pct_hr)}%/hr` : 'On pace'}
         />
       </div>
     </GlassPanel>

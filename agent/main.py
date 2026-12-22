@@ -94,6 +94,8 @@ def create_app(
     toggle_states: dict[str, bool] = {}
 
     async def broadcaster_loop() -> None:
+        last_ai_push = 0.0
+        last_ai_json = ""
         while True:
             interval_sec = max(0.1, float(cfg.settings.get("update_interval_ms", 250)) / 1000.0)
             await asyncio.sleep(interval_sec)
@@ -102,6 +104,14 @@ def create_app(
             stats, activity = collector.next_snapshot()
             await manager.broadcast_envelope("stats", stats)
             await manager.broadcast_envelope("activity", activity)
+            now_mono = time.monotonic()
+            if now_mono - last_ai_push >= 2.5:
+                last_ai_push = now_mono
+                ai_payload = ai_bridge.build_usage_payload()
+                serialized = json.dumps(ai_payload, sort_keys=True)
+                if serialized != last_ai_json:
+                    last_ai_json = serialized
+                    await manager.broadcast_envelope("ai_usage", ai_payload)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -552,6 +562,9 @@ def create_app(
             reset_in_sec=payload.reset_in_sec,
             burn_rate_pct_hr=payload.burn_rate_pct_hr,
             sessions=payload.sessions,
+            weekly_pct=payload.weekly_pct,
+            weekly_reset_in_sec=payload.weekly_reset_in_sec,
+            plan_label=payload.plan_label,
         )
         await manager.broadcast_envelope("ai_usage", usage)
         return usage
