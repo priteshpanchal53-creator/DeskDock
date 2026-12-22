@@ -130,10 +130,18 @@ public class DeskDockTransportPlugin extends Plugin {
 
         boolean isLoopback = url.contains("://127.0.0.1") || url.contains("://localhost");
         if (!isLoopback) {
-            Network wifi = findWifiNetwork();
-            if (wifi != null) {
-                SocketFactory sf = wifi.getSocketFactory();
-                builder.socketFactory(sf);
+            ConnectivityManager cm = (ConnectivityManager) getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+            Network active = cm != null ? cm.getActiveNetwork() : null;
+            NetworkCapabilities activeCaps = (cm != null && active != null) ? cm.getNetworkCapabilities(active) : null;
+            boolean activeIsWifiOrVpn = activeCaps != null
+                    && (activeCaps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                        || activeCaps.hasTransport(NetworkCapabilities.TRANSPORT_VPN));
+            if (!activeIsWifiOrVpn) {
+                Network wifi = findWifiNetwork();
+                if (wifi != null) {
+                    SocketFactory sf = wifi.getSocketFactory();
+                    builder.socketFactory(sf);
+                }
             }
         }
         return builder.build();

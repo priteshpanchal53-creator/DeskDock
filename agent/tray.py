@@ -7,6 +7,7 @@ DeskDock tray icon matching the design system (#14161A charcoal + #4FD1C5 teal).
 from __future__ import annotations
 
 import os
+import socket
 import sys
 import threading
 import webbrowser
@@ -38,6 +39,18 @@ def _make_tray_icon(size: int = 64) -> Image.Image:
     return img
 
 
+def _pick_available_port(host: str, preferred: int) -> int:
+    """Return `preferred` if bindable, otherwise the next free port in [preferred+1, preferred+10]."""
+    for port in range(preferred, preferred + 11):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            try:
+                s.bind((host, port))
+                return port
+            except OSError:
+                continue
+    return preferred
+
+
 def main() -> None:
     panel_app = create_app()
     phone_app = create_phone_app(panel_app)
@@ -49,7 +62,12 @@ def main() -> None:
     base_url = f"http://{panel_host}:{panel_port}"
 
     phone_host = "0.0.0.0" if cfg.settings.get("wifi_enabled", True) else "127.0.0.1"
-    phone_port = int(cfg.settings.get("phone_port", 8766))
+    configured_phone_port = int(cfg.settings.get("phone_port", 8421))
+    phone_port = _pick_available_port(phone_host, configured_phone_port)
+    if phone_port != configured_phone_port:
+        cfg.settings["phone_port"] = phone_port
+        panel_app.state.pairing.port = phone_port
+        panel_app.state.usb_bridge.phone_port = phone_port
 
     panel_server = uvicorn.Server(
         uvicorn.Config(

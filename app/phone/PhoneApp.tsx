@@ -34,7 +34,7 @@ import { ShortcutsScreen } from './screens/ShortcutsScreen';
 import { SystemScreen } from './screens/SystemScreen';
 import './phone.css';
 
-const DEFAULT_PHONE_PORT = '8766';
+const DEFAULT_PHONE_PORT = '8421';
 
 interface PairApiResponse {
   request_id: string;
@@ -136,10 +136,10 @@ export function PhoneApp() {
     let cancelled = false;
     const probe = async () => {
       try {
-        const usbRes = await pinnedHttpRequest('https://127.0.0.1:8766/health', { timeoutMs: 1200 });
+        const usbRes = await pinnedHttpRequest('https://127.0.0.1:8421/health', { timeoutMs: 1200 });
         if (!cancelled && usbRes.ok) {
-          setAgentUrlInput('https://127.0.0.1:8766');
-          setPairMessage('USB PC detected (127.0.0.1:8766). Enter PIN or tap Ask PC.');
+          setAgentUrlInput('https://127.0.0.1:8421');
+          setPairMessage('USB PC detected (127.0.0.1:8421). Enter PIN or tap Ask PC.');
           return;
         }
       } catch {
@@ -148,7 +148,7 @@ export function PhoneApp() {
       if (!showPairModal || cancelled) return;
       const found = await discoverLocalPcs();
       if (!cancelled && found.length > 0) {
-        const target = `https://${found[0].host}:${found[0].port || 8766}`;
+        const target = `https://${found[0].host}:${found[0].port || 8421}`;
         setAgentUrlInput(target);
         setPairMessage(`Found ${found[0].pcName} on Wi-Fi. Enter PIN or tap Ask PC.`);
       }
@@ -192,7 +192,7 @@ export function PhoneApp() {
         return { url: pc.lastUrl || window.location.origin, transport: 'wifi' };
       }
 
-      const usbUrl = `https://127.0.0.1:${pc.phonePort || 8766}`;
+      const usbUrl = `https://127.0.0.1:${pc.phonePort || 8421}`;
       try {
         const res = await pinnedHttpRequest(`${usbUrl}/health`, {
           expectedFingerprint: pc.certFingerprint,
@@ -221,7 +221,7 @@ export function PhoneApp() {
       // DHCP fallback: scan mDNS _deskdock._tcp. and accept only if pinned cert fingerprint matches!
       const discovered = await discoverLocalPcs();
       for (const item of discovered) {
-        const url = `https://${item.host}:${item.port || pc.phonePort || 8766}`;
+        const url = `https://${item.host}:${item.port || pc.phonePort || 8421}`;
         try {
           const res = await pinnedHttpRequest(`${url}/health`, {
             expectedFingerprint: pc.certFingerprint,
@@ -451,7 +451,7 @@ export function PhoneApp() {
 
       if (candidates.length === 0) {
         setPairStatus('error');
-        setPairMessage('Enter your PC Wi-Fi address (e.g. 192.168.1.100:8766) or 127.0.0.1:8766 for USB.');
+        setPairMessage('Enter your PC Wi-Fi address (e.g. 192.168.1.100:8421) or 127.0.0.1:8421 for USB.');
         return;
       }
 
@@ -474,7 +474,7 @@ export function PhoneApp() {
 
         try {
           let certFp = opts.fp || '';
-          let detectedPort = opts.phonePort || 8766;
+          let detectedPort = opts.phonePort || 8421;
           if (!certFp) {
             const hRes = await pinnedHttpRequest(`${targetUrl}/health`, { timeoutMs: 4000 });
             if (hRes.ok) {
@@ -564,7 +564,7 @@ export function PhoneApp() {
 
       setPairStatus('error');
       setPairMessage(
-        `Cannot reach ${candidates[0]} (${lastErr}). Check same Wi-Fi, DeskDockAgent running, and Firewall port ${opts.phonePort ?? 8766}.`,
+        `Cannot reach ${candidates[0]} (${lastErr}). Check same Wi-Fi, DeskDockAgent running, and Firewall port ${opts.phonePort ?? 8421}.`,
       );
     },
     [deviceName, savedPcs],
@@ -585,7 +585,7 @@ export function PhoneApp() {
         const nonce = params.get('nonce') || '';
         const fp = params.get('fp') || '';
         const ccParam = params.get('cc') || '';
-        const port = Number(params.get('port') || 8766) || 8766;
+        const port = Number(params.get('port') || 8421) || 8421;
         const pcName = params.get('pc') || 'your PC';
         if (!pcUrl || (!pin && !nonce)) return false;
 
@@ -622,7 +622,7 @@ export function PhoneApp() {
     const targetUrl = normalizeAgentUrl(agentUrlInput || activePc?.lastUrl || window.location.origin);
     if (!targetUrl) {
       setPairStatus('error');
-      setPairMessage('Enter your PC Wi-Fi address first (e.g. 192.168.1.100:8766).');
+      setPairMessage('Enter your PC Wi-Fi address first (e.g. 192.168.1.100:8421).');
       return;
     }
     setPairStatus('submitting');
@@ -641,7 +641,7 @@ export function PhoneApp() {
     } catch (err) {
       const detail = err instanceof Error && err.message ? ` (${err.message})` : '';
       setPairStatus('error');
-      setPairMessage(`Cannot reach ${targetUrl}${detail}. Allow port 8766 in PC Firewall & check same Wi-Fi.`);
+      setPairMessage(`Cannot reach ${targetUrl}${detail}. Allow port 8421 in PC Firewall & check same Wi-Fi.`);
     }
   };
 
@@ -900,7 +900,7 @@ export function PhoneApp() {
                         }
                         setAgentUrlInput(val);
                       }}
-                      placeholder="192.168.1.100:8766"
+                      placeholder="192.168.1.100:8421"
                       className="dd-glass-input dd-connect-input dd-tabular-nums"
                       style={{ flex: 1, minWidth: 0 }}
                     />

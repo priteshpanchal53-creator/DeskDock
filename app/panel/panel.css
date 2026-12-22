@@ -124,15 +124,22 @@
 }
 
 /* PhoneBox-inspired Pages & Layout Editor */
+.dd-row-xs {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
 .dd-editor-wrap {
   flex: 1;
   min-height: 0;
+  min-width: 0;
   display: flex;
   gap: var(--space-gutter-md);
 }
 
 .dd-editor-pages-sidebar {
-  width: 240px;
+  width: 210px;
   flex-shrink: 0;
   padding: var(--space-gutter-md);
   display: flex;
@@ -167,13 +174,16 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-gutter-md);
+  overflow-x: hidden;
   overflow-y: auto;
-  padding-right: 4px;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
 }
 
 .dd-editor-bottom-cards {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: var(--space-gutter-md);
   align-items: start;
 }
@@ -184,6 +194,7 @@
   flex-direction: column;
   gap: var(--space-gutter-sm);
   min-height: 230px;
+  min-width: 0;
 }
 
 .dd-editor-widget-grid {
@@ -192,6 +203,28 @@
   gap: 8px;
   max-height: 190px;
   overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+.dd-editor-main::-webkit-scrollbar,
+.dd-editor-widget-grid::-webkit-scrollbar,
+.dd-editor-pages-sidebar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.dd-editor-main::-webkit-scrollbar-track,
+.dd-editor-widget-grid::-webkit-scrollbar-track,
+.dd-editor-pages-sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.dd-editor-main::-webkit-scrollbar-thumb,
+.dd-editor-widget-grid::-webkit-scrollbar-thumb,
+.dd-editor-pages-sidebar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
 }
 
 .dd-editor-resize-handle {
@@ -239,6 +272,9 @@
 
 /* 20:9 Phone Frame Preview (no gradients — CSS grid borders for snap lines!) */
 .dd-phone-frame {
+  width: 100%;
+  max-width: 560px;
+  box-sizing: border-box;
   padding: 12px;
   border-radius: var(--radius-panel);
   border: var(--border-width-strong) solid var(--color-border-strong);
@@ -248,7 +284,7 @@
 
 .dd-phone-screen {
   position: relative;
-  width: 600px;
+  width: 100%;
   max-width: 100%;
   aspect-ratio: 20 / 9;
   border-radius: var(--radius-control);

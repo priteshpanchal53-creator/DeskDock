@@ -86,7 +86,7 @@ def create_app(
     mock_mode = (os.environ.get("DESKDOCK_MOCK") == "1") if use_mock is None else use_mock
     mdns_enabled = (os.environ.get("DESKDOCK_DISABLE_MDNS") != "1") if enable_mdns is None else enable_mdns
     collector = MockTelemetryGenerator() if mock_mode else SystemTelemetryCollector()
-    phone_port = int(cfg.settings.get("phone_port", 8766))
+    phone_port = int(cfg.settings.get("phone_port", 8421))
     pairing = PairingManager(port=phone_port)
     advertiser = MdnsAdvertiser(port=phone_port, enabled=mdns_enabled and bool(cfg.settings.get("wifi_enabled", True)))
     usb_bridge = UsbBridge(phone_port=phone_port, enabled=bool(cfg.settings.get("usb_enabled", True)))
@@ -208,7 +208,7 @@ def create_app(
     @app.get("/health")
     async def health() -> dict[str, Any]:
         lan_ip = _lan_ip()
-        p_port = int(cfg.settings.get("phone_port", 8766))
+        p_port = int(cfg.settings.get("phone_port", 8421))
         return {
             "status": "ok",
             "service": "DeskDock",
@@ -303,7 +303,7 @@ def create_app(
     @app.get("/api/pair/info", dependencies=[Depends(require_localhost)])
     async def pair_info() -> dict[str, Any]:
         lan_ip = _lan_ip()
-        p_port = int(cfg.settings.get("phone_port", 8766))
+        p_port = int(cfg.settings.get("phone_port", 8421))
         info = pairing.get_pairing_info(advertised_ip=lan_ip, cert_fingerprint=tls_identity.fingerprint_sha256)
         info["phone_port"] = p_port
         info["wifi_enabled"] = bool(cfg.settings.get("wifi_enabled", True))
@@ -318,7 +318,7 @@ def create_app(
     async def pair_pin_regenerate() -> dict[str, Any]:
         pairing.regenerate_pin()
         lan_ip = _lan_ip()
-        p_port = int(cfg.settings.get("phone_port", 8766))
+        p_port = int(cfg.settings.get("phone_port", 8421))
         info = pairing.get_pairing_info(advertised_ip=lan_ip, cert_fingerprint=tls_identity.fingerprint_sha256)
         info["phone_port"] = p_port
         info["wifi_enabled"] = bool(cfg.settings.get("wifi_enabled", True))
@@ -395,7 +395,7 @@ def create_app(
             return {"ok": False, "message": "Windows Firewall rule is only applicable on Windows."}
         import ctypes
 
-        port = int(cfg.settings.get("phone_port", 8766))
+        port = int(cfg.settings.get("phone_port", 8421))
         ps_cmd = (
             f"if (-not (Get-NetFirewallRule -DisplayName 'DeskDock Agent {port}' -ErrorAction SilentlyContinue)) {{ "
             f"New-NetFirewallRule -DisplayName 'DeskDock Agent {port}' -Direction Inbound -Protocol TCP -LocalPort {port} -Action Allow -Profile Any | Out-Null }}"
@@ -510,13 +510,13 @@ def create_app(
     @app.put("/api/settings", dependencies=[Depends(require_localhost)])
     async def put_settings(settings: dict[str, Any]) -> dict[str, Any]:
         prev_wifi = bool(cfg.settings.get("wifi_enabled", True))
-        prev_phone_port = int(cfg.settings.get("phone_port", 8766))
+        prev_phone_port = int(cfg.settings.get("phone_port", 8421))
         saved = cfg.save_settings(settings)
         usb_bridge.enabled = bool(saved.get("usb_enabled", True))
-        usb_bridge.phone_port = int(saved.get("phone_port", 8766))
+        usb_bridge.phone_port = int(saved.get("phone_port", 8421))
         restart_required = (
             bool(saved.get("wifi_enabled", True)) != prev_wifi
-            or int(saved.get("phone_port", 8766)) != prev_phone_port
+            or int(saved.get("phone_port", 8421)) != prev_phone_port
         )
         return {**saved, "restart_required": restart_required}
 
@@ -802,7 +802,7 @@ def create_phone_app(panel_app: FastAPI) -> FastAPI:
 
     @phone_app.get("/health")
     async def phone_health() -> dict[str, Any]:
-        p_port = int(cfg.settings.get("phone_port", 8766))
+        p_port = int(cfg.settings.get("phone_port", 8421))
         lan_ip = advertiser.advertised_ip or detect_lan_ipv4()
         return {
             "status": "ok",

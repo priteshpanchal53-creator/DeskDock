@@ -149,7 +149,7 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
       url: lanUrl,
       pin,
       pc: pairInfo?.pc_name || 'PC',
-      port: String(pairInfo?.phone_port ?? 8766),
+      port: String(pairInfo?.phone_port ?? 8421),
     });
     if (pairInfo?.qr_nonce) hashParams.set('nonce', pairInfo.qr_nonce);
     if (pairInfo?.cert_fingerprint) hashParams.set('fp', pairInfo.cert_fingerprint);
@@ -354,7 +354,7 @@ export function DevicesSettingsView({ layout, onImportLayout }: DevicesSettingsV
     URL.revokeObjectURL(url);
   };
 
-  const phonePort = settings?.phone_port ?? pairInfo?.phone_port ?? 8766;
+  const phonePort = settings?.phone_port ?? pairInfo?.phone_port ?? 8421;
   const layoutOptions = [
     { value: '', label: 'Shared default' },
     ...namedLayouts.map((nl) => ({ value: nl.id, label: nl.name })),

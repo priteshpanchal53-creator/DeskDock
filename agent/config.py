@@ -19,7 +19,7 @@ from .schemas import PublicShortcut, utc_now_iso
 
 DEFAULT_HOST = "127.0.0.1"  # Control Panel stays strictly on localhost.
 DEFAULT_PORT = 8420
-DEFAULT_PHONE_PORT = 8766
+DEFAULT_PHONE_PORT = 8421
 DEFAULT_UPDATE_INTERVAL_MS = 250
 DEV_DEVICE_ID = "dev_local_phase1"
 
@@ -283,6 +283,9 @@ class AgentConfig:
         )
         self.theme: dict[str, Any] = _load_or_init(self.data_dir / "theme.json", default_theme)
         self.settings: dict[str, Any] = _load_or_init(self.data_dir / "settings.json", default_settings)
+        if int(self.settings.get("phone_port", DEFAULT_PHONE_PORT)) == 8766:
+            self.settings["phone_port"] = DEFAULT_PHONE_PORT
+            _atomic_write_json(self.data_dir / "settings.json", self.settings)
         self.shortcuts_doc: dict[str, Any] = _load_or_init(self.data_dir / "shortcuts.json", default_shortcuts)
         self.devices_doc: dict[str, Any] = _load_or_init(self.data_dir / "devices.json", self._default_devices)
         self.ai_config: dict[str, Any] = _load_or_init(self.data_dir / "ai_config.json", default_ai_config)

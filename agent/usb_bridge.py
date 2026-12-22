@@ -109,7 +109,7 @@ def parse_adb_devices(output: str) -> list[dict[str, Any]]:
 class UsbBridge:
     """Background watcher that sets up `adb reverse` for authorized Android devices."""
 
-    def __init__(self, phone_port: int = 8766, enabled: bool = True) -> None:
+    def __init__(self, phone_port: int = 8421, enabled: bool = True) -> None:
         self.phone_port = phone_port
         self.enabled = enabled
         self.adb_path: str | None = find_adb_executable()
