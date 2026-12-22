@@ -28,7 +28,7 @@ export interface DeskPetProps {
 }
 
 /**
- * Pixel-art orange cat desk companion with 6 live PC activity states.
+ * Pixel-art orange cat desk companion in its pixel room across all 6 live PC activity states.
  */
 export function DeskPet({ state, size = 320, showStateStrip = false, onSelectState }: DeskPetProps) {
   const isDisconnected = state === 'disconnected';
@@ -39,143 +39,248 @@ export function DeskPet({ state, size = 320, showStateStrip = false, onSelectSta
 
   return (
     <div className="dd-pet-stage">
-      <div className={`dd-pet-anim-${state}`} style={{ position: 'relative', zIndex: 'var(--z-content)' }}>
+      <div
+        className={`dd-pet-anim-${state}`}
+        style={{ position: 'relative', zIndex: 'var(--z-content)', width: '100%', display: 'flex', justifyContent: 'center' }}
+      >
         <svg
-          width={size}
-          height={size}
-          viewBox="0 0 32 32"
+          width={Math.round(size * 1.35)}
+          height={Math.round(size * 0.82)}
+          viewBox="0 0 88 52"
           shapeRendering="crispEdges"
           role="img"
           aria-label={`DeskDock companion pet in ${state} state`}
-          style={{ opacity: isDisconnected ? 0.5 : 1 }}
+          style={{
+            maxWidth: '100%',
+            height: 'auto',
+            borderRadius: 'var(--radius-md)',
+            border: '2px solid #0E1117',
+            opacity: isDisconnected ? 0.55 : 1,
+          }}
         >
-          {/* Sleeping mat */}
-          {isSleeping && <rect x="6" y="25" width="20" height="2" fill="#5A4B81" />}
+          {/* Room Wall & Floor */}
+          <rect x="0" y="0" width="88" height="34" fill={isHighLoad ? '#241920' : '#182032'} />
+          <rect x="0" y="7" width="88" height="1" fill={isHighLoad ? '#2D1F28' : '#1D273D'} />
+          <rect x="0" y="14" width="88" height="1" fill={isHighLoad ? '#2D1F28' : '#1D273D'} />
+          <rect x="0" y="21" width="88" height="1" fill={isHighLoad ? '#2D1F28' : '#1D273D'} />
+          <rect x="0" y="28" width="88" height="1" fill={isHighLoad ? '#2D1F28' : '#1D273D'} />
 
-          {/* Tail (right side) */}
-          <rect x="24" y="18" width="2" height="4" fill="#D97E34" />
-          <rect x="25" y="15" width="2" height="4" fill="#F4A950" />
+          {/* Top accent bar */}
+          <rect x="0" y="0" width="15" height="1" fill="#E55365" />
+          <rect x="15" y="0" width="15" height="1" fill="#F4A950" />
+          <rect x="30" y="0" width="15" height="1" fill="#4FD1C5" />
+          <rect x="45" y="0" width="15" height="1" fill="#5A93E8" />
+          <rect x="60" y="0" width="14" height="1" fill="#9F7AEA" />
+          <rect x="74" y="0" width="14" height="1" fill="#E55365" />
 
-          {/* Ears */}
-          <rect x="7" y="8" width="4" height="4" fill="#F4A950" />
-          <rect x="8" y="9" width="2" height="2" fill="#D97E34" />
-          <rect x="21" y="8" width="4" height="4" fill="#F4A950" />
-          <rect x="22" y="9" width="2" height="2" fill="#D97E34" />
+          {/* Floor */}
+          <rect x="0" y="34" width="88" height="18" fill="#2A2438" />
+          <rect x="16" y="34" width="1" height="18" fill="#221D2E" />
+          <rect x="36" y="34" width="1" height="18" fill="#221D2E" />
+          <rect x="56" y="34" width="1" height="18" fill="#221D2E" />
+          <rect x="76" y="34" width="1" height="18" fill="#221D2E" />
 
-          {/* Headphones band (typing / gaming) */}
-          {(isTyping || isGaming) && (
-            <>
-              <rect x="7" y="7" width="18" height="2" fill="#232730" />
-              <rect x="5" y="12" width="2" height="6" fill="#232730" />
-              <rect x="25" y="12" width="2" height="6" fill="#232730" />
-              <rect x="4" y="14" width="2" height="2" fill="#4FD1C5" />
-              <rect x="26" y="14" width="2" height="2" fill="#F56565" />
-            </>
-          )}
+          {/* Window (top-left) */}
+          <rect x="5" y="5" width="13" height="12" fill="#0E1117" />
+          <rect x="6" y="6" width="5" height="5" fill="#131B2E" />
+          <rect x="12" y="6" width="5" height="5" fill="#131B2E" />
+          <rect x="6" y="12" width="5" height="4" fill="#131B2E" />
+          <rect x="12" y="12" width="5" height="4" fill="#131B2E" />
+          <rect x="8" y="7" width="2" height="2" fill="#FBE39E" />
+          <rect x="14" y="8" width="1" height="1" fill="#FFFFFF" />
+          <rect x="7" y="14" width="1" height="1" fill="#FFFFFF" />
+          <rect x="15" y="13" width="1" height="1" fill="#FFFFFF" />
 
-          {/* Main Head & Chubby Body */}
-          <rect x="7" y="10" width="18" height="14" fill="#F4A950" />
-          <rect x="6" y="12" width="20" height="10" fill="#F4A950" />
-          {/* Forehead stripes */}
-          <rect x="14" y="10" width="1" height="2" fill="#D97E34" />
-          <rect x="17" y="10" width="1" height="2" fill="#D97E34" />
+          {/* Floor Rug */}
+          <rect x="27" y="45" width="42" height="3" fill="#632E4D" />
+          <rect x="29" y="46" width="38" height="1" fill="#823B62" />
 
-          {/* Cream Muzzle & Belly */}
-          <rect x="10" y="17" width="12" height="6" fill="#FDE1B2" />
-          <rect x="12" y="16" width="8" height="2" fill="#FDE1B2" />
+          {/* Potted Plant (bottom-left) */}
+          <rect x="8" y="44" width="3" height="4" fill="#9E5130" />
+          <rect x="9" y="39" width="1" height="5" fill="#48A868" />
+          <rect x="7" y="40" width="2" height="1" fill="#48A868" />
+          <rect x="10" y="41" width="2" height="1" fill="#48A868" />
 
-          {/* Rosy Cheeks */}
-          <rect x="7" y="17" width="2" height="2" fill="#FFA5B0" />
-          <rect x="23" y="17" width="2" height="2" fill="#FFA5B0" />
+          {/* Desk */}
+          <rect x="22" y="32" width="50" height="2" fill="#6E4A2E" />
+          <rect x="22" y="34" width="50" height="1" fill="#523620" />
+          <rect x="24" y="35" width="2" height="10" fill="#4A311D" />
+          <rect x="68" y="35" width="2" height="10" fill="#4A311D" />
 
-          {/* Paws */}
-          <rect x="8" y="23" width="4" height="2" fill="#D97E34" />
-          <rect x="20" y="23" width="4" height="2" fill="#D97E34" />
+          {/* PC Tower under desk */}
+          <rect x="57" y="37" width="7" height="9" fill="#0E1117" />
+          <rect x="58" y="38" width="5" height="7" fill="#182032" />
+          <rect x="59" y="39" width="1" height="2" fill="#4FD1C5" />
+          <rect x="59" y="42" width="1" height="2" fill="#E55365" />
+          <rect x="61" y="39" width="2" height="2" fill="#5A93E8" />
+          <rect x="60" y="44" width="2" height="1" fill="#9F7AEA" />
 
-          {/* Eyes by state */}
-          {isSleeping ? (
-            <>
-              <rect x="9" y="15" width="3" height="1" fill="#3B2416" />
-              <rect x="20" y="15" width="3" height="1" fill="#3B2416" />
-              {/* Zzz */}
-              <rect x="25" y="7" width="2" height="1" fill="#8088B8" />
-              <rect x="26" y="8" width="1" height="1" fill="#8088B8" />
-              <rect x="25" y="9" width="2" height="1" fill="#8088B8" />
-              <rect x="27" y="4" width="3" height="1" fill="#9CA6DB" />
-              <rect x="28" y="5" width="1" height="1" fill="#9CA6DB" />
-              <rect x="27" y="6" width="3" height="1" fill="#9CA6DB" />
-            </>
-          ) : isHighLoad ? (
-            <>
-              {/* Wide startled eyes */}
-              <rect x="9" y="13" width="4" height="4" fill="#FFFFFF" />
-              <rect x="10" y="14" width="2" height="2" fill="#14161A" />
-              <rect x="19" y="13" width="4" height="4" fill="#FFFFFF" />
-              <rect x="20" y="14" width="2" height="2" fill="#14161A" />
-              {/* Sweat drop */}
-              <rect x="25" y="10" width="2" height="3" fill="#63B3ED" />
-              <rect x="24" y="11" width="4" height="1" fill="#63B3ED" />
-            </>
-          ) : isDisconnected ? (
-            <>
-              <rect x="9" y="14" width="1" height="1" fill="#FF5C5C" />
-              <rect x="11" y="14" width="1" height="1" fill="#FF5C5C" />
-              <rect x="10" y="15" width="1" height="1" fill="#FF5C5C" />
-              <rect x="9" y="16" width="1" height="1" fill="#FF5C5C" />
-              <rect x="11" y="16" width="1" height="1" fill="#FF5C5C" />
-              <rect x="20" y="14" width="1" height="1" fill="#FF5C5C" />
-              <rect x="22" y="14" width="1" height="1" fill="#FF5C5C" />
-              <rect x="21" y="15" width="1" height="1" fill="#FF5C5C" />
-              <rect x="20" y="16" width="1" height="1" fill="#FF5C5C" />
-              <rect x="22" y="16" width="1" height="1" fill="#FF5C5C" />
-            </>
-          ) : (
-            <>
-              {/* Normal / Typing / Gaming bright pixel eyes */}
-              <rect x="9" y="14" width="3" height="3" fill="#14161A" />
-              <rect x="9" y="14" width="1" height="1" fill="#FFFFFF" />
-              <rect x="20" y="14" width="3" height="3" fill="#14161A" />
-              <rect x="20" y="14" width="1" height="1" fill="#FFFFFF" />
-            </>
-          )}
+          {/* Monitor on desk (right of cat) */}
+          <rect x="47" y="16" width="23" height="14" fill="#0E1117" />
+          <rect x="48" y="17" width="21" height="11" fill="#121A2A" />
+          <rect x="56" y="30" width="5" height="2" fill="#4A5568" />
+          <rect x="52" y="31" width="13" height="1" fill="#4A5568" />
 
-          {/* Teal pixel glasses in typing (coding) state */}
+          {/* Monitor screen content by state */}
           {isTyping && (
             <>
-              <rect x="8" y="13" width="5" height="1" fill="#4FD1C5" />
-              <rect x="8" y="17" width="5" height="1" fill="#4FD1C5" />
-              <rect x="8" y="14" width="1" height="3" fill="#4FD1C5" />
-              <rect x="12" y="14" width="1" height="3" fill="#4FD1C5" />
-              <rect x="13" y="15" width="6" height="1" fill="#4FD1C5" />
-              <rect x="19" y="13" width="5" height="1" fill="#4FD1C5" />
-              <rect x="19" y="17" width="5" height="1" fill="#4FD1C5" />
-              <rect x="19" y="14" width="1" height="3" fill="#4FD1C5" />
-              <rect x="23" y="14" width="1" height="3" fill="#4FD1C5" />
+              <rect x="50" y="19" width="9" height="1" fill="#4FD1C5" />
+              <rect x="52" y="21" width="12" height="1" fill="#B794F4" />
+              <rect x="52" y="23" width="7" height="1" fill="#F4A950" />
+              <rect x="50" y="25" width="10" height="1" fill="#E55365" />
+              <rect x="48" y="27" width="21" height="1" fill="#2F855A" />
             </>
           )}
-
-          {/* Nose & Mouth */}
-          <rect x="15" y="17" width="2" height="1" fill="#7A3E1D" />
-          {isHighLoad ? (
-            <rect x="14" y="19" width="4" height="2" fill="#7A3E1D" />
-          ) : (
-            <>
-              <rect x="14" y="19" width="1" height="1" fill="#7A3E1D" />
-              <rect x="15" y="20" width="2" height="1" fill="#7A3E1D" />
-              <rect x="17" y="19" width="1" height="1" fill="#7A3E1D" />
-            </>
-          )}
-
-          {/* Gaming pixel controller */}
           {isGaming && (
             <>
-              <rect x="10" y="21" width="12" height="4" fill="#3D434F" />
-              <rect x="11" y="22" width="3" height="1" fill="#9CA3AF" />
-              <rect x="12" y="21" width="1" height="3" fill="#9CA3AF" />
-              <rect x="19" y="22" width="1" height="1" fill="#4FD1C5" />
-              <rect x="20" y="23" width="1" height="1" fill="#F56565" />
+              <rect x="48" y="25" width="21" height="3" fill="#2F855A" />
+              <rect x="50" y="19" width="6" height="1" fill="#E55365" />
+              <rect x="57" y="22" width="2" height="3" fill="#F4A950" />
+              <rect x="63" y="23" width="2" height="2" fill="#F56565" />
             </>
           )}
+          {isHighLoad && (
+            <>
+              <rect x="50" y="20" width="3" height="7" fill="#E55365" />
+              <rect x="54" y="21" width="3" height="6" fill="#E55365" />
+              <rect x="58" y="22" width="3" height="5" fill="#F4A950" />
+              <rect x="62" y="19" width="3" height="8" fill="#E55365" />
+            </>
+          )}
+          {(state === 'idle' || isSleeping || isDisconnected) && (
+            <rect x="55" y="22" width="7" height="1" fill="#4A5568" />
+          )}
+
+          {/* Coffee Mug on desk */}
+          <rect x="64" y="29" width="3" height="3" fill="#E8E2D0" />
+          <rect x="67" y="30" width="1" height="1" fill="#E8E2D0" />
+          <rect x="65" y="27" width="1" height="1" fill="#718096" />
+
+          {/* Pixel Cat seated on desk (x=22..48, y=9..32) */}
+          <g transform="translate(20, 8)">
+            {/* Sleeping mat on desk */}
+            {isSleeping && <rect x="6" y="23" width="20" height="1" fill="#5A4B81" />}
+
+            {/* Tail */}
+            <rect x="24" y="17" width="2" height="4" fill="#D97E34" />
+            <rect x="25" y="14" width="2" height="4" fill="#F4A950" />
+
+            {/* Ears */}
+            <rect x="7" y="7" width="4" height="4" fill="#F4A950" />
+            <rect x="8" y="8" width="2" height="2" fill="#D97E34" />
+            <rect x="21" y="7" width="4" height="4" fill="#F4A950" />
+            <rect x="22" y="8" width="2" height="2" fill="#D97E34" />
+
+            {/* Headphones band (typing / gaming) */}
+            {(isTyping || isGaming) && (
+              <>
+                <rect x="7" y="6" width="18" height="2" fill="#232730" />
+                <rect x="5" y="11" width="2" height="6" fill="#232730" />
+                <rect x="25" y="11" width="2" height="6" fill="#232730" />
+                <rect x="4" y="13" width="2" height="2" fill="#4FD1C5" />
+                <rect x="26" y="13" width="2" height="2" fill="#F56565" />
+              </>
+            )}
+
+            {/* Head & Body */}
+            <rect x="7" y="9" width="18" height="14" fill="#F4A950" />
+            <rect x="6" y="11" width="20" height="10" fill="#F4A950" />
+            <rect x="14" y="9" width="1" height="2" fill="#D97E34" />
+            <rect x="17" y="9" width="1" height="2" fill="#D97E34" />
+
+            {/* Muzzle & Belly */}
+            <rect x="10" y="16" width="12" height="6" fill="#FDE1B2" />
+            <rect x="12" y="15" width="8" height="2" fill="#FDE1B2" />
+
+            {/* Cheeks */}
+            <rect x="7" y="16" width="2" height="2" fill="#FFA5B0" />
+            <rect x="23" y="16" width="2" height="2" fill="#FFA5B0" />
+
+            {/* Paws on desk */}
+            <rect x="8" y="22" width="4" height="2" fill="#D97E34" />
+            <rect x="20" y="22" width="4" height="2" fill="#D97E34" />
+
+            {/* Eyes */}
+            {isSleeping ? (
+              <>
+                <rect x="9" y="14" width="3" height="1" fill="#3B2416" />
+                <rect x="20" y="14" width="3" height="1" fill="#3B2416" />
+                <rect x="25" y="6" width="2" height="1" fill="#8088B8" />
+                <rect x="26" y="7" width="1" height="1" fill="#8088B8" />
+                <rect x="25" y="8" width="2" height="1" fill="#8088B8" />
+                <rect x="27" y="3" width="3" height="1" fill="#9CA6DB" />
+                <rect x="28" y="4" width="1" height="1" fill="#9CA6DB" />
+                <rect x="27" y="5" width="3" height="1" fill="#9CA6DB" />
+              </>
+            ) : isHighLoad ? (
+              <>
+                <rect x="9" y="12" width="4" height="4" fill="#FFFFFF" />
+                <rect x="10" y="13" width="2" height="2" fill="#14161A" />
+                <rect x="19" y="12" width="4" height="4" fill="#FFFFFF" />
+                <rect x="20" y="13" width="2" height="2" fill="#14161A" />
+                <rect x="25" y="9" width="2" height="3" fill="#63B3ED" />
+                <rect x="24" y="10" width="4" height="1" fill="#63B3ED" />
+              </>
+            ) : isDisconnected ? (
+              <>
+                <rect x="9" y="13" width="1" height="1" fill="#FF5C5C" />
+                <rect x="11" y="13" width="1" height="1" fill="#FF5C5C" />
+                <rect x="10" y="14" width="1" height="1" fill="#FF5C5C" />
+                <rect x="9" y="15" width="1" height="1" fill="#FF5C5C" />
+                <rect x="11" y="15" width="1" height="1" fill="#FF5C5C" />
+                <rect x="20" y="13" width="1" height="1" fill="#FF5C5C" />
+                <rect x="22" y="13" width="1" height="1" fill="#FF5C5C" />
+                <rect x="21" y="14" width="1" height="1" fill="#FF5C5C" />
+                <rect x="20" y="15" width="1" height="1" fill="#FF5C5C" />
+                <rect x="22" y="15" width="1" height="1" fill="#FF5C5C" />
+              </>
+            ) : (
+              <>
+                <rect x="9" y="13" width="3" height="3" fill="#14161A" />
+                <rect x="9" y="13" width="1" height="1" fill="#FFFFFF" />
+                <rect x="20" y="13" width="3" height="3" fill="#14161A" />
+                <rect x="20" y="13" width="1" height="1" fill="#FFFFFF" />
+              </>
+            )}
+
+            {/* Teal glasses in typing state */}
+            {isTyping && (
+              <>
+                <rect x="8" y="12" width="5" height="1" fill="#4FD1C5" />
+                <rect x="8" y="16" width="5" height="1" fill="#4FD1C5" />
+                <rect x="8" y="13" width="1" height="3" fill="#4FD1C5" />
+                <rect x="12" y="13" width="1" height="3" fill="#4FD1C5" />
+                <rect x="13" y="14" width="6" height="1" fill="#4FD1C5" />
+                <rect x="19" y="12" width="5" height="1" fill="#4FD1C5" />
+                <rect x="19" y="16" width="5" height="1" fill="#4FD1C5" />
+                <rect x="19" y="13" width="1" height="3" fill="#4FD1C5" />
+                <rect x="23" y="13" width="1" height="3" fill="#4FD1C5" />
+              </>
+            )}
+
+            {/* Nose & Mouth */}
+            <rect x="15" y="16" width="2" height="1" fill="#7A3E1D" />
+            {isHighLoad ? (
+              <rect x="14" y="18" width="4" height="2" fill="#7A3E1D" />
+            ) : (
+              <>
+                <rect x="14" y="18" width="1" height="1" fill="#7A3E1D" />
+                <rect x="15" y="19" width="2" height="1" fill="#7A3E1D" />
+                <rect x="17" y="18" width="1" height="1" fill="#7A3E1D" />
+              </>
+            )}
+
+            {/* Controller in gaming state */}
+            {isGaming && (
+              <>
+                <rect x="10" y="20" width="12" height="4" fill="#3D434F" />
+                <rect x="11" y="21" width="3" height="1" fill="#9CA3AF" />
+                <rect x="12" y="20" width="1" height="3" fill="#9CA3AF" />
+                <rect x="19" y="21" width="1" height="1" fill="#4FD1C5" />
+                <rect x="20" y="22" width="1" height="1" fill="#F56565" />
+              </>
+            )}
+          </g>
         </svg>
       </div>
 
