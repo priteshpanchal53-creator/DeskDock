@@ -285,6 +285,7 @@ export interface LayoutConfig {
     update_interval_ms: number;
     glass_fallback: boolean;
     pet_style?: PetStyle;
+    show_pet_state_strip?: boolean;
   };
   pages: PageConfig[];
 }

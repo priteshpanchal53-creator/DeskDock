@@ -5,6 +5,7 @@ import type { ActivityState, LayoutConfig, PetStyle } from '@shared/types';
 export interface PetsViewProps {
   layout: LayoutConfig;
   onSelectPet: (petStyle: PetStyle) => void;
+  onToggleStateStrip: (show: boolean) => void;
 }
 
 const PREVIEW_STATES: { key: ActivityState; label: string }[] = [
@@ -29,9 +30,10 @@ const PET_OPTIONS: { id: PetStyle; title: string; subtitle: string }[] = [
   },
 ];
 
-export function PetsView({ layout, onSelectPet }: PetsViewProps) {
+export function PetsView({ layout, onSelectPet, onToggleStateStrip }: PetsViewProps) {
   const [previewState, setPreviewState] = useState<ActivityState>('typing');
   const activePet: PetStyle = layout.settings.pet_style ?? 'pixel_cat';
+  const showStateStrip = layout.settings.show_pet_state_strip ?? true;
 
   return (
     <div className="dd-stack-lg">
@@ -43,21 +45,33 @@ export function PetsView({ layout, onSelectPet }: PetsViewProps) {
           </p>
         </div>
 
-        <div className="dd-row-xs" style={{ flexWrap: 'wrap' }}>
-          {PREVIEW_STATES.map((st) => {
-            const active = previewState === st.key;
-            return (
-              <button
-                key={st.key}
-                type="button"
-                className={active ? 'dd-glass-pill-active dd-compact-btn' : 'dd-glass-control dd-compact-btn'}
-                style={{ height: 30, padding: '0 10px' }}
-                onClick={() => setPreviewState(st.key)}
-              >
-                <span className="dd-label-sm">{st.label}</span>
-              </button>
-            );
-          })}
+        <div className="dd-row-sm" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
+          <button
+            type="button"
+            className={showStateStrip ? 'dd-glass-pill-active dd-compact-btn' : 'dd-glass-control dd-compact-btn'}
+            style={{ height: 32, padding: '0 12px' }}
+            onClick={() => onToggleStateStrip(!showStateStrip)}
+          >
+            <span className="dd-label-sm">
+              State buttons below pet: {showStateStrip ? 'Shown' : 'Hidden'}
+            </span>
+          </button>
+          <div className="dd-row-xs" style={{ flexWrap: 'wrap' }}>
+            {PREVIEW_STATES.map((st) => {
+              const active = previewState === st.key;
+              return (
+                <button
+                  key={st.key}
+                  type="button"
+                  className={active ? 'dd-glass-pill-active dd-compact-btn' : 'dd-glass-control dd-compact-btn'}
+                  style={{ height: 30, padding: '0 10px' }}
+                  onClick={() => setPreviewState(st.key)}
+                >
+                  <span className="dd-label-sm">{st.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </GlassPanel>
 

@@ -151,28 +151,32 @@ export function PanelApp() {
     }
   };
 
-  const handleSelectPet = async (petStyle: PetStyle) => {
+  const publishLayoutSettings = async (patch: Partial<LayoutConfig['settings']>, label: string) => {
     const nextLayout: LayoutConfig = {
       ...layout,
       settings: {
         ...layout.settings,
-        pet_style: petStyle,
+        ...patch,
       },
     };
     setLayout(nextLayout);
-    setSaveStatus('Publishing pet...');
+    setSaveStatus(label);
     try {
       const res = await fetch('/api/layout', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(nextLayout),
       });
-      setSaveStatus(res.ok ? 'Pet published live' : 'Save failed');
+      setSaveStatus(res.ok ? 'Published live' : 'Save failed');
     } catch {
       setSaveStatus('Agent offline');
     }
     window.setTimeout(() => setSaveStatus(''), 2500);
   };
+
+  const handleSelectPet = (petStyle: PetStyle) => publishLayoutSettings({ pet_style: petStyle }, 'Publishing pet...');
+  const handleToggleStateStrip = (show: boolean) =>
+    publishLayoutSettings({ show_pet_state_strip: show }, 'Updating pet bar...');
 
   return (
     <div className="dd-panel-root">
@@ -252,7 +256,13 @@ export function PanelApp() {
         <main className="dd-panel-body">
           {tab === 'layout' && <LayoutEditorView layout={layout} onChangeLayout={setLayout} />}
           {tab === 'widgets' && <WidgetsView onAddWidget={handleAddFromGallery} />}
-          {tab === 'pets' && <PetsView layout={layout} onSelectPet={(p) => void handleSelectPet(p)} />}
+          {tab === 'pets' && (
+            <PetsView
+              layout={layout}
+              onSelectPet={(p) => void handleSelectPet(p)}
+              onToggleStateStrip={(show) => void handleToggleStateStrip(show)}
+            />
+          )}
           {tab === 'themes' && <ThemesView theme={theme} onChangeTheme={handleThemeChange} />}
           {tab === 'shortcuts' && (
             <ShortcutsView

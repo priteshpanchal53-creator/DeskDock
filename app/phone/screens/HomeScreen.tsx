@@ -6,10 +6,11 @@ export interface HomeScreenProps {
   activity: ActivityPayload | null;
   clockFormat?: '12h' | '24h';
   petStyle?: PetStyle;
+  showStateStrip?: boolean;
   connected: boolean;
 }
 
-export function HomeScreen({ activity, clockFormat = '12h', petStyle = 'pixel_cat', connected }: HomeScreenProps) {
+export function HomeScreen({ activity, clockFormat = '12h', petStyle = 'pixel_cat', showStateStrip = true, connected }: HomeScreenProps) {
   const [previewState, setPreviewState] = useState<ActivityState | null>(null);
   const effectiveState: ActivityState = previewState ?? (connected ? activity?.state ?? 'idle' : 'disconnected');
 
@@ -19,7 +20,7 @@ export function HomeScreen({ activity, clockFormat = '12h', petStyle = 'pixel_ca
         <DeskPet
           state={effectiveState}
           petStyle={petStyle}
-          showStateStrip
+          showStateStrip={showStateStrip}
           onSelectState={(next) => setPreviewState((curr) => (curr === next ? null : next))}
         />
       </div>

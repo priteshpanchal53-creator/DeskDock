@@ -93,21 +93,33 @@ export function DeskPet({ state, petStyle = 'pixel_cat', size = 320, showStateSt
     <div className="dd-pet-stage">
       <div
         className={`dd-pet-anim-${state}`}
-        style={{ position: 'relative', zIndex: 'var(--z-content)', width: '100%', display: 'flex', justifyContent: 'center' }}
+        style={{
+          position: 'relative',
+          zIndex: 'var(--z-content)',
+          width: '100%',
+          flex: 1,
+          minHeight: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
       >
         {petStyle === 'classic_bot' ? (
           <ClassicBotSvg state={state} size={size} />
         ) : (
         <svg
-          width={Math.round(size * 1.35)}
-          height={Math.round(size * 0.82)}
+          width="100%"
+          height="100%"
           viewBox="0 0 88 52"
+          preserveAspectRatio="xMidYMid meet"
           shapeRendering="crispEdges"
           role="img"
           aria-label={`DeskDock companion pet in ${state} state`}
           style={{
+            width: '100%',
+            height: '100%',
             maxWidth: '100%',
-            height: 'auto',
+            maxHeight: '100%',
             borderRadius: 'var(--radius-md)',
             border: '2px solid #0E1117',
             opacity: isDisconnected ? 0.55 : 1,
@@ -340,7 +352,7 @@ export function DeskPet({ state, petStyle = 'pixel_cat', size = 320, showStateSt
         )}
       </div>
 
-      <div className="dd-glass-panel dd-pet-ledge" aria-hidden="true" />
+      {petStyle === 'classic_bot' && <div className="dd-glass-panel dd-pet-ledge" aria-hidden="true" />}
 
       {showStateStrip && (
         <div className="dd-pet-state-strip">

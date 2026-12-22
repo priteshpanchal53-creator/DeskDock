@@ -777,6 +777,7 @@ export function PhoneApp() {
             activity={activity}
             clockFormat={layout.settings.clock_format}
             petStyle={layout.settings.pet_style}
+            showStateStrip={layout.settings.show_pet_state_strip ?? true}
             connected={connected}
           />
         );
@@ -801,6 +802,7 @@ export function PhoneApp() {
             activity={activity}
             clockFormat={layout.settings.clock_format}
             petStyle={layout.settings.pet_style}
+            showStateStrip={layout.settings.show_pet_state_strip ?? true}
             connected={connected}
           />
         );
