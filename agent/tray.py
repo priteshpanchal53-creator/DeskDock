@@ -11,6 +11,7 @@ import socket
 import sys
 import threading
 import webbrowser
+from pathlib import Path
 
 # PyInstaller --noconsole sets stdout/stderr to None, which breaks uvicorn's
 # default logging formatter (`sys.stdout.isatty()`). Redirect safely.
@@ -29,7 +30,17 @@ from .tls import TlsIdentity
 
 
 def _make_tray_icon(size: int = 64) -> Image.Image:
-    """Draw the flat DeskDock rounded-rect-with-rail mark (no gradients)."""
+    """Load the DeskDock logo icon (bundled or local), with drawn fallback."""
+    candidates = [
+        Path(getattr(sys, "_MEIPASS", "")) / "agent" / "deskdock_icon.png",
+        Path(__file__).resolve().parent / "deskdock_icon.png",
+    ]
+    for path in candidates:
+        if path.is_file():
+            try:
+                return Image.open(path).convert("RGBA").resize((size, size), Image.Resampling.LANCZOS)
+            except Exception:
+                pass
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
     pad = 6

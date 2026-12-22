@@ -34,8 +34,11 @@ function renderPaths(name: string) {
     case 'logo':
       return (
         <>
-          <rect x="3" y="4" width="18" height="16" rx="3" />
-          <line x1="9" y1="4" x2="9" y2="20" />
+          <rect x="6" y="4" width="16" height="11" rx="2" />
+          <line x1="12" y1="18" x2="17" y2="18" />
+          <rect x="2" y="12" width="12" height="8" rx="2" fill="#1B1C20" />
+          <rect x="5" y="18.2" width="6" height="2" rx="1" fill="#4FD1C5" stroke="none" />
+          <circle cx="11.5" cy="14.2" r="1" fill="#FFB547" stroke="none" />
         </>
       );
     case 'home':
