@@ -19,6 +19,7 @@ export {
   BrowserTabsWidget,
   ClipboardHistoryWidget,
   ComputerTimeWidget,
+  DiscordControlsWidget,
   KeyboardWidget,
   MediaPlayerWidget,
   NotesWidget,

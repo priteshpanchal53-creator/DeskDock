@@ -231,6 +231,8 @@ def default_shortcuts() -> dict[str, Any]:
             {"id": "play_pause", "label": "Play/Pause", "icon": "play_pause", "type": "system", "enabled": True, "toggle": False, "command": "media_play_pause"},
             {"id": "media_prev", "label": "Previous Track", "icon": "arrow_down", "type": "system", "enabled": True, "toggle": False, "command": "media_prev"},
             {"id": "media_next", "label": "Next Track", "icon": "arrow_up", "type": "system", "enabled": True, "toggle": False, "command": "media_next"},
+            {"id": "discord_mute", "label": "Discord Mute", "icon": "mic", "type": "hotkey", "enabled": True, "toggle": True, "keys": ["ctrl", "shift", "m"]},
+            {"id": "discord_deafen", "label": "Discord Deafen", "icon": "volume_x", "type": "hotkey", "enabled": True, "toggle": True, "keys": ["ctrl", "shift", "d"]},
             {"id": "file_explorer", "label": "File Explorer", "icon": "folder", "type": "hotkey", "enabled": True, "toggle": False, "keys": ["win", "e"]},
             {"id": "settings", "label": "Settings", "icon": "settings", "type": "hotkey", "enabled": True, "toggle": False, "keys": ["win", "i"]},
             {"id": "copy_link", "label": "Copy Link", "icon": "link", "type": "hotkey", "enabled": True, "toggle": False, "keys": ["ctrl", "c"]},

@@ -23,6 +23,7 @@ const GALLERY: {
   { type: 'keyboard', category: 'Controls', title: 'Keyboard', desc: 'Send typed text and navigation/control keys to the focused window.', metric: 'TEXT · KEYS', w: 6, h: 6 },
   { type: 'audio_devices', category: 'Media', title: 'Audio & Mic', desc: 'Switch speakers/headphones, microphone input, mute mic, and view webcam.', metric: 'OUT · IN · CAM', w: 6, h: 6 },
   { type: 'browser_tabs', category: 'Controls', title: 'Browser Tabs', desc: 'Switch Chrome/Edge tabs (Prev, Next, New, Close, #1–4).', metric: 'CTRL+TAB', w: 6, h: 5 },
+  { type: 'discord_controls', category: 'Controls', title: 'Discord Controls', desc: 'Mute and deafen Discord shortcuts (Ctrl+Shift+M / D).', metric: 'MUTE · DEAFEN', w: 6, h: 4 },
   { type: 'clipboard_history', category: 'Controls', title: 'Clipboard History', desc: 'Opt-in last 10 copied texts in memory; tap to copy back.', metric: 'LAST 10', w: 6, h: 6 },
   { type: 'computer_time', category: 'Usage', title: 'Computer Time', desc: 'Tracks today’s foreground app usage time in this session.', metric: 'APP TIME', w: 6, h: 5 },
   { type: 'processes', category: 'Usage', title: 'Top Processes', desc: 'Live top CPU and RAM processes running on your PC.', metric: 'CPU · MB', w: 6, h: 6 },

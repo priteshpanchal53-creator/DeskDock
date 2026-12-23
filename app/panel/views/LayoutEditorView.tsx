@@ -26,6 +26,7 @@ const WIDGET_LIBRARY: WidgetLibraryItem[] = [
   { type: 'trackpad', label: 'Trackpad', description: 'Touchpad cursor, tap-to-click & edge scroll', category: 'Controls', w: 6, h: 6, icon: 'mouse' },
   { type: 'keyboard', label: 'Keyboard', description: 'Type text & send keys to PC', category: 'Controls', w: 6, h: 6, icon: 'keyboard' },
   { type: 'browser_tabs', label: 'Browser tabs', description: 'Switch Chrome/Edge tabs (Prev, Next, New, #1–4)', category: 'Controls', w: 6, h: 5, icon: 'globe' },
+  { type: 'discord_controls', label: 'Discord controls', description: 'Mute & deafen Discord hotkeys (Ctrl+Shift+M / D)', category: 'Controls', w: 6, h: 4, icon: 'mic' },
   { type: 'clipboard_history', label: 'Clipboard history', description: 'Opt-in last 10 copied texts; tap to copy', category: 'Controls', w: 6, h: 6, icon: 'clipboard' },
   { type: 'computer_time', label: 'Computer time', description: 'Foreground app time in this session', category: 'System', w: 6, h: 5, icon: 'activity' },
   { type: 'ai_quotas', label: 'AI quotas', description: 'Dual 5-hour & weekly circular quota rings', category: 'AI', w: 12, h: 6, icon: 'sparkles' },

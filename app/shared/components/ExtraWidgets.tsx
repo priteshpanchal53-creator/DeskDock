@@ -169,11 +169,24 @@ export function MediaPlayerWidget({ media, onAction, onVolumeChange, title }: Me
 }
 
 /**
- * Interactive PC Trackpad widget (drag to move, tap to click, edge scroll, L/R buttons).
+ * Smooth PC Trackpad widget with requestAnimationFrame delta batching (zero lag).
  */
 export function TrackpadWidget({ onSendWs }: { onSendWs?: (type: string, payload: unknown) => void }) {
   const lastPos = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const pendingDelta = useRef<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
+  const rafRef = useRef<number | null>(null);
   const scrollY = useRef<number | null>(null);
+
+  const flushMove = () => {
+    rafRef.current = null;
+    const dx = Math.round(pendingDelta.current.dx);
+    const dy = Math.round(pendingDelta.current.dy);
+    pendingDelta.current.dx = 0;
+    pendingDelta.current.dy = 0;
+    if (dx !== 0 || dy !== 0) {
+      onSendWs?.('trackpad_move', { dx, dy });
+    }
+  };
 
   return (
     <GlassPanel className="dd-card-compact" style={{ gap: 8, height: '100%' }}>
@@ -200,16 +213,24 @@ export function TrackpadWidget({ onSendWs }: { onSendWs?: (type: string, payload
           }}
           onPointerMove={(e) => {
             if (!lastPos.current) return;
-            const dx = (e.clientX - lastPos.current.x) * 1.8;
-            const dy = (e.clientY - lastPos.current.y) * 1.8;
-            if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1) {
+            const dx = (e.clientX - lastPos.current.x) * 2.1;
+            const dy = (e.clientY - lastPos.current.y) * 2.1;
+            lastPos.current.x = e.clientX;
+            lastPos.current.y = e.clientY;
+            if (Math.abs(dx) > 0.2 || Math.abs(dy) > 0.2) {
               lastPos.current.moved = true;
-              lastPos.current.x = e.clientX;
-              lastPos.current.y = e.clientY;
-              onSendWs?.('trackpad_move', { dx, dy });
+              pendingDelta.current.dx += dx;
+              pendingDelta.current.dy += dy;
+              if (rafRef.current === null) {
+                rafRef.current = window.requestAnimationFrame(flushMove);
+              }
             }
           }}
           onPointerUp={() => {
+            if (rafRef.current !== null) {
+              window.cancelAnimationFrame(rafRef.current);
+              flushMove();
+            }
             if (lastPos.current && !lastPos.current.moved) {
               onSendWs?.('trackpad_click', { button: 'left' });
             }
@@ -590,6 +611,52 @@ export function ProcessesWidget({ stats }: { stats: StatsPayload | null }) {
           ))}
         </div>
       )}
+    </GlassPanel>
+  );
+}
+
+/**
+ * Discord Controls widget (allowlisted Ctrl+Shift+M mute / Ctrl+Shift+D deafen hotkeys).
+ */
+export function DiscordControlsWidget({
+  pressedStates,
+  onAction,
+}: {
+  pressedStates?: Record<string, boolean>;
+  onAction?: (actionId: string) => void;
+}) {
+  const muted = Boolean(pressedStates?.discord_mute);
+  const deafened = Boolean(pressedStates?.discord_deafen);
+
+  return (
+    <GlassPanel className="dd-card-compact" style={{ gap: 10, height: '100%', justifyContent: 'space-between' }}>
+      <header className="dd-card-header">
+        <span className="dd-label-lg dd-muted">DISCORD</span>
+        <Icon name="mic" size={15} />
+      </header>
+      <p className="dd-body-md dd-muted" style={{ margin: 0, fontSize: 12 }}>
+        Quick mute &amp; deafen hotkeys (Ctrl+Shift+M / D)
+      </p>
+      <div className="dd-row-sm" style={{ flex: 1, alignItems: 'stretch' }}>
+        <button
+          type="button"
+          className={muted ? 'dd-glass-danger-button dd-compact-btn' : 'dd-glass-control dd-compact-btn'}
+          style={{ flex: 1, justifyContent: 'center', height: '100%', minHeight: 46 }}
+          onClick={() => onAction?.('discord_mute')}
+        >
+          <Icon name="mic" size={18} />
+          <span className="dd-label-sm">{muted ? 'Muted' : 'Mute'}</span>
+        </button>
+        <button
+          type="button"
+          className={deafened ? 'dd-glass-danger-button dd-compact-btn' : 'dd-glass-control dd-compact-btn'}
+          style={{ flex: 1, justifyContent: 'center', height: '100%', minHeight: 46 }}
+          onClick={() => onAction?.('discord_deafen')}
+        >
+          <Icon name="volume_x" size={18} />
+          <span className="dd-label-sm">{deafened ? 'Deafened' : 'Deafen'}</span>
+        </button>
+      </div>
     </GlassPanel>
   );
 }

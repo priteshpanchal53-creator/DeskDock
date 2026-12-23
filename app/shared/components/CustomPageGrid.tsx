@@ -16,6 +16,7 @@ import {
   BrowserTabsWidget,
   ClipboardHistoryWidget,
   ComputerTimeWidget,
+  DiscordControlsWidget,
   KeyboardWidget,
   MediaPlayerWidget,
   NotesWidget,
@@ -92,6 +93,8 @@ function renderWidget(w: WidgetConfig, props: CustomPageGridProps) {
       return <ClipboardHistoryWidget wsState={props.wsState} onSendWs={props.onSendWs} />;
     case 'computer_time':
       return <ComputerTimeWidget wsState={props.wsState} />;
+    case 'discord_controls':
+      return <DiscordControlsWidget pressedStates={pressedStates} onAction={onAction} />;
     case 'processes':
       return <ProcessesWidget stats={stats} />;
     case 'notes':

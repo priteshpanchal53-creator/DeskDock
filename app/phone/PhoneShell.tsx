@@ -1,5 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Icon } from '@shared/icons';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { BackdropShape, PageConfig } from '@shared/types';
 import type { ConnectionState } from '@shared/wsClient';
 
@@ -49,9 +48,6 @@ export function PhoneShell({
   children,
 }: PhoneShellProps) {
   const [clockText, setClockText] = useState('');
-  const navRef = useRef<HTMLElement | null>(null);
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const [glide, setGlide] = useState<{ top: number; height: number; ready: boolean }>({ top: 0, height: 0, ready: false });
 
   useEffect(() => {
     const update = () => {
@@ -72,15 +68,8 @@ export function PhoneShell({
   const activePage = pages.find((p) => p.id === activePageId) ?? pages[0];
   const conn = connectionMeta(connectionState);
 
-  useLayoutEffect(() => {
-    const btn = activePage ? tabRefs.current[activePage.id] : null;
-    if (btn) {
-      setGlide({ top: btn.offsetTop, height: btn.offsetHeight, ready: true });
-    }
-  }, [activePage?.id, pages.length]);
-
   return (
-    <div className="dd-phone-root">
+    <div className="dd-phone-root dd-phone-no-sidebar">
       {/* Solid colour backdrop shapes behind glass panels so frosted blur refracts cleanly */}
       {activePage?.backdrop_shapes.map((shape, idx) => (
         <div
@@ -98,76 +87,49 @@ export function PhoneShell({
         />
       ))}
 
-      {/* Fixed 120px Left Vertical Glass Rail */}
-      <aside className="dd-phone-rail dd-glass-rail">
-        <div className="dd-phone-brand" aria-label="DeskDock">
-          <Icon name="logo" size={32} />
-        </div>
-
-        <nav
-          ref={navRef}
-          role="tablist"
-          aria-label="DeskDock navigation"
-          aria-orientation="vertical"
-          className="dd-phone-nav"
-        >
-          {glide.ready && (
-            <div
-              className="dd-glass-pill-active dd-rail-glide"
-              aria-hidden="true"
-              style={{ transform: `translateY(${glide.top}px)`, height: `${glide.height}px` }}
-            />
-          )}
-          {pages.map((page) => {
-            const active = page.id === activePage?.id;
-            return (
-              <button
-                key={page.id}
-                ref={(el) => {
-                  tabRefs.current[page.id] = el;
-                }}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => onSelectPage(page.id)}
-                className={`dd-phone-tab ${active ? 'is-active' : ''}`.trim()}
-              >
-                <span style={active ? { color: 'var(--color-accent)', display: 'inline-flex' } : { display: 'inline-flex' }}>
-                  <Icon name={page.icon} size={28} />
-                </span>
-                <span className="dd-label-sm">{page.title}</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        <button
-          type="button"
-          className="dd-phone-rail-footer dd-glass-control"
-          onClick={onOpenConnectionSettings}
-          title="Connection token settings (temporary until Phase 5 pairing)"
-          aria-label="Connection settings"
-        >
-          <span className="dd-dot" style={{ backgroundColor: conn.dotVar }} aria-hidden="true" />
-        </button>
-      </aside>
-
-      {/* Main Workspace */}
+      {/* Full-Width Main Workspace (Sidebar removed, bottom dot-pill pager) */}
       <main className="dd-phone-main">
         <header className="dd-phone-header">
           <h1 className="dd-headline-lg">{activePage?.title ?? 'DeskDock'}</h1>
 
-          <div className="dd-glass-strip dd-phone-status-strip">
+          <button
+            type="button"
+            className="dd-glass-strip dd-phone-status-strip dd-phone-status-btn"
+            onClick={onOpenConnectionSettings}
+            aria-label="Open pairing and PC connection settings"
+            title="Tap to pair or switch PC"
+          >
             <div className="dd-row-sm">
               <span className="dd-dot" style={{ backgroundColor: conn.dotVar }} aria-hidden="true" />
               <span className="dd-body-md">{conn.label}</span>
             </div>
             <div className="dd-divider-v" aria-hidden="true" />
             <span className="dd-title-md dd-tabular-nums">{clockText}</span>
-          </div>
+          </button>
         </header>
 
-        <section className="dd-phone-content">{children}</section>
+        <section key={activePage?.id} className="dd-phone-content dd-page-switch-anim">
+          {children}
+        </section>
+
+        {/* Bottom Dot-Pill Pagination Bar (PhoneBox-style) */}
+        <nav className="dd-pager-bar" role="tablist" aria-label="DeskDock pages">
+          {pages.map((page) => {
+            const active = page.id === activePage?.id;
+            return (
+              <button
+                key={page.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                aria-label={page.title}
+                title={page.title}
+                onClick={() => onSelectPage(page.id)}
+                className={`dd-pager-dot ${active ? 'is-active' : ''}`.trim()}
+              />
+            );
+          })}
+        </nav>
       </main>
     </div>
   );

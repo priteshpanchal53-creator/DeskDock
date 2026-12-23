@@ -289,7 +289,8 @@ export interface WidgetConfig {
     | 'audio_devices'
     | 'browser_tabs'
     | 'clipboard_history'
-    | 'computer_time';
+    | 'computer_time'
+    | 'discord_controls';
   x: number;
   y: number;
   w: number;
