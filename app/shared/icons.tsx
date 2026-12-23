@@ -326,6 +326,48 @@ function renderPaths(name: string) {
           <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
         </>
       );
+    case 'mouse':
+      return (
+        <>
+          <rect x="6" y="3" width="12" height="18" rx="6" />
+          <line x1="12" y1="7" x2="12" y2="11" />
+        </>
+      );
+    case 'keyboard':
+      return (
+        <>
+          <rect x="2" y="5" width="20" height="14" rx="2" />
+          <line x1="6" y1="9" x2="6.01" y2="9" />
+          <line x1="10" y1="9" x2="10.01" y2="9" />
+          <line x1="14" y1="9" x2="14.01" y2="9" />
+          <line x1="18" y1="9" x2="18.01" y2="9" />
+          <line x1="7" y1="15" x2="17" y2="15" />
+        </>
+      );
+    case 'mic':
+      return (
+        <>
+          <rect x="9" y="2" width="6" height="11" rx="3" />
+          <path d="M5 10a7 7 0 0 0 14 0" />
+          <line x1="12" y1="17" x2="12" y2="22" />
+          <line x1="8" y1="22" x2="16" y2="22" />
+        </>
+      );
+    case 'globe':
+      return (
+        <>
+          <circle cx="12" cy="12" r="10" />
+          <line x1="2" y1="12" x2="22" y2="12" />
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+        </>
+      );
+    case 'clipboard':
+      return (
+        <>
+          <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+          <rect x="8" y="2" width="8" height="4" rx="1" />
+        </>
+      );
     default:
       return <rect x="4" y="4" width="16" height="16" rx="2" />;
   }

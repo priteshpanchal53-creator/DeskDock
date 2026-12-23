@@ -9,8 +9,10 @@ import type {
   AiUsagePayload,
   BootstrapResponse,
   LayoutConfig,
+  MediaPayload,
   PublicShortcut,
   StatsPayload,
+  WorkspaceStatePayload,
 } from '@shared/types';
 import { applyThemeToDocument, DeskDockWsClient, type ConnectionState } from '@shared/wsClient';
 import { DEFAULT_PHONE_LAYOUT, DEFAULT_PUBLIC_SHORTCUTS, EMPTY_AI_PERMISSIONS, EMPTY_AI_USAGE } from './defaultData';
@@ -79,6 +81,8 @@ export function PhoneApp() {
 
   const [aiUsage, setAiUsage] = useState<AiUsagePayload>(EMPTY_AI_USAGE);
   const [aiPermissions, setAiPermissions] = useState<AiPermissionRequest[]>(EMPTY_AI_PERMISSIONS);
+  const [media, setMedia] = useState<MediaPayload | null>(null);
+  const [wsState, setWsState] = useState<WorkspaceStatePayload | null>(null);
 
   const [savedPcs, setSavedPcs] = useState<SavedPcProfile[]>([]);
   const [activePcId, setActivePcId] = useState<string | null>(null);
@@ -347,6 +351,12 @@ export function PhoneApp() {
           },
           onAiUsage: (nextUsage) => {
             if (!cancelled) setAiUsage(nextUsage);
+          },
+          onMedia: (nextMedia) => {
+            if (!cancelled) setMedia(nextMedia);
+          },
+          onWorkspaceState: (nextState) => {
+            if (!cancelled) setWsState(nextState);
           },
           onAiPermissionRequest: (req) => {
             if (!cancelled) setAiPermissions((prev) => [req, ...prev]);
@@ -618,33 +628,6 @@ export function PhoneApp() {
     void pairWithCredentials(rawUrl, withPin ? { pin: pinInput } : {});
   };
 
-  const handleTestConnection = async () => {
-    const targetUrl = normalizeAgentUrl(agentUrlInput || activePc?.lastUrl || window.location.origin);
-    if (!targetUrl) {
-      setPairStatus('error');
-      setPairMessage('Enter your PC Wi-Fi address first (e.g. 192.168.1.100:8421).');
-      return;
-    }
-    setPairStatus('submitting');
-    setPairMessage(`Testing ${targetUrl}...`);
-    try {
-      const res = await pinnedHttpRequest(`${targetUrl}/health`, { timeoutMs: 4000 });
-      if (res.ok) {
-        const data = JSON.parse(res.body) as { version?: string; cert_fingerprint?: string };
-        setPairStatus('idle');
-        const fpShort = (res.certFingerprint || data.cert_fingerprint || '').slice(0, 12);
-        setPairMessage(`Reachable! DeskDock v${data.version ?? '0.2.0'}${fpShort ? ` (TLS ${fpShort}…)` : ''}`);
-      } else {
-        setPairStatus('error');
-        setPairMessage(`PC responded with HTTP ${res.status}.`);
-      }
-    } catch (err) {
-      const detail = err instanceof Error && err.message ? ` (${err.message})` : '';
-      setPairStatus('error');
-      setPairMessage(`Cannot reach ${targetUrl}${detail}. Allow port 8421 in PC Firewall & check same Wi-Fi.`);
-    }
-  };
-
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
@@ -791,10 +774,14 @@ export function PhoneApp() {
             pressedStates={pressedStates}
             aiUsage={aiUsage}
             aiPermissions={aiPermissions}
+            media={media}
+            wsState={wsState}
             clockFormat={layout.settings.clock_format}
             petStyle={layout.settings.pet_style}
             connected={connected}
             onAction={handleAction}
+            onVolumeChange={(v) => clientRef.current?.sendRaw('media_volume', { volume_pct: v })}
+            onSendWs={(type, payload) => clientRef.current?.sendRaw(type, payload)}
             onPermissionDecision={handlePermissionDecision}
           />
         ) : (
@@ -909,15 +896,6 @@ export function PhoneApp() {
                       className="dd-glass-input dd-connect-input dd-tabular-nums"
                       style={{ flex: 1, minWidth: 0 }}
                     />
-                    <button
-                      type="button"
-                      disabled={pairStatus === 'submitting'}
-                      className="dd-glass-control dd-touch-btn"
-                      style={{ padding: '0 12px', flexShrink: 0 }}
-                      onClick={() => void handleTestConnection()}
-                    >
-                      <span className="dd-label-sm">Test</span>
-                    </button>
                   </div>
                 </div>
                 <div className="dd-stack-xs">

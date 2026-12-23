@@ -8,8 +8,10 @@ import type {
   DeviceStatusPayload,
   ErrorPayload,
   LayoutConfig,
+  MediaPayload,
   StatsPayload,
   ThemeConfig,
+  WorkspaceStatePayload,
   WsEnvelope,
 } from './types';
 
@@ -23,6 +25,8 @@ export interface DeskDockWsHandlers {
   onActivity?: (activity: ActivityPayload) => void;
   onActionResult?: (result: ActionResultPayload) => void;
   onAiUsage?: (usage: AiUsagePayload) => void;
+  onMedia?: (media: MediaPayload) => void;
+  onWorkspaceState?: (wsState: WorkspaceStatePayload) => void;
   onAiPermissionRequest?: (req: AiPermissionRequest) => void;
   onAiPermissionResolved?: (payload: { request_id: string; decision: 'allow' | 'deny' | 'expired' | 'auto_denied' }) => void;
   onError?: (err: ErrorPayload) => void;
@@ -208,6 +212,10 @@ export class DeskDockWsClient {
     return this.send('ai_permission_response', { request_id: requestId, decision });
   }
 
+  sendRaw(type: string, payload: unknown): boolean {
+    return this.send(type, payload);
+  }
+
   private send(type: string, payload: unknown): boolean {
     const frame: WsEnvelope = {
       type,
@@ -244,6 +252,12 @@ export class DeskDockWsClient {
         break;
       case 'ai_usage':
         this.handlers.onAiUsage?.(frame.payload as AiUsagePayload);
+        break;
+      case 'media':
+        this.handlers.onMedia?.(frame.payload as MediaPayload);
+        break;
+      case 'workspace_state':
+        this.handlers.onWorkspaceState?.(frame.payload as WorkspaceStatePayload);
         break;
       case 'ai_permission_request':
         this.handlers.onAiPermissionRequest?.(frame.payload as AiPermissionRequest);

@@ -14,4 +14,14 @@ export { CpuUsageCard, GpuUsageCard, NetworkStrip, RamUsageCard, StorageCard } f
 export { ShortcutTile, ShortcutsGrid } from './ShortcutWidgets';
 export { ActiveSessionsStrip, AiPermissionCard, AiUsageCard } from './AiWidgets';
 export { CustomPageGrid } from './CustomPageGrid';
-export { MediaPlayerWidget, NotesWidget, ProcessesWidget } from './ExtraWidgets';
+export {
+  AudioDevicesWidget,
+  BrowserTabsWidget,
+  ClipboardHistoryWidget,
+  ComputerTimeWidget,
+  KeyboardWidget,
+  MediaPlayerWidget,
+  NotesWidget,
+  ProcessesWidget,
+  TrackpadWidget,
+} from './ExtraWidgets';

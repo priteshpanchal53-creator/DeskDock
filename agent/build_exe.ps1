@@ -25,6 +25,11 @@ Write-Host "2/2 Packaging DeskDockAgent.exe via PyInstaller..."
   --hidden-import uvicorn.loops.auto `
   --hidden-import uvicorn.protocols.http.auto `
   --hidden-import uvicorn.protocols.websockets.auto `
-  --hidden-import uvicorn.lifespan.on
+  --hidden-import uvicorn.lifespan.on `
+  --hidden-import pycaw `
+  --hidden-import comtypes `
+  --hidden-import winrt.windows.media.control `
+  --hidden-import winrt.windows.storage.streams `
+  --hidden-import winrt.windows.foundation
 
 Write-Host "Done: $root\dist\DeskDockAgent.exe"

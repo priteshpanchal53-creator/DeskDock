@@ -68,7 +68,12 @@ export type IconName =
   | 'skip_forward'
   | 'volume_2'
   | 'note'
-  | 'sparkles';
+  | 'sparkles'
+  | 'mouse'
+  | 'keyboard'
+  | 'mic'
+  | 'globe'
+  | 'clipboard';
 
 export interface WsEnvelope<T = unknown> {
   type: string;
@@ -200,6 +205,37 @@ export interface AiUsagePayload {
   sessions: AiSession[];
 }
 
+export interface MediaPayload {
+  app: string;
+  title: string;
+  artist: string;
+  playing: boolean;
+  position_sec: number;
+  duration_sec: number;
+  volume_pct: number;
+  muted: boolean;
+  thumbnail: string | null;
+}
+
+export interface AudioDeviceInfo {
+  id: string;
+  name: string;
+  is_default: boolean;
+}
+
+export interface WorkspaceStatePayload {
+  outputs: AudioDeviceInfo[];
+  inputs: AudioDeviceInfo[];
+  webcams: { id: string; name: string }[];
+  clipboard_enabled: boolean;
+  clipboard_items: string[];
+  computer_time: {
+    total_sec: number;
+    top_apps: { app: string; seconds: number }[];
+  };
+  active_window: string;
+}
+
 export interface AiPermissionRequest {
   request_id: string;
   tool_id: string;
@@ -247,7 +283,13 @@ export interface WidgetConfig {
     | 'media_player'
     | 'ai_quotas'
     | 'processes'
-    | 'notes';
+    | 'notes'
+    | 'trackpad'
+    | 'keyboard'
+    | 'audio_devices'
+    | 'browser_tabs'
+    | 'clipboard_history'
+    | 'computer_time';
   x: number;
   y: number;
   w: number;

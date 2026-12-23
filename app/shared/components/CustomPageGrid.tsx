@@ -2,14 +2,26 @@ import type {
   ActivityPayload,
   AiPermissionRequest,
   AiUsagePayload,
+  MediaPayload,
   PageConfig,
   PetStyle,
   PublicShortcut,
   StatsPayload,
   WidgetConfig,
+  WorkspaceStatePayload,
 } from '../types';
 import { ActiveSessionsStrip, AiPermissionCard, AiUsageCard } from './AiWidgets';
-import { MediaPlayerWidget, NotesWidget, ProcessesWidget } from './ExtraWidgets';
+import {
+  AudioDevicesWidget,
+  BrowserTabsWidget,
+  ClipboardHistoryWidget,
+  ComputerTimeWidget,
+  KeyboardWidget,
+  MediaPlayerWidget,
+  NotesWidget,
+  ProcessesWidget,
+  TrackpadWidget,
+} from './ExtraWidgets';
 import { ActivityStatusWidget, ClockWidget, DeskPet } from './HomeWidgets';
 import { GlassPanel } from './Primitives';
 import { ShortcutsGrid } from './ShortcutWidgets';
@@ -23,10 +35,14 @@ export interface CustomPageGridProps {
   pressedStates: Record<string, boolean>;
   aiUsage: AiUsagePayload;
   aiPermissions: AiPermissionRequest[];
+  media?: MediaPayload | null;
+  wsState?: WorkspaceStatePayload | null;
   clockFormat: '12h' | '24h';
   petStyle?: PetStyle;
   connected: boolean;
   onAction?: (actionId: string) => void;
+  onVolumeChange?: (volumePct: number) => void;
+  onSendWs?: (type: string, payload: unknown) => void;
   onPermissionDecision?: (requestId: string, decision: 'allow' | 'deny') => void;
 }
 
@@ -56,7 +72,26 @@ function renderWidget(w: WidgetConfig, props: CustomPageGridProps) {
     case 'shortcuts_grid':
       return <ShortcutsGrid shortcuts={shortcuts} pressedStates={pressedStates} onAction={onAction} />;
     case 'media_player':
-      return <MediaPlayerWidget onAction={onAction} title={w.label} />;
+      return (
+        <MediaPlayerWidget
+          media={props.media}
+          onAction={onAction}
+          onVolumeChange={props.onVolumeChange}
+          title={w.label}
+        />
+      );
+    case 'trackpad':
+      return <TrackpadWidget onSendWs={props.onSendWs} />;
+    case 'keyboard':
+      return <KeyboardWidget onSendWs={props.onSendWs} />;
+    case 'audio_devices':
+      return <AudioDevicesWidget wsState={props.wsState} onSendWs={props.onSendWs} />;
+    case 'browser_tabs':
+      return <BrowserTabsWidget wsState={props.wsState} onSendWs={props.onSendWs} />;
+    case 'clipboard_history':
+      return <ClipboardHistoryWidget wsState={props.wsState} onSendWs={props.onSendWs} />;
+    case 'computer_time':
+      return <ComputerTimeWidget wsState={props.wsState} />;
     case 'processes':
       return <ProcessesWidget stats={stats} />;
     case 'notes':

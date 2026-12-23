@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from '@shared/icons';
 import type { IconName, LayoutConfig, PetStyle, ThemeConfig, WidgetConfig } from '@shared/types';
 import { applyThemeToDocument } from '@shared/wsClient';
@@ -45,6 +45,15 @@ export function PanelApp() {
   const [shortcuts, setShortcuts] = useState<AdminShortcut[]>([]);
   const [connectedCount, setConnectedCount] = useState(0);
   const [saveStatus, setSaveStatus] = useState('');
+  const navTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [navGlide, setNavGlide] = useState<{ top: number; height: number; ready: boolean }>({ top: 0, height: 44, ready: false });
+
+  useLayoutEffect(() => {
+    const btn = navTabRefs.current[tab];
+    if (btn) {
+      setNavGlide({ top: btn.offsetTop, height: btn.offsetHeight, ready: true });
+    }
+  }, [tab]);
 
   const loadInitial = useCallback(async () => {
     try {
@@ -199,15 +208,25 @@ export function PanelApp() {
           </div>
 
           <nav aria-label="Control panel navigation" className="dd-panel-nav">
+            {navGlide.ready && (
+              <div
+                className="dd-glass-pill-active dd-nav-glide"
+                aria-hidden="true"
+                style={{ transform: `translateY(${navGlide.top}px)`, height: `${navGlide.height}px` }}
+              />
+            )}
             {NAV_ITEMS.map((item) => {
               const active = tab === item.id;
               return (
                 <button
                   key={item.id}
+                  ref={(el) => {
+                    navTabRefs.current[item.id] = el;
+                  }}
                   type="button"
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setTab(item.id)}
-                  className={`dd-panel-nav-btn ${active ? 'dd-glass-pill-active' : ''}`.trim()}
+                  className={`dd-panel-nav-btn ${active ? 'is-active' : ''}`.trim()}
                 >
                   <span style={active ? { color: 'var(--color-accent)', display: 'inline-flex' } : { display: 'inline-flex' }}>
                     <Icon name={item.icon} size={18} />

@@ -32,9 +32,23 @@
 }
 
 .dd-panel-nav {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.dd-nav-glide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  border-radius: var(--radius-control);
+  pointer-events: none;
+  z-index: 0;
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes dd-sidebar-squish-squash {
@@ -56,6 +70,8 @@
 }
 
 .dd-panel-nav-btn {
+  position: relative;
+  z-index: 1;
   height: 44px;
   padding: 0 14px;
   border: none;
@@ -349,8 +365,9 @@
 /* Gallery & Grids */
 .dd-gallery-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: var(--space-gutter-lg);
+  align-items: stretch;
 }
 
 .dd-preview-box {

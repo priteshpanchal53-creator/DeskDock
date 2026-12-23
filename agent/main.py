@@ -14,10 +14,12 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import ipaddress
+import json
 import logging
 import os
 import sys
 import threading
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -55,6 +57,17 @@ from .telemetry import SystemTelemetryCollector
 from .tls import TlsIdentity, ensure_tls_identity
 from .usb_bridge import UsbBridge
 from .ws_manager import ConnectionManager
+from .media_bridge import MediaBridge
+from .extras_bridge import ExtrasBridge
+from .input_bridge import (
+    browser_tab_action,
+    click_mouse,
+    get_active_window_title,
+    move_mouse,
+    press_special_key,
+    scroll_mouse,
+    type_unicode_text,
+)
 
 logger = logging.getLogger("deskdock.agent")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
@@ -91,20 +104,63 @@ def create_app(
     advertiser = MdnsAdvertiser(port=phone_port, enabled=mdns_enabled and bool(cfg.settings.get("wifi_enabled", True)))
     usb_bridge = UsbBridge(phone_port=phone_port, enabled=bool(cfg.settings.get("usb_enabled", True)))
     ai_bridge = AiBridge(cfg.ai_config)
+    media_bridge = MediaBridge()
+    extras_bridge = ExtrasBridge()
     toggle_states: dict[str, bool] = {}
 
     async def broadcaster_loop() -> None:
         last_ai_push = 0.0
         last_ai_json = ""
+        last_media_push = 0.0
+        last_media_json = ""
+        last_ws_state_push = 0.0
+        last_ws_state_json = ""
         while True:
             interval_sec = max(0.1, float(cfg.settings.get("update_interval_ms", 250)) / 1000.0)
             await asyncio.sleep(interval_sec)
             if await manager.count() == 0:
                 continue
             stats, activity = collector.next_snapshot()
+            extras_bridge.tick(activity.foreground_app)
             await manager.broadcast_envelope("stats", stats)
             await manager.broadcast_envelope("activity", activity)
             now_mono = time.monotonic()
+            if now_mono - last_media_push >= 1.0:
+                last_media_push = now_mono
+                media_payload = (
+                    {
+                        "app": "PREVIEW",
+                        "title": "Nothing playing",
+                        "artist": "Press Play to resume",
+                        "playing": False,
+                        "position_sec": 0,
+                        "duration_sec": 0,
+                        "volume_pct": 50,
+                        "muted": False,
+                        "thumbnail": None,
+                    }
+                    if mock_mode
+                    else await media_bridge.read_media_snapshot()
+                )
+                m_ser = json.dumps(media_payload, sort_keys=True)
+                if m_ser != last_media_json:
+                    last_media_json = m_ser
+                    await manager.broadcast_envelope("media", media_payload)
+            if now_mono - last_ws_state_push >= 2.0:
+                last_ws_state_push = now_mono
+                ws_state = {
+                    **(
+                        {"outputs": [], "inputs": [], "webcams": []}
+                        if mock_mode
+                        else media_bridge.list_devices()
+                    ),
+                    **extras_bridge.snapshot(),
+                    "active_window": "" if mock_mode else get_active_window_title(),
+                }
+                w_ser = json.dumps(ws_state, sort_keys=True)
+                if w_ser != last_ws_state_json:
+                    last_ws_state_json = w_ser
+                    await manager.broadcast_envelope("workspace_state", ws_state)
             if now_mono - last_ai_push >= 2.5:
                 last_ai_push = now_mono
                 ai_payload = ai_bridge.build_usage_payload()
@@ -612,6 +668,17 @@ def create_app(
             await manager.send_envelope(client, "stats", stats)
             await manager.send_envelope(client, "activity", activity)
             await manager.send_envelope(client, "ai_usage", ai_bridge.build_usage_payload())
+            if not mock_mode:
+                await manager.send_envelope(client, "media", await media_bridge.read_media_snapshot())
+                await manager.send_envelope(
+                    client,
+                    "workspace_state",
+                    {
+                        **media_bridge.list_devices(),
+                        **extras_bridge.snapshot(),
+                        "active_window": get_active_window_title(),
+                    },
+                )
 
             while True:
                 raw = await websocket.receive_json()
@@ -684,6 +751,56 @@ def create_app(
                         ),
                         msg_id=envelope.id,
                     )
+                elif envelope.type == "media_volume":
+                    if isinstance(envelope.payload, dict) and "volume_pct" in envelope.payload:
+                        media_bridge.set_master_volume(int(envelope.payload["volume_pct"]))
+                        await manager.broadcast_envelope("media", await media_bridge.read_media_snapshot())
+                elif envelope.type == "trackpad_move":
+                    if isinstance(envelope.payload, dict):
+                        move_mouse(float(envelope.payload.get("dx", 0)), float(envelope.payload.get("dy", 0)))
+                elif envelope.type == "trackpad_click":
+                    if isinstance(envelope.payload, dict):
+                        click_mouse(str(envelope.payload.get("button", "left")))
+                elif envelope.type == "trackpad_scroll":
+                    if isinstance(envelope.payload, dict):
+                        scroll_mouse(float(envelope.payload.get("dy", 0)))
+                elif envelope.type == "keyboard_text":
+                    if isinstance(envelope.payload, dict) and isinstance(envelope.payload.get("text"), str):
+                        type_unicode_text(envelope.payload["text"])
+                elif envelope.type == "keyboard_key":
+                    if isinstance(envelope.payload, dict) and isinstance(envelope.payload.get("key"), str):
+                        press_special_key(envelope.payload["key"])
+                elif envelope.type == "browser_tab":
+                    if isinstance(envelope.payload, dict) and isinstance(envelope.payload.get("op"), str):
+                        browser_tab_action(envelope.payload["op"])
+                elif envelope.type == "audio_select":
+                    if isinstance(envelope.payload, dict) and isinstance(envelope.payload.get("device_id"), str):
+                        media_bridge.select_audio_device(envelope.payload["device_id"])
+                        await manager.broadcast_envelope(
+                            "workspace_state",
+                            {
+                                **media_bridge.list_devices(force=True),
+                                **extras_bridge.snapshot(),
+                                "active_window": get_active_window_title(),
+                            },
+                        )
+                elif envelope.type == "audio_mute_mic":
+                    if isinstance(envelope.payload, dict):
+                        media_bridge.set_mic_mute(bool(envelope.payload.get("muted", False)))
+                elif envelope.type == "clipboard_toggle":
+                    if isinstance(envelope.payload, dict):
+                        extras_bridge.set_clipboard_enabled(bool(envelope.payload.get("enabled", False)))
+                        await manager.broadcast_envelope(
+                            "workspace_state",
+                            {
+                                **media_bridge.list_devices(),
+                                **extras_bridge.snapshot(),
+                                "active_window": get_active_window_title(),
+                            },
+                        )
+                elif envelope.type == "clipboard_copy":
+                    if isinstance(envelope.payload, dict):
+                        extras_bridge.copy_history_item(int(envelope.payload.get("index", -1)))
                 elif envelope.type == "ai_permission_response":
                     try:
                         resp_payload = AiPermissionResponsePayload.model_validate(envelope.payload)

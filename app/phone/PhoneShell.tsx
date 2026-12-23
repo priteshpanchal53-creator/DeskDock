@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@shared/icons';
 import type { BackdropShape, PageConfig } from '@shared/types';
 import type { ConnectionState } from '@shared/wsClient';
@@ -49,6 +49,9 @@ export function PhoneShell({
   children,
 }: PhoneShellProps) {
   const [clockText, setClockText] = useState('');
+  const navRef = useRef<HTMLElement | null>(null);
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [glide, setGlide] = useState<{ top: number; height: number; ready: boolean }>({ top: 0, height: 0, ready: false });
 
   useEffect(() => {
     const update = () => {
@@ -68,6 +71,13 @@ export function PhoneShell({
 
   const activePage = pages.find((p) => p.id === activePageId) ?? pages[0];
   const conn = connectionMeta(connectionState);
+
+  useLayoutEffect(() => {
+    const btn = activePage ? tabRefs.current[activePage.id] : null;
+    if (btn) {
+      setGlide({ top: btn.offsetTop, height: btn.offsetHeight, ready: true });
+    }
+  }, [activePage?.id, pages.length]);
 
   return (
     <div className="dd-phone-root">
@@ -95,21 +105,32 @@ export function PhoneShell({
         </div>
 
         <nav
+          ref={navRef}
           role="tablist"
           aria-label="DeskDock navigation"
           aria-orientation="vertical"
           className="dd-phone-nav"
         >
+          {glide.ready && (
+            <div
+              className="dd-glass-pill-active dd-rail-glide"
+              aria-hidden="true"
+              style={{ transform: `translateY(${glide.top}px)`, height: `${glide.height}px` }}
+            />
+          )}
           {pages.map((page) => {
             const active = page.id === activePage?.id;
             return (
               <button
                 key={page.id}
+                ref={(el) => {
+                  tabRefs.current[page.id] = el;
+                }}
                 type="button"
                 role="tab"
                 aria-selected={active}
                 onClick={() => onSelectPage(page.id)}
-                className={`dd-phone-tab ${active ? 'dd-glass-pill-active' : ''}`.trim()}
+                className={`dd-phone-tab ${active ? 'is-active' : ''}`.trim()}
               >
                 <span style={active ? { color: 'var(--color-accent)', display: 'inline-flex' } : { display: 'inline-flex' }}>
                   <Icon name={page.icon} size={28} />
