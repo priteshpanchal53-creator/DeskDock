@@ -7,6 +7,8 @@ DeskDock tray icon matching the design system (#14161A charcoal + #4FD1C5 teal).
 from __future__ import annotations
 
 import os
+import gc
+import os
 import socket
 import sys
 import threading
@@ -62,6 +64,27 @@ def _pick_available_port(host: str, preferred: int) -> int:
     return preferred
 
 
+def _trim_working_set() -> None:
+    """Release cold Python startup/import pages back to Windows without affecting hot code."""
+    try:
+        gc.collect()
+        if os.name == "nt":
+            import ctypes
+            from ctypes import wintypes
+            kernel32 = ctypes.windll.kernel32
+            kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+            kernel32.SetProcessWorkingSetSize.argtypes = [
+                wintypes.HANDLE,
+                ctypes.c_size_t,
+                ctypes.c_size_t,
+            ]
+            kernel32.SetProcessWorkingSetSize.restype = wintypes.BOOL
+            handle = kernel32.GetCurrentProcess()
+            kernel32.SetProcessWorkingSetSize(handle, ctypes.c_size_t(-1), ctypes.c_size_t(-1))
+    except Exception:
+        pass
+
+
 def main() -> None:
     panel_app = create_app()
     phone_app = create_phone_app(panel_app)
@@ -104,6 +127,23 @@ def main() -> None:
     phone_thread = threading.Thread(target=phone_server.run, name="deskdock-phone-https", daemon=True)
     panel_thread.start()
     phone_thread.start()
+    # Reclaim one-time import overhead right after launching HTTP/HTTPS servers + after warmup.
+    _trim_working_set()
+    _trim_timer = threading.Timer(6.0, _trim_working_set)
+    _trim_timer.daemon = True
+    _trim_timer.start()
+
+    # Headless sidecar mode (used by DeskDock Studio Tauri v2 desktop app):
+    # Tauri owns the native window and single system tray icon.
+    if os.environ.get("DESKDOCK_NO_TRAY") == "1":
+        try:
+            while panel_thread.is_alive() or phone_thread.is_alive():
+                panel_thread.join(timeout=0.5)
+                phone_thread.join(timeout=0.5)
+        except KeyboardInterrupt:
+            phone_server.should_exit = True
+            panel_server.should_exit = True
+        return
 
     def open_panel(_icon, _item) -> None:
         webbrowser.open(f"{base_url}/panel")

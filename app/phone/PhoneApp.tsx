@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import jsQR from 'jsqr';
-import { CustomPageGrid, GlassModal } from '@shared/components';
+import { CustomPageGrid, GlassModal, SlidingTabs } from '@shared/components';
 import type {
   ActivityPayload,
   AiPermissionRequest,
@@ -89,6 +89,7 @@ export function PhoneApp() {
   const [profilesLoaded, setProfilesLoaded] = useState(false);
 
   const [showPairModal, setShowPairModal] = useState(false);
+  const [pairModeTab, setPairModeTab] = useState<'qr' | 'manual'>('qr');
   const [agentUrlInput, setAgentUrlInput] = useState('');
   const [deviceName, setDeviceName] = useState('DeskDock Phone');
   const [pinInput, setPinInput] = useState('');
@@ -583,25 +584,42 @@ export function PhoneApp() {
   const handlePairUri = useCallback(
     (rawLink: string): boolean => {
       try {
-        const parsed = new URL(rawLink.trim());
-        const isDeepLink = parsed.protocol === 'deskdock:' && parsed.hostname === 'pair';
-        const isWebBridge = (parsed.protocol === 'https:' || parsed.protocol === 'http:') && Boolean(parsed.hash);
-        if (!isDeepLink && !isWebBridge) return false;
+        const trimmed = rawLink.trim();
+        let params: URLSearchParams | null = null;
 
-        const params = isDeepLink ? parsed.searchParams : new URLSearchParams(parsed.hash.slice(1));
+        // Robust custom-scheme parsing (some Android WebViews fail `new URL('deskdock://pair?...')`)
+        if (/^deskdock:\/\/pair(\?|$)/i.test(trimmed)) {
+          const qIdx = trimmed.indexOf('?');
+          params = new URLSearchParams(qIdx >= 0 ? trimmed.slice(qIdx + 1) : '');
+        } else {
+          const parsed = new URL(trimmed);
+          const isWebBridge = (parsed.protocol === 'https:' || parsed.protocol === 'http:') && Boolean(parsed.hash);
+          if (!isWebBridge) return false;
+          params = new URLSearchParams(parsed.hash.slice(1));
+        }
+
         const pcUrl = params.get('url') || '';
         const alts = (params.get('alts') || '').split(',').map((s) => s.trim()).filter(Boolean);
         const pin = params.get('pin') || '';
         const nonce = params.get('nonce') || '';
         const fp = params.get('fp') || '';
         const ccParam = params.get('cc') || '';
-        const port = Number(params.get('port') || 8421) || 8421;
+        let port = Number(params.get('port') || 0) || 0;
+        if (!port && pcUrl) {
+          try {
+            port = Number(new URL(pcUrl).port) || 8421;
+          } catch {
+            port = 8421;
+          }
+        }
         const pcName = params.get('pc') || 'your PC';
         if (!pcUrl || (!pin && !nonce)) return false;
 
         setAgentUrlInput(pcUrl);
         if (pin) setPinInput(pin);
         setShowPairModal(true);
+        setPairStatus('idle');
+        setPairMessage('');
 
         void computeCheckCode(nonce, fp).then((computedCc) => {
           setConfirmPair({
@@ -612,7 +630,7 @@ export function PhoneApp() {
             nonce,
             fp,
             checkCode: ccParam || computedCc || (pin.length === 6 ? `${pin.slice(0, 3)} ${pin.slice(3)}` : pin),
-            phonePort: port,
+            phonePort: port || 8421,
           });
         });
         return true;
@@ -652,8 +670,13 @@ export function PhoneApp() {
 
     const startCamera = async () => {
       try {
+        // Request HD video for crisp QR module resolution on Android cameras
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
           audio: false,
         });
         if (cancelled) {
@@ -664,22 +687,27 @@ export function PhoneApp() {
         if (!video) return;
         video.srcObject = stream;
         await video.play();
+        setPairStatus('idle');
+        setPairMessage('Hold steady over the QR code on your PC screen…');
 
+        // Use willReadFrequently for fast GPU->CPU reads with zero UI stutter
+        const maxScanW = 960;
         timerId = window.setInterval(() => {
           const v = videoRef.current;
           const c = canvasRef.current;
           if (!v || !c || v.readyState < 2 || v.videoWidth === 0) return;
-          c.width = v.videoWidth;
-          c.height = v.videoHeight;
-          const ctx = c.getContext('2d');
+          const scale = Math.min(1, maxScanW / v.videoWidth);
+          c.width = Math.max(1, Math.round(v.videoWidth * scale));
+          c.height = Math.max(1, Math.round(v.videoHeight * scale));
+          const ctx = c.getContext('2d', { willReadFrequently: true });
           if (!ctx) return;
           ctx.drawImage(v, 0, 0, c.width, c.height);
           const img = ctx.getImageData(0, 0, c.width, c.height);
-          const code = jsQR(img.data, img.width, img.height);
+          const code = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
           if (code?.data && handlePairUri(code.data)) {
             setScanningQr(false);
           }
-        }, 180);
+        }, 120);
       } catch {
         if (!cancelled) {
           setScanningQr(false);
@@ -846,6 +874,17 @@ export function PhoneApp() {
                 </span>
               </div>
 
+              <div style={{ display: 'flex', justifyContent: 'center' }}>
+                <SlidingTabs
+                  tabs={[
+                    { value: 'qr' as const, label: 'QR / Auto' },
+                    { value: 'manual' as const, label: 'Manual PIN' },
+                  ]}
+                  value={pairModeTab}
+                  onChange={setPairModeTab}
+                />
+              </div>
+
               {savedPcs.length > 0 && (
                 <div className="dd-stack-xs">
                   <span className="dd-label-sm dd-muted">SAVED PCS ({savedPcs.length})</span>
@@ -875,53 +914,77 @@ export function PhoneApp() {
                 </div>
               )}
 
-              <div className="dd-connect-grid">
-                <div className="dd-stack-xs">
-                  <span className="dd-label-sm dd-muted">PC ADDRESS (WIFI OR QR LINK)</span>
-                  <div className="dd-row-sm">
+              {pairModeTab === 'manual' ? (
+                <>
+                  <div className="dd-connect-grid">
+                    <div className="dd-stack-xs">
+                      <span className="dd-label-sm dd-muted">PC ADDRESS (WIFI OR QR LINK)</span>
+                      <div className="dd-row-sm">
+                        <input
+                          type="text"
+                          value={agentUrlInput}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (
+                              (val.trim().startsWith('deskdock://pair') || val.trim().includes('#url=')) &&
+                              handlePairUri(val)
+                            ) {
+                              return;
+                            }
+                            setAgentUrlInput(val);
+                          }}
+                          placeholder="192.168.1.100:8421"
+                          className="dd-glass-input dd-connect-input dd-tabular-nums"
+                          style={{ flex: 1, minWidth: 0 }}
+                        />
+                      </div>
+                    </div>
+                    <div className="dd-stack-xs">
+                      <span className="dd-label-sm dd-muted">DEVICE NAME</span>
+                      <input
+                        type="text"
+                        value={deviceName}
+                        onChange={(e) => setDeviceName(e.target.value)}
+                        placeholder="Android Phone"
+                        className="dd-glass-input dd-connect-input"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="dd-stack-xs">
+                    <span className="dd-label-sm dd-muted">6-DIGIT PAIRING PIN</span>
                     <input
                       type="text"
-                      value={agentUrlInput}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        if (
-                          (val.trim().startsWith('deskdock://pair') || val.trim().includes('#url=')) &&
-                          handlePairUri(val)
-                        ) {
-                          return;
-                        }
-                        setAgentUrlInput(val);
-                      }}
-                      placeholder="192.168.1.100:8421"
+                      inputMode="numeric"
+                      maxLength={7}
+                      value={pinInput}
+                      onChange={(e) => setPinInput(e.target.value)}
+                      placeholder="482 910"
                       className="dd-glass-input dd-connect-input dd-tabular-nums"
-                      style={{ flex: 1, minWidth: 0 }}
                     />
                   </div>
-                </div>
+                </>
+              ) : (
                 <div className="dd-stack-xs">
-                  <span className="dd-label-sm dd-muted">DEVICE NAME</span>
+                  <span className="dd-label-sm dd-muted">PASTE QR LINK OR AUTO-DETECTED PC</span>
                   <input
                     type="text"
-                    value={deviceName}
-                    onChange={(e) => setDeviceName(e.target.value)}
-                    placeholder="Android Phone"
-                    className="dd-glass-input dd-connect-input"
+                    value={agentUrlInput}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (
+                        (val.trim().startsWith('deskdock://pair') || val.trim().includes('#url=')) &&
+                        handlePairUri(val)
+                      ) {
+                        return;
+                      }
+                      setAgentUrlInput(val);
+                    }}
+                    placeholder="Scan QR or auto-detected address..."
+                    className="dd-glass-input dd-connect-input dd-tabular-nums"
                   />
                 </div>
-              </div>
-
-              <div className="dd-stack-xs">
-                <span className="dd-label-sm dd-muted">6-DIGIT PAIRING PIN</span>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={7}
-                  value={pinInput}
-                  onChange={(e) => setPinInput(e.target.value)}
-                  placeholder="482 910"
-                  className="dd-glass-input dd-connect-input dd-tabular-nums"
-                />
-              </div>
+              )}
 
               {pairMessage && (
                 <p
@@ -935,19 +998,41 @@ export function PhoneApp() {
               )}
 
               {scanningQr && (
-                <div className="dd-stack-xs" style={{ alignItems: 'center' }}>
-                  <video
-                    ref={videoRef}
-                    muted
-                    playsInline
-                    style={{
-                      width: '100%',
-                      maxHeight: 150,
-                      borderRadius: 'var(--radius-control)',
-                      objectFit: 'cover',
-                      border: 'var(--border-width) solid var(--color-border-strong)',
-                    }}
-                  />
+                <div className="dd-stack-xs" style={{ alignItems: 'center', position: 'relative' }}>
+                  <div style={{ position: 'relative', width: '100%', maxHeight: 190, overflow: 'hidden', borderRadius: 'var(--radius-control)', border: '1px solid rgba(255,255,255,0.22)' }}>
+                    <video
+                      ref={videoRef}
+                      muted
+                      playsInline
+                      style={{
+                        width: '100%',
+                        height: 190,
+                        display: 'block',
+                        objectFit: 'cover',
+                        backgroundColor: '#000',
+                      }}
+                    />
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        display: 'grid',
+                        placeItems: 'center',
+                        pointerEvents: 'none',
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: 140,
+                          height: 140,
+                          borderRadius: 14,
+                          border: '2px solid var(--color-accent)',
+                          boxShadow: '0 0 0 999px rgba(0, 0, 0, 0.36)',
+                        }}
+                      />
+                    </div>
+                  </div>
                   <canvas ref={canvasRef} style={{ display: 'none' }} />
                 </div>
               )}
@@ -955,7 +1040,8 @@ export function PhoneApp() {
               <div className="dd-row-md">
                 <button
                   type="button"
-                  className="dd-glass-control dd-touch-btn"
+                  className="dd-glass-accent-button dd-touch-btn"
+                  style={pairModeTab === 'qr' ? { flex: 1 } : undefined}
                   onClick={() => setScanningQr((prev) => !prev)}
                 >
                   <span className="dd-label-lg">{scanningQr ? 'Close QR' : 'Scan QR'}</span>
@@ -963,20 +1049,22 @@ export function PhoneApp() {
                 <button
                   type="button"
                   disabled={pairStatus === 'submitting' || pairStatus === 'pending'}
-                  className="dd-glass-control dd-touch-btn"
+                  className="dd-glass-accent-button dd-touch-btn"
                   onClick={() => handlePairSubmit(false)}
                 >
                   <span className="dd-label-lg">Ask PC</span>
                 </button>
-                <button
-                  type="button"
-                  disabled={pairStatus === 'submitting'}
-                  className="dd-glass-accent-button dd-touch-btn"
-                  style={{ flex: 1 }}
-                  onClick={() => handlePairSubmit(true)}
-                >
-                  <span className="dd-label-lg">Pair with PIN</span>
-                </button>
+                {pairModeTab === 'manual' && (
+                  <button
+                    type="button"
+                    disabled={pairStatus === 'submitting'}
+                    className="dd-glass-accent-button dd-touch-btn"
+                    style={{ flex: 1 }}
+                    onClick={() => handlePairSubmit(true)}
+                  >
+                    <span className="dd-label-lg">Pair with PIN</span>
+                  </button>
+                )}
               </div>
             </GlassModal>
           </div>
@@ -1002,7 +1090,7 @@ export function PhoneApp() {
               <div className="dd-row-md">
                 <button
                   type="button"
-                  className="dd-glass-control dd-touch-btn"
+                  className="dd-glass-accent-button dd-touch-btn"
                   onClick={() => setConfirmPair(null)}
                 >
                   <span className="dd-label-lg">Cancel</span>

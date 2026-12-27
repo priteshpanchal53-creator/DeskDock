@@ -6,6 +6,7 @@ import asyncio
 import base64
 import logging
 import subprocess
+import threading
 import time
 from typing import Any
 
@@ -13,16 +14,142 @@ logger = logging.getLogger("deskdock.media")
 
 
 class MediaBridge:
-    """Reads Windows SMTC Now Playing + thumbnail, master volume, and audio/webcam devices."""
+    """Reads Windows SMTC Now Playing + thumbnail, master volume, and audio/webcam devices.
+
+    WinRT SMTC (`GlobalSystemMediaTransportControlsSessionManager.request_async()`) can
+    stall indefinitely on some Windows sessions. It runs strictly on a single background
+    daemon thread so it can NEVER block FastAPI's event loop, WebSocket actions, or shortcuts.
+    """
 
     def __init__(self) -> None:
         self._last_thumb_key: str = ""
         self._last_thumb_b64: str | None = None
         self._last_devices_scan: float = 0.0
         self._cached_devices: dict[str, Any] = {"outputs": [], "inputs": [], "webcams": []}
+        self._last_vol_scan: float = 0.0
+        self._cached_vol: tuple[int, bool] = (50, False)
+        self._smtc_lock = threading.Lock()
+        self._smtc_cache: dict[str, Any] = {
+            "app": "",
+            "title": "Nothing playing",
+            "artist": "Press Play to resume",
+            "playing": False,
+            "position_sec": 0,
+            "duration_sec": 0,
+            "thumbnail": None,
+        }
+        self._smtc_thread_started = False
+        self._smtc_stop = threading.Event()
 
-    def get_master_volume(self) -> tuple[int, bool]:
-        """Return `(volume_pct 0..100, muted)` using pycaw."""
+    def _ensure_smtc_worker(self) -> None:
+        with self._smtc_lock:
+            if self._smtc_thread_started:
+                return
+            self._smtc_thread_started = True
+        t = threading.Thread(target=self._smtc_worker_loop, name="deskdock-smtc-worker", daemon=True)
+        t.start()
+
+    def _smtc_worker_loop(self) -> None:
+        try:
+            asyncio.run(self._smtc_poll_forever())
+        except Exception as exc:
+            logger.debug("SMTC worker exited: %s", exc)
+
+    async def _smtc_poll_forever(self) -> None:
+        while not self._smtc_stop.is_set():
+            try:
+                snap = await self._read_smtc_once()
+                if snap is not None:
+                    with self._smtc_lock:
+                        self._smtc_cache = snap
+            except Exception as exc:
+                logger.debug("SMTC read failed: %s", exc)
+            await asyncio.sleep(1.5)
+
+    async def _read_smtc_once(self) -> dict[str, Any] | None:
+        from winrt.windows.media.control import (  # type: ignore[import-untyped]
+            GlobalSystemMediaTransportControlsSessionManager as SessionManager,
+            GlobalSystemMediaTransportControlsSessionPlaybackStatus as PlaybackStatus,
+        )
+        from winrt.windows.storage.streams import Buffer, InputStreamOptions  # type: ignore[import-untyped]
+
+        mgr = await SessionManager.request_async()
+        session = mgr.get_current_session()
+        if session is None:
+            return {
+                "app": "",
+                "title": "Nothing playing",
+                "artist": "Press Play to resume",
+                "playing": False,
+                "position_sec": 0,
+                "duration_sec": 0,
+                "thumbnail": None,
+            }
+
+        raw_app = str(session.source_app_user_model_id or "")
+        app_name = raw_app.split("!")[0].split(".")[-1].replace("Microsoft", "").strip() or "MEDIA"
+        if "msedge" in raw_app.lower():
+            app_name = "EDGE"
+        elif "chrome" in raw_app.lower():
+            app_name = "CHROME"
+        elif "spotify" in raw_app.lower():
+            app_name = "SPOTIFY"
+        else:
+            app_name = app_name.upper()[:16]
+
+        pb = session.get_playback_info()
+        playing = bool(pb and pb.playback_status == PlaybackStatus.PLAYING)
+
+        tl = session.get_timeline_properties()
+        pos_sec = int(max(0, tl.position.total_seconds())) if tl and tl.position else 0
+        dur_sec = int(max(0, tl.end_time.total_seconds())) if tl and tl.end_time else 0
+
+        props = await session.try_get_media_properties_async()
+        title = str(props.title or "").strip() if props else ""
+        artist = str(props.artist or "").strip() if props else ""
+
+        thumb_b64: str | None = None
+        thumb_key = f"{app_name}|{title}|{artist}"
+        if props and props.thumbnail:
+            if thumb_key == self._last_thumb_key and self._last_thumb_b64:
+                thumb_b64 = self._last_thumb_b64
+            else:
+                try:
+                    stream = await props.thumbnail.open_read_async()
+                    size = int(stream.size)
+                    if 0 < size <= 512_000:
+                        buf = Buffer(size)
+                        await stream.read_async(buf, size, InputStreamOptions.READ_AHEAD)
+                        raw_bytes = bytes(buf)
+                        if raw_bytes:
+                            ctype = str(getattr(stream, "content_type", "") or "image/jpeg")
+                            thumb_b64 = f"data:{ctype};base64,{base64.b64encode(raw_bytes).decode('ascii')}"
+                            self._last_thumb_key = thumb_key
+                            self._last_thumb_b64 = thumb_b64
+                except Exception:
+                    thumb_b64 = None
+
+        return {
+            "app": app_name,
+            "title": title or "Nothing playing",
+            "artist": artist or ("Playing" if playing else "Paused"),
+            "playing": playing,
+            "position_sec": pos_sec,
+            "duration_sec": dur_sec,
+            "thumbnail": thumb_b64,
+        }
+
+    def get_master_volume(self, force: bool = False) -> tuple[int, bool]:
+        """Return `(volume_pct 0..100, muted)` using pycaw (cached briefly)."""
+        now = time.monotonic()
+        if not force and now - self._last_vol_scan < 0.8:
+            return self._cached_vol
+        self._last_vol_scan = now
+        try:
+            import comtypes  # type: ignore[import-untyped]
+            comtypes.CoInitialize()
+        except Exception:
+            pass
         try:
             from pycaw.pycaw import AudioUtilities  # type: ignore[import-untyped]
 
@@ -30,9 +157,10 @@ class MediaBridge:
             ep = dev.EndpointVolume
             pct = int(round(max(0.0, min(1.0, float(ep.GetMasterVolumeLevelScalar()))) * 100))
             muted = bool(ep.GetMute())
-            return pct, muted
+            self._cached_vol = (pct, muted)
+            return self._cached_vol
         except Exception:
-            return 50, False
+            return self._cached_vol
 
     def set_master_volume(self, volume_pct: int) -> tuple[bool, int]:
         """Set Windows master volume `0..100`."""
@@ -42,6 +170,8 @@ class MediaBridge:
 
             dev = AudioUtilities.GetSpeakers()
             dev.EndpointVolume.SetMasterVolumeLevelScalar(clamped / 100.0, None)
+            self._cached_vol = (clamped, self._cached_vol[1])
+            self._last_vol_scan = time.monotonic()
             return True, clamped
         except Exception as exc:
             logger.debug("set_master_volume failed: %s", exc)
@@ -73,6 +203,11 @@ class MediaBridge:
 
         outputs: list[dict[str, Any]] = []
         inputs: list[dict[str, Any]] = []
+        try:
+            import comtypes  # type: ignore[import-untyped]
+            comtypes.CoInitialize()
+        except Exception:
+            pass
         try:
             from pycaw.constants import DEVICE_STATE, EDataFlow  # type: ignore[import-untyped]
             from pycaw.pycaw import AudioUtilities  # type: ignore[import-untyped]
@@ -188,85 +323,11 @@ class MediaBridge:
             return False
 
     async def read_media_snapshot(self) -> dict[str, Any]:
-        """Read current Windows SMTC media metadata + thumbnail + master volume."""
-        vol_pct, muted = self.get_master_volume()
-        result: dict[str, Any] = {
-            "app": "",
-            "title": "Nothing playing",
-            "artist": "Press Play to resume",
-            "playing": False,
-            "position_sec": 0,
-            "duration_sec": 0,
-            "volume_pct": vol_pct,
-            "muted": muted,
-            "thumbnail": None,
-        }
-        try:
-            from winrt.windows.media.control import (  # type: ignore[import-untyped]
-                GlobalSystemMediaTransportControlsSessionManager as SessionManager,
-                GlobalSystemMediaTransportControlsSessionPlaybackStatus as PlaybackStatus,
-            )
-            from winrt.windows.storage.streams import Buffer, InputStreamOptions  # type: ignore[import-untyped]
-
-            mgr = await SessionManager.request_async()
-            session = mgr.get_current_session()
-            if session is None:
-                return result
-
-            raw_app = str(session.source_app_user_model_id or "")
-            app_name = raw_app.split("!")[0].split(".")[-1].replace("Microsoft", "").strip() or "MEDIA"
-            if "msedge" in raw_app.lower():
-                app_name = "EDGE"
-            elif "chrome" in raw_app.lower():
-                app_name = "CHROME"
-            elif "spotify" in raw_app.lower():
-                app_name = "SPOTIFY"
-            else:
-                app_name = app_name.upper()[:16]
-
-            pb = session.get_playback_info()
-            playing = bool(pb and pb.playback_status == PlaybackStatus.PLAYING)
-
-            tl = session.get_timeline_properties()
-            pos_sec = int(max(0, tl.position.total_seconds())) if tl and tl.position else 0
-            dur_sec = int(max(0, tl.end_time.total_seconds())) if tl and tl.end_time else 0
-
-            props = await session.try_get_media_properties_async()
-            title = str(props.title or "").strip() if props else ""
-            artist = str(props.artist or "").strip() if props else ""
-
-            thumb_b64: str | None = None
-            thumb_key = f"{app_name}|{title}|{artist}"
-            if props and props.thumbnail:
-                if thumb_key == self._last_thumb_key and self._last_thumb_b64:
-                    thumb_b64 = self._last_thumb_b64
-                else:
-                    try:
-                        stream = await props.thumbnail.open_read_async()
-                        size = int(stream.size)
-                        if 0 < size <= 512_000:
-                            buf = Buffer(size)
-                            await stream.read_async(buf, size, InputStreamOptions.READ_AHEAD)
-                            raw_bytes = bytes(buf)
-                            if raw_bytes:
-                                ctype = str(getattr(stream, "content_type", "") or "image/jpeg")
-                                thumb_b64 = f"data:{ctype};base64,{base64.b64encode(raw_bytes).decode('ascii')}"
-                                self._last_thumb_key = thumb_key
-                                self._last_thumb_b64 = thumb_b64
-                    except Exception:
-                        thumb_b64 = None
-
-            result.update(
-                {
-                    "app": app_name,
-                    "title": title or "Nothing playing",
-                    "artist": artist or ("Playing" if playing else "Paused"),
-                    "playing": playing,
-                    "position_sec": pos_sec,
-                    "duration_sec": dur_sec,
-                    "thumbnail": thumb_b64,
-                }
-            )
-        except Exception as exc:
-            logger.debug("SMTC read failed: %s", exc)
-        return result
+        """Return latest cached Windows SMTC snapshot + live master volume without blocking."""
+        self._ensure_smtc_worker()
+        vol_pct, muted = await asyncio.to_thread(self.get_master_volume)
+        with self._smtc_lock:
+            snap = dict(self._smtc_cache)
+        snap["volume_pct"] = vol_pct
+        snap["muted"] = muted
+        return snap

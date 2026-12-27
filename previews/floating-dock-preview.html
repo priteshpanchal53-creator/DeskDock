@@ -1,0 +1,1272 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeskDock Studio — Floating Dock Preview</title>
+  <style>
+    :root {
+      --bg: #09090C;
+      --surface: #0D0F14;
+      --surface-2: #13161E;
+      --surface-hover: rgba(255, 255, 255, 0.055);
+      --text: #F4F4F6;
+      --muted: #9CA3AF;
+      --subtle: #7A8291;
+      --accent: #60A5FA;
+      --accent-rgb: 96, 165, 250;
+      --on-accent: #041126;
+      --amber: #F59E0B;
+      --emerald: #34D399;
+      --violet: #A78BFA;
+      --pink: #F472B6;
+      --red: #FB7185;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --border-accent: rgba(96, 165, 250, 0.36);
+      --radius-panel: 20px;
+      --radius-ctrl: 12px;
+      --font: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: var(--font);
+      background-color: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-image:
+        radial-gradient(ellipse 75% 48% at 50% -10%, rgba(var(--accent-rgb), 0.14), transparent 70%),
+        radial-gradient(circle at 12% 18%, rgba(var(--accent-rgb), 0.07), transparent 40%),
+        radial-gradient(circle at 88% 82%, rgba(129, 140, 248, 0.08), transparent 42%),
+        radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 26px 26px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    button, input { font-family: inherit; }
+
+    /* ================= Topbar (Full width — NO Sidebar!) ================= */
+    .topbar {
+      height: 60px;
+      flex-shrink: 0;
+      padding: 0 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: rgba(11, 13, 18, 0.92);
+      border-bottom: 1px solid rgba(var(--accent-rgb), 0.20);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 24px -16px rgba(0, 0, 0, 0.72);
+      position: relative;
+      z-index: 40;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      flex-shrink: 0;
+    }
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 6px 18px -6px rgba(var(--accent-rgb), 0.45);
+    }
+    .brand-title { font-size: 15.5px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.08; }
+    .brand-sub { font-size: 10px; font-weight: 700; letter-spacing: 0.11em; color: var(--accent); }
+
+    .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 999px; background: var(--subtle); }
+    .dot.live { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+    .preview-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #FCD34D;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.34);
+      white-space: nowrap;
+    }
+
+    /* ================= Aceternity Notch Menu ================= */
+    .notch-wrap { position: relative; display: inline-flex; align-items: center; z-index: 50; }
+    .notch-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(10, 11, 15, 0.96);
+      border: 1px solid var(--border-strong);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 12px 28px -10px rgba(0, 0, 0, 0.72);
+    }
+    .notch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+    .notch-btn:hover, .notch-btn[aria-expanded="true"] { background: rgba(255, 255, 255, 0.075); color: var(--text); }
+    .notch-btn .n-ic { display: inline-flex; color: var(--accent); }
+    .notch-btn .n-lbl { color: var(--text); font-weight: 600; }
+    .notch-btn .n-val {
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .notch-div {
+      width: 1px;
+      height: 18px;
+      margin: 0 2px;
+      background-image: repeating-linear-gradient(180deg, rgba(255,255,255,0.28) 0 2px, transparent 2px 5px);
+    }
+    .notch-pop-anchor {
+      position: absolute;
+      top: calc(100% + 10px);
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      z-index: 60;
+    }
+    .notch-pop-anchor.open { display: block; }
+    .notch-pop {
+      min-width: 214px;
+      padding: 6px;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      background: rgba(10, 11, 15, 0.97);
+      border: 1px solid var(--border-strong);
+      border-bottom-color: rgba(var(--accent-rgb), 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 22px 48px -12px rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(12px);
+      animation: popIn 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.97); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    .notch-opt {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+    .notch-opt:hover { background: rgba(255, 255, 255, 0.06); color: var(--text); }
+    .notch-opt.active {
+      background: rgba(var(--accent-rgb), 0.14);
+      border-color: rgba(var(--accent-rgb), 0.42);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .notch-opt .active-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .search-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 13px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--on-accent);
+      font-size: 12.5px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: filter 140ms ease, width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .search-pill:hover { filter: brightness(1.07); }
+    .save-btn {
+      height: 36px;
+      padding: 0 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: var(--accent);
+      color: var(--on-accent);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      cursor: pointer;
+      box-shadow: 0 6px 20px -6px rgba(var(--accent-rgb), 0.55);
+      transition: transform 120ms ease, filter 140ms ease;
+    }
+    .save-btn:hover { filter: brightness(1.08); }
+    .save-btn:active { transform: scale(0.96); }
+
+    /* ================= Main Workspace (Full Width, Room for Left Dock) ================= */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      padding: 16px 22px 18px 98px;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .view {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      animation: viewIn 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .view.active { display: flex; flex-direction: column; }
+    @keyframes viewIn {
+      from { opacity: 0; transform: translate3d(0, 6px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    .panel {
+      background: rgba(13, 15, 20, 0.90);
+      border-top: 1px solid rgba(255, 255, 255, 0.11);
+      border-left: 1px solid rgba(255, 255, 255, 0.08);
+      border-right: 1px solid rgba(255, 255, 255, 0.05);
+      border-bottom: 1px solid rgba(var(--accent-rgb), 0.16);
+      border-radius: var(--radius-panel);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 36px -14px rgba(0, 0, 0, 0.6);
+    }
+
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.14);
+      border: 1px solid rgba(var(--accent-rgb), 0.30);
+    }
+
+    .subtle-btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+    .subtle-btn:hover { background: rgba(var(--accent-rgb), 0.14); border-color: rgba(var(--accent-rgb), 0.38); }
+
+    .accent-btn {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: var(--accent);
+      color: var(--on-accent);
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .accent-btn:hover { filter: brightness(1.08); }
+
+    .chip-btn {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .chip-btn.active {
+      color: var(--accent);
+      background: rgba(var(--accent-rgb), 0.14);
+      border-color: rgba(var(--accent-rgb), 0.42);
+    }
+
+    /* ================= Layout Editor (Wider now without sidebar!) ================= */
+    .studio-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 214px minmax(0, 1fr) 296px;
+      gap: 14px;
+    }
+    .rail-panel {
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .rail-head { display: flex; align-items: center; justify-content: space-between; }
+    .rail-title { font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; display: inline-flex; align-items: center; gap: 7px; }
+    .rail-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; padding-right: 2px; }
+    .rail-scroll::-webkit-scrollbar { width: 5px; }
+    .rail-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 999px; }
+
+    .page-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      height: 37px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+    .page-row:hover { background: var(--surface-hover); color: var(--text); }
+    .page-row.active {
+      background: rgba(var(--accent-rgb), 0.12);
+      border-color: rgba(var(--accent-rgb), 0.36);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .page-row.active::before {
+      content: "";
+      position: absolute;
+      left: -1px;
+      top: 22%;
+      bottom: 22%;
+      width: 3px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+    .page-row .p-count { margin-left: auto; font-size: 10.5px; color: var(--subtle); }
+
+    .studio-center { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
+    .studio-toolbar {
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .seg-tabs {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(8, 9, 13, 0.85);
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+    .seg-tab {
+      height: 28px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .seg-tab.active {
+      background: var(--accent);
+      color: var(--on-accent);
+      box-shadow: 0 4px 14px -4px rgba(var(--accent-rgb), 0.55);
+    }
+
+    .stage-wrap {
+      flex: 1;
+      min-height: 0;
+      border-radius: var(--radius-panel);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      background:
+        radial-gradient(ellipse 64% 58% at 50% 50%, rgba(var(--accent-rgb), 0.11), transparent 72%),
+        radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+        rgba(6, 7, 10, 0.82);
+      background-size: 100% 100%, 20px 20px, 100% 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .phone-bezel {
+      width: 100%;
+      max-width: 820px;
+      padding: 12px;
+      border-radius: 30px;
+      background: linear-gradient(155deg, rgba(255,255,255,0.09), rgba(255,255,255,0.02) 45%, rgba(var(--accent-rgb), 0.11));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 34px 72px -18px rgba(0,0,0,0.9), 0 0 0 1px rgba(0,0,0,0.75);
+    }
+    .phone-screen {
+      width: 100%;
+      aspect-ratio: 20 / 9;
+      border-radius: 20px;
+      padding: 12px 16px 9px;
+      background: #09090C;
+      background-image: radial-gradient(ellipse 75% 55% at 50% -15%, rgba(var(--accent-rgb), 0.15), transparent 68%);
+      border: 1px solid rgba(255,255,255,0.09);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .phone-top { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; }
+    .phone-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 500;
+      background: rgba(16, 18, 25, 0.90);
+      border: 1px solid rgba(255,255,255,0.11);
+    }
+    .phone-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      grid-template-rows: repeat(12, 1fr);
+      gap: 6px;
+    }
+    .w-tile {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(16, 19, 27, 0.90);
+      border: 1px solid rgba(255,255,255,0.10);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      transition: border-color 140ms ease;
+      cursor: pointer;
+    }
+    .w-tile:hover { border-color: rgba(var(--accent-rgb), 0.55); }
+    .w-tile-head { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; display: inline-flex; align-items: center; gap: 6px; }
+    .w-tile-sz { font-size: 10px; color: var(--subtle); padding: 1px 6px; border-radius: 5px; background: rgba(0,0,0,0.42); border: 1px solid rgba(255,255,255,0.08); width: fit-content; }
+    .phone-dock-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0 auto;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .p-dot { width: 6px; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.28); }
+    .p-dot.active { width: 18px; background: var(--text); box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.7); }
+
+    .studio-status {
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(13, 14, 18, 0.92);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .search-box {
+      height: 35px;
+      padding: 0 11px;
+      border-radius: 11px;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--subtle);
+    }
+    .search-box input { flex: 1; border: none; outline: none; background: transparent; color: var(--text); font-size: 12.5px; }
+    .cat-strip { display: flex; justify-content: space-between; gap: 2px; }
+    .cat-pill {
+      height: 25px;
+      padding: 0 7px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--subtle);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .cat-pill.active { color: var(--accent); background: rgba(var(--accent-rgb), 0.14); border-color: rgba(var(--accent-rgb), 0.36); }
+    .lib-row {
+      height: 40px;
+      padding: 0 8px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .lib-row:hover { background: var(--surface-hover); border-color: rgba(var(--accent-rgb), 0.28); }
+    .lib-ic { width: 26px; height: 26px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .lib-sz { margin-left: auto; font-size: 10px; color: var(--subtle); padding: 1px 5px; border-radius: 5px; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08); }
+
+    /* ================= Secondary Views (Cards) ================= */
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+    .card-box { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+    .app-row {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 12px 15px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.025);
+      border: 1px solid var(--border);
+    }
+    .app-ic-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.10);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .toggle {
+      width: 38px;
+      height: 22px;
+      padding: 2px;
+      border-radius: 999px;
+      background: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-shrink: 0;
+    }
+    .toggle span { width: 16px; height: 16px; border-radius: 999px; background: var(--on-accent); }
+
+    /* ================= Aceternity Vertical Left Floating Dock ================= */
+    .floating-dock-shell {
+      position: fixed;
+      left: 16px;
+      top: calc(60px + (100vh - 60px) / 2);
+      transform: translateY(-50%);
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 9px;
+      width: 66px;
+      padding: 14px 10px;
+      border-radius: 22px;
+      background: rgba(11, 13, 18, 0.92);
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      border-left: 1px solid rgba(255, 255, 255, 0.11);
+      border-right: 1px solid rgba(var(--accent-rgb), 0.28);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.10),
+        12px 18px 46px -12px rgba(0, 0, 0, 0.88),
+        0 0 28px -14px rgba(var(--accent-rgb), 0.36);
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      overflow: visible;
+    }
+
+    .dock-item {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      background: rgba(24, 27, 36, 0.94);
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+      transform-origin: left center;
+      will-change: width, height;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+    .dock-item:hover {
+      background: rgba(34, 39, 52, 0.98);
+      border-color: rgba(255, 255, 255, 0.24);
+      color: var(--text);
+      z-index: 5;
+    }
+    .dock-item.active {
+      background: rgba(var(--accent-rgb), 0.20);
+      border-color: rgba(var(--accent-rgb), 0.58);
+      color: var(--accent);
+      box-shadow: 0 0 22px -4px rgba(var(--accent-rgb), 0.55);
+    }
+    .dock-item svg { width: 46%; height: 46%; pointer-events: none; }
+
+    .dock-item .dock-tip {
+      position: absolute;
+      left: calc(100% + 12px);
+      top: 50%;
+      transform: translateY(-50%) translateX(-4px);
+      padding: 5px 11px;
+      border-radius: 9px;
+      background: rgba(12, 14, 20, 0.97);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      box-shadow: 0 8px 22px -6px rgba(0, 0, 0, 0.78);
+      transition: opacity 130ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .dock-item:hover .dock-tip {
+      opacity: 1;
+      transform: translateY(-50%) translateX(0);
+    }
+
+    .dock-active-dot {
+      position: absolute;
+      left: -6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      opacity: 0;
+      transition: opacity 160ms ease;
+    }
+    .dock-item.active .dock-active-dot { opacity: 1; }
+
+    .dock-divider {
+      width: 30px;
+      height: 1px;
+      margin: 2px 7px;
+      background: rgba(255, 255, 255, 0.14);
+      flex-shrink: 0;
+    }
+
+    /* Mobile collapse button (matches Aceternity FloatingDockMobile) */
+    .dock-mobile-wrap { display: none; position: fixed; bottom: 18px; right: 18px; z-index: 80; flex-direction: column; align-items: flex-end; gap: 10px; }
+    .dock-mobile-menu { display: none; flex-direction: column; gap: 8px; }
+    .dock-mobile-menu.open { display: flex; }
+    .dock-mobile-fab {
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      border: 1px solid rgba(var(--accent-rgb), 0.5);
+      background: rgba(14, 17, 24, 0.94);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.8);
+      cursor: pointer;
+    }
+
+    @media (max-width: 1180px) {
+      .preview-badge { display: none; }
+      .studio-grid { grid-template-columns: 184px minmax(0, 1fr) 256px; }
+    }
+    @media (max-width: 720px) {
+      .floating-dock-shell { display: none; }
+      .dock-mobile-wrap { display: flex; }
+      .workspace { padding: 14px 14px 86px; }
+      .studio-grid { grid-template-columns: 1fr; overflow-y: auto; }
+      .notch-wrap { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- ================= TOP BAR (Sidebar Removed!) ================= -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <img src="../app/public/favicon.png" alt="DeskDock" onerror="this.style.display='none'" />
+        <div>
+          <div class="brand-title">DeskDock</div>
+          <div class="brand-sub">STUDIO</div>
+        </div>
+      </div>
+      <div class="status-pill"><span class="dot"></span><span>No phone connected</span></div>
+      <span class="preview-badge">Left Dock Preview · Standalone</span>
+    </div>
+
+    <!-- Restored Aceternity Notch Menu -->
+    <div class="notch-wrap" id="notchWrap">
+      <div class="notch-bar">
+        <button type="button" class="notch-btn" id="notchJumpBtn" aria-expanded="false">
+          <span class="n-ic" id="notchJumpIcon"></span>
+          <span class="n-lbl">Jump</span>
+          <span class="n-val" id="notchJumpVal">Layout Editor</span>
+        </button>
+        <span class="notch-div" aria-hidden="true"></span>
+        <button type="button" class="notch-btn" id="notchThemeBtn" aria-expanded="false">
+          <span class="n-ic">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>
+          </span>
+          <span class="n-lbl">Theme</span>
+          <span class="n-val" id="notchThemeVal">Obsidian Sapphire</span>
+        </button>
+      </div>
+      <div class="notch-pop-anchor" id="notchPopAnchor">
+        <div class="notch-pop" id="notchPop"></div>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <button type="button" class="search-pill" onclick="switchTab('widgets')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span>Search</span>
+      </button>
+      <button type="button" class="save-btn" id="saveBtn">SAVE</button>
+    </div>
+  </header>
+
+  <!-- ================= FULL-WIDTH WORKSPACE ================= -->
+  <main class="workspace">
+    <!-- 1. LAYOUT EDITOR -->
+    <section class="view active" id="view-layout">
+      <div class="studio-grid">
+        <aside class="panel rail-panel">
+          <div class="rail-head">
+            <span class="rail-title">PAGES <span class="badge tabular">11</span></span>
+            <button type="button" class="subtle-btn" style="width:28px;height:28px;padding:0">+</button>
+          </div>
+          <div class="rail-scroll" id="pagesList"></div>
+          <div style="display:flex;flex-direction:column;gap:6px;padding-top:8px;border-top:1px solid var(--border)">
+            <button type="button" class="accent-btn" style="width:100%">+ New Page</button>
+            <div style="display:flex;gap:6px">
+              <button type="button" class="subtle-btn" style="flex:1">Import</button>
+              <button type="button" class="subtle-btn" style="flex:1">Export</button>
+            </div>
+          </div>
+        </aside>
+
+        <div class="studio-center">
+          <div class="panel studio-toolbar">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="subtle-btn" style="width:30px;padding:0">⌂</span>
+              <input value="Home" aria-label="Page title" style="width:96px;height:30px;border-radius:9px;border:1px solid var(--border-strong);background:rgba(0,0,0,0.34);color:var(--text);padding:0 10px;font-size:12.5px;font-weight:600" />
+              <span class="chip-btn active">Shown</span>
+            </div>
+            <div class="seg-tabs">
+              <button type="button" class="seg-tab active">Canvas</button>
+              <button type="button" class="seg-tab">Live Preview</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <button type="button" class="subtle-btn" style="width:30px;padding:0">↶</button>
+              <button type="button" class="subtle-btn" style="width:30px;padding:0">↷</button>
+              <span class="chip-btn active">Grid</span>
+            </div>
+          </div>
+
+          <div class="stage-wrap">
+            <div class="phone-bezel">
+              <div class="phone-screen">
+                <div class="phone-top">
+                  <span id="phoneTitle">Home</span>
+                  <div class="phone-pill"><span class="dot live"></span><span>Connected to PC</span><span style="opacity:.3">|</span><span class="tabular" id="clockNow">9:00 PM</span></div>
+                </div>
+                <div class="phone-grid">
+                  <div class="w-tile" style="grid-column:1 / span 7; grid-row:1 / span 12;">
+                    <div class="w-tile-head"><span style="width:6px;height:6px;border-radius:999px;background:var(--amber)"></span>DESK PET</div>
+                    <div class="w-tile-sz tabular">7×12</div>
+                  </div>
+                  <div class="w-tile" style="grid-column:8 / span 5; grid-row:1 / span 6;">
+                    <div class="w-tile-head"><span style="width:6px;height:6px;border-radius:999px;background:var(--amber)"></span>LOCAL TIME</div>
+                    <div class="w-tile-sz tabular">5×6</div>
+                  </div>
+                  <div class="w-tile" style="grid-column:8 / span 5; grid-row:7 / span 6;">
+                    <div class="w-tile-head"><span style="width:6px;height:6px;border-radius:999px;background:var(--amber)"></span>WHAT YOUR PC IS DOING</div>
+                    <div class="w-tile-sz tabular">5×6</div>
+                  </div>
+                </div>
+                <div class="phone-dock-dots">
+                  <span class="p-dot active"></span><span class="p-dot"></span><span class="p-dot"></span><span class="p-dot"></span><span class="p-dot"></span><span class="p-dot"></span><span class="p-dot"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="studio-status">
+            <span class="tabular">3 WIDGETS · 100% CANVAS FILLED · FULL HEIGHT WITH LEFT DOCK</span>
+            <div style="display:flex;gap:6px">
+              <button type="button" class="chip-btn">Auto-pack</button>
+              <button type="button" class="chip-btn">Clear page</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="panel rail-panel">
+          <div style="display:flex;justify-content:center">
+            <div class="seg-tabs">
+              <button type="button" class="seg-tab active">+ Widgets</button>
+              <button type="button" class="seg-tab">Inspector</button>
+            </div>
+          </div>
+          <div class="search-box">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input placeholder="Search 24 widgets..." />
+          </div>
+          <div class="cat-strip" id="catStrip"></div>
+          <div class="rail-scroll" id="libList"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 2. APPS -->
+    <section class="view" id="view-apps">
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;max-width:1280px;width:100%;margin:0 auto">
+        <div class="panel card-box">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><h2 style="margin:0;font-size:22px">PC Apps</h2><p style="margin:4px 0 0;font-size:13px;color:var(--muted)">Native desktop apps with real brand icons.</p></div>
+            <span class="badge tabular">8</span>
+          </div>
+          <div id="appsList" style="display:flex;flex-direction:column;gap:8px;margin-top:6px"></div>
+        </div>
+        <div class="panel card-box" style="height:fit-content">
+          <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:16px">Add App</h3><span class="badge">ALLOWLIST</span></div>
+          <p style="margin:0;font-size:12.5px;color:var(--muted)">Previewing the full-width layout using the bottom Floating Dock instead of the left sidebar.</p>
+          <button type="button" class="accent-btn" style="width:100%;margin-top:6px" onclick="switchTab('layout')">Back to Layout Editor</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. WIDGETS -->
+    <section class="view" id="view-widgets">
+      <div style="max-width:1280px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:16px">
+        <div><h2 style="margin:0;font-size:24px">Widgets Gallery</h2><p style="margin:4px 0 0;font-size:13px;color:var(--muted)">Full-width grid freed up by moving navigation into the Floating Dock.</p></div>
+        <div class="cards-grid" id="galleryGrid"></div>
+      </div>
+    </section>
+
+    <!-- 4. PETS -->
+    <section class="view" id="view-pets">
+      <div class="panel card-box" style="max-width:960px;width:100%;margin:0 auto">
+        <h2 style="margin:0;font-size:24px">Desk Pets</h2>
+        <p style="margin:0;font-size:13px;color:var(--muted)">Preview placeholder — switch companions and toggle the activity strip below the pet.</p>
+        <div class="cards-grid" style="margin-top:10px">
+          <div class="panel card-box" style="border-color:var(--border-accent)"><strong style="color:var(--accent)">Pixel Cat Room</strong><span style="font-size:12px;color:var(--muted)">Active companion</span></div>
+          <div class="panel card-box"><strong>Glass Bot</strong><span style="font-size:12px;color:var(--muted)">Reactive blinking visor</span></div>
+          <div class="panel card-box"><strong>Desk Fox</strong><span style="font-size:12px;color:var(--muted)">Idle &amp; gaming animations</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. THEMES -->
+    <section class="view" id="view-themes">
+      <div class="panel card-box" style="max-width:960px;width:100%;margin:0 auto">
+        <h2 style="margin:0;font-size:24px">Themes &amp; Navigation</h2>
+        <p style="margin:0;font-size:13px;color:var(--muted)">Choose between Sidebar, Top Navbar, or this macOS-style Floating Dock preview.</p>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px">
+          <div class="panel card-box"><strong>Sidebar</strong><span style="font-size:12px;color:var(--muted)">Current main web app default</span></div>
+          <div class="panel card-box"><strong>Top Navbar</strong><span style="font-size:12px;color:var(--muted)">Sliding top pill navigation</span></div>
+          <div class="panel card-box" style="border-color:var(--accent);box-shadow:0 0 24px -8px rgba(var(--accent-rgb),0.5)"><strong style="color:var(--accent)">Left Floating Dock (Preview)</strong><span style="font-size:12px;color:var(--muted)">Vertical macOS spring magnification</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. SHORTCUTS -->
+    <section class="view" id="view-shortcuts">
+      <div class="panel card-box" style="max-width:960px;width:100%;margin:0 auto">
+        <h2 style="margin:0;font-size:24px">Shortcuts</h2>
+        <p style="margin:0;font-size:13px;color:var(--muted)">Task Manager · Screenshot · Snipping Tool · Show Desktop · Volume Mute · Discord Mute/Deafen</p>
+      </div>
+    </section>
+
+    <!-- 7. AI TOOLS -->
+    <section class="view" id="view-ai">
+      <div class="panel card-box" style="max-width:960px;width:100%;margin:0 auto">
+        <h2 style="margin:0;font-size:24px">AI Tools</h2>
+        <div class="cards-grid" style="margin-top:8px">
+          <div class="panel card-box"><strong>Antigravity</strong><span class="badge tabular" style="width:fit-content">18% session</span></div>
+          <div class="panel card-box"><strong>Claude</strong><span class="badge tabular" style="width:fit-content">Desktop app</span></div>
+          <div class="panel card-box"><strong>ChatGPT</strong><span class="badge tabular" style="width:fit-content">Desktop app</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. DEVICES & SETTINGS -->
+    <section class="view" id="view-devices">
+      <div class="panel card-box" style="max-width:960px;width:100%;margin:0 auto">
+        <h2 style="margin:0;font-size:24px">Devices &amp; Settings</h2>
+        <p style="margin:0;font-size:13px;color:var(--muted)">Wi-Fi HTTPS TLS (port 8421) · USB ADB Reverse · Paired Phones · Morphing Popover refresh rate selector</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= ACETERNITY FLOATING DOCK (Desktop) ================= -->
+  <nav class="floating-dock-shell" id="floatingDock" aria-label="Primary navigation"></nav>
+
+  <!-- ================= ACETERNITY FLOATING DOCK (Mobile Collapse) ================= -->
+  <div class="dock-mobile-wrap">
+    <div class="dock-mobile-menu" id="mobileMenu"></div>
+    <button type="button" class="dock-mobile-fab" id="mobileFab" aria-label="Toggle navigation">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="16" x2="20" y2="16"/></svg>
+    </button>
+  </div>
+
+  <script>
+    const ICONS = {
+      layout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>',
+      widgets: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>',
+      pets: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/></svg>',
+      themes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>',
+      shortcuts: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+      ai: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>',
+      apps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><circle cx="18" cy="18" r="3"/></svg>',
+      devices: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>',
+      phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
+    };
+
+    const TABS = [
+      { id: 'layout', label: 'Layout Editor', icon: ICONS.layout },
+      { id: 'widgets', label: 'Widgets', icon: ICONS.widgets },
+      { id: 'pets', label: 'Pets', icon: ICONS.pets },
+      { id: 'themes', label: 'Themes', icon: ICONS.themes },
+      { id: 'shortcuts', label: 'Shortcuts', icon: ICONS.shortcuts },
+      { id: 'ai', label: 'AI Tools', icon: ICONS.ai },
+      { id: 'apps', label: 'Apps', icon: ICONS.apps },
+      { id: 'devices', label: 'Devices & Settings', icon: ICONS.devices },
+    ];
+
+    const THEME_PRESETS = [
+      { id: 'sapphire', label: 'Obsidian Sapphire', hex: '#60A5FA', rgb: '96, 165, 250', on: '#041126' },
+      { id: 'amber', label: 'Amber Studio', hex: '#F59E0B', rgb: '245, 158, 11', on: '#231400' },
+      { id: 'contrast', label: 'High Contrast', hex: '#F4F4F6', rgb: '244, 244, 246', on: '#09090C' },
+      { id: 'emerald', label: 'Emerald Night', hex: '#34D399', rgb: '52, 211, 153', on: '#031F16' },
+    ];
+
+    const PAGES = [
+      ['Home', 3], ['Page 5', 2], ['System', 5], ['Shortcuts', 1], ['AI', 3],
+      ['Page 8', 2], ['Page 7', 1], ['Page 8', 3], ['Page 9', 1], ['Page 10', 1], ['Page 11', 1]
+    ];
+
+    const WIDGETS = [
+      ['Now playing', '6×6', '#F472B6'], ['Audio & mic', '6×6', '#F472B6'],
+      ['Trackpad', '6×6', '#60A5FA'], ['Keyboard', '6×6', '#60A5FA'],
+      ['Browser tabs', '6×5', '#60A5FA'], ['Discord keys', '6×4', '#60A5FA'],
+      ['Discord', '4×5', '#60A5FA'], ['Clipboard', '6×6', '#60A5FA'],
+      ['Screen time', '6×5', '#34D399'], ['AI quotas', '12×6', '#A78BFA'],
+      ['AI usage', '12×5', '#A78BFA'], ['Permissions', '12×6', '#A78BFA'],
+      ['AI sessions', '12×2', '#A78BFA'], ['Desk pet', '6×12', '#F59E0B'],
+      ['Clock', '5×6', '#F59E0B'],
+    ];
+
+    const APPS = [
+      ['Discord', 'discord:', '<svg width="24" height="24" viewBox="0 0 24 24"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#5865F2"/><path d="M17.2 8.2a11 11 0 0 0-2.75-.85l-.32.65a10 10 0 0 0-4.26 0l-.32-.65a11 11 0 0 0-2.75.85C5.05 10.8 4.6 13.3 4.82 15.77a11.2 11.2 0 0 0 3.36 1.7l.72-.98a7.2 7.2 0 0 1-1.14-.55l.27-.21a7.9 7.9 0 0 0 7.94 0l.27.21c-.36.22-.74.4-1.14.55l.72.98a11.2 11.2 0 0 0 3.36-1.7c.27-2.85-.46-5.32-1.98-7.57ZM9.7 14.3c-.66 0-1.2-.62-1.2-1.36 0-.75.53-1.36 1.2-1.36.68 0 1.21.61 1.2 1.36 0 .74-.53 1.36-1.2 1.36Zm4.6 0c-.66 0-1.2-.62-1.2-1.36 0-.75.53-1.36 1.2-1.36.68 0 1.21.61 1.2 1.36 0 .74-.52 1.36-1.2 1.36Z" fill="#fff"/></svg>'],
+      ['Spotify', 'spotify:', '<svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#1DB954"/><path d="M6.8 9.2c3.5-.95 7.4-.72 10.5.9M7.6 12.6c2.9-.75 6.05-.55 8.55.8M8.4 15.8c2.25-.52 4.7-.36 6.6.68" stroke="#08120B" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg>'],
+      ['Claude', 'claude', '<svg width="24" height="24" viewBox="0 0 24 24"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#2A1B16" stroke="#D97757" stroke-opacity="0.45"/><g stroke="#E38262" stroke-width="1.85" stroke-linecap="round"><line x1="12" y1="5.3" x2="12" y2="18.7"/><line x1="5.6" y1="9.8" x2="18.4" y2="14.2"/><line x1="5.6" y1="14.2" x2="18.4" y2="9.8"/><line x1="8.1" y1="6.6" x2="15.9" y2="17.4"/><line x1="15.9" y1="6.6" x2="8.1" y2="17.4"/></g></svg>'],
+      ['ChatGPT', 'chatgpt', '<svg width="24" height="24" viewBox="0 0 24 24"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#10A37F"/><polygon points="12,6.5 16.8,9.2 16.8,14.8 12,17.5 7.2,14.8 7.2,9.2" fill="none" stroke="#fff" stroke-width="1.6"/></svg>'],
+      ['Antigravity', 'antigravity', '<svg width="24" height="24" viewBox="0 0 24 24"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#0F1422" stroke="#60A5FA" stroke-opacity="0.45"/><path d="M12 5.4 17.6 18.2h-2.55L12 11.15 8.95 18.2H6.4L12 5.4Z" fill="#60A5FA"/><circle cx="12" cy="16.4" r="1.45" fill="#F4F4F6"/></svg>'],
+      ['Steam', 'steam:', '<svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#1B2838"/><circle cx="15.4" cy="8.7" r="3.2" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="15.4" cy="8.7" r="1.4" fill="#66C0F4"/><path d="m2.3 14.3 5.7 2.4a2.7 2.7 0 0 0 5.1-.8l2.2-3.9" stroke="#fff" stroke-width="2.1" stroke-linecap="round" fill="none"/></svg>'],
+      ['VS Code', 'code', '<svg width="24" height="24" viewBox="0 0 24 24"><path d="M16.8 2.6 21 4.6v14.8l-4.2 2L9.2 14.6l-4.1 3.1-2-1 3.1-4.7-3.1-4.7 2-1 4.1 3.1 7.6-6.8Z" fill="#007ACC"/></svg>'],
+      ['Terminal', 'wt.exe', '<svg width="24" height="24" viewBox="0 0 24 24"><rect x="2" y="3.5" width="20" height="17" rx="3.2" fill="#181C24" stroke="#64748B" stroke-width="1.2"/><path d="M6.5 11.3 10.1 14 6.5 16.7" stroke="#60A5FA" stroke-width="1.9" stroke-linecap="round" fill="none"/><line x1="12" y1="16.7" x2="17" y2="16.7" stroke="#E2E8F0" stroke-width="1.9" stroke-linecap="round"/></svg>'],
+    ];
+
+    let activeTab = 'layout';
+    let activeTheme = THEME_PRESETS[0];
+    let notchOpen = null;
+
+    // Populate Layout Editor mock data
+    const pagesList = document.getElementById('pagesList');
+    PAGES.forEach(([name, count], i) => {
+      const el = document.createElement('div');
+      el.className = 'page-row' + (i === 0 ? ' active' : '');
+      el.innerHTML = `<span style="width:13px;height:13px;display:inline-flex;opacity:${i===0?1:.65}">${ICONS.widgets}</span><span>${name}</span><span class="p-count tabular">${count}</span>`;
+      el.onclick = () => {
+        pagesList.querySelectorAll('.page-row').forEach(r => r.classList.remove('active'));
+        el.classList.add('active');
+        document.getElementById('phoneTitle').textContent = name;
+      };
+      pagesList.appendChild(el);
+    });
+
+    const catStrip = document.getElementById('catStrip');
+    ['All', 'System', 'AI', 'Media', 'Controls', 'Time'].forEach((cat, i) => {
+      const b = document.createElement('button');
+      b.className = 'cat-pill' + (i === 0 ? ' active' : '');
+      b.textContent = cat;
+      b.onclick = () => {
+        catStrip.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+        b.classList.add('active');
+      };
+      catStrip.appendChild(b);
+    });
+
+    const libList = document.getElementById('libList');
+    WIDGETS.forEach(([name, sz, color]) => {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'lib-row';
+      row.innerHTML = `<span class="lib-ic" style="background:${color}18;border:1px solid ${color}33;color:${color}">◆</span><span>${name}</span><span class="lib-sz tabular">${sz}</span>`;
+      libList.appendChild(row);
+    });
+
+    const appsList = document.getElementById('appsList');
+    APPS.forEach(([name, cmd, svg]) => {
+      const row = document.createElement('div');
+      row.className = 'app-row';
+      row.innerHTML = `<div class="app-ic-box">${svg}</div><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600">${name}</div><div style="font-size:12px;color:var(--muted)">${cmd}</div></div><div class="toggle"><span></span></div>`;
+      appsList.appendChild(row);
+    });
+
+    const galleryGrid = document.getElementById('galleryGrid');
+    WIDGETS.slice(0, 8).forEach(([name, sz, color]) => {
+      const card = document.createElement('div');
+      card.className = 'panel card-box';
+      card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><span class="lib-ic" style="width:34px;height:34px;border-radius:10px;background:${color}1A;border:1px solid ${color}38;color:${color}">◆</span><span class="lib-sz tabular">${sz}</span></div><strong>${name}</strong><span style="font-size:12px;color:var(--muted)">Click to place onto your active 12×12 phone page.</span>`;
+      galleryGrid.appendChild(card);
+    });
+
+    // Build Floating Dock (Desktop + Mobile)
+    const dockEl = document.getElementById('floatingDock');
+    const mobileMenu = document.getElementById('mobileMenu');
+    const dockButtons = [];
+
+    TABS.forEach((tab) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dock-item' + (tab.id === activeTab ? ' active' : '');
+      btn.dataset.tab = tab.id;
+      btn.setAttribute('aria-label', tab.label);
+      btn.innerHTML = `${tab.icon}<span class="dock-tip">${tab.label}</span><span class="dock-active-dot"></span>`;
+      btn.onclick = () => switchTab(tab.id);
+      dockEl.appendChild(btn);
+      dockButtons.push(btn);
+
+      const mbtn = document.createElement('button');
+      mbtn.type = 'button';
+      mbtn.className = 'subtle-btn';
+      mbtn.style.height = '38px';
+      mbtn.textContent = tab.label;
+      mbtn.onclick = () => { switchTab(tab.id); mobileMenu.classList.remove('open'); };
+      mobileMenu.appendChild(mbtn);
+    });
+
+    const div = document.createElement('span');
+    div.className = 'dock-divider';
+    dockEl.appendChild(div);
+
+    const phoneBtn = document.createElement('button');
+    phoneBtn.type = 'button';
+    phoneBtn.className = 'dock-item';
+    phoneBtn.setAttribute('aria-label', 'Open Phone View');
+    phoneBtn.innerHTML = `${ICONS.phone}<span class="dock-tip">Phone View ↗</span>`;
+    phoneBtn.onclick = () => alert('Preview only — in the real app this opens Phone View (http://127.0.0.1:8420/).');
+    dockEl.appendChild(phoneBtn);
+    dockButtons.push(phoneBtn);
+
+    document.getElementById('mobileFab').onclick = () => mobileMenu.classList.toggle('open');
+
+    // True vertical macOS-style spring magnification physics (mouseY curve)
+    const BASE_SIZE = 44;
+    const MAX_SIZE = 68;
+    const RANGE = 145;
+    const targets = dockButtons.map(() => BASE_SIZE);
+    const currents = dockButtons.map(() => BASE_SIZE);
+    let mouseY = Infinity;
+    let rafId = null;
+
+    function tickDock() {
+      let moving = false;
+      dockButtons.forEach((btn, i) => {
+        if (mouseY === Infinity) {
+          targets[i] = BASE_SIZE;
+        } else {
+          const r = btn.getBoundingClientRect();
+          const dist = Math.abs(mouseY - (r.top + r.height / 2));
+          const factor = Math.max(0, 1 - dist / RANGE);
+          const eased = 0.5 - 0.5 * Math.cos(factor * Math.PI);
+          targets[i] = BASE_SIZE + (MAX_SIZE - BASE_SIZE) * eased;
+        }
+        const next = currents[i] + (targets[i] - currents[i]) * 0.22;
+        if (Math.abs(next - currents[i]) > 0.08) moving = true;
+        currents[i] = Math.abs(next - targets[i]) < 0.08 ? targets[i] : next;
+        const size = currents[i];
+        btn.style.width = size + 'px';
+        btn.style.height = size + 'px';
+      });
+      if (moving) rafId = requestAnimationFrame(tickDock);
+      else rafId = null;
+    }
+
+    dockEl.addEventListener('mousemove', (e) => {
+      mouseY = e.clientY;
+      if (!rafId) rafId = requestAnimationFrame(tickDock);
+    });
+    dockEl.addEventListener('mouseleave', () => {
+      mouseY = Infinity;
+      if (!rafId) rafId = requestAnimationFrame(tickDock);
+    });
+
+    function switchTab(id) {
+      activeTab = id;
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      const target = document.getElementById('view-' + id);
+      if (target) target.classList.add('active');
+      dockButtons.forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+      const meta = TABS.find(t => t.id === id);
+      if (meta) {
+        document.getElementById('notchJumpVal').textContent = meta.label;
+        document.getElementById('notchJumpIcon').innerHTML = meta.icon.replace('viewBox=', 'width="13" height="13" viewBox=');
+      }
+      closeNotch();
+    }
+
+    // Notch menu logic
+    const notchPopAnchor = document.getElementById('notchPopAnchor');
+    const notchPop = document.getElementById('notchPop');
+    const jumpBtn = document.getElementById('notchJumpBtn');
+    const themeBtn = document.getElementById('notchThemeBtn');
+
+    function closeNotch() {
+      notchOpen = null;
+      notchPopAnchor.classList.remove('open');
+      jumpBtn.setAttribute('aria-expanded', 'false');
+      themeBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    function openNotch(kind) {
+      if (notchOpen === kind) { closeNotch(); return; }
+      notchOpen = kind;
+      notchPop.innerHTML = '';
+      if (kind === 'jump') {
+        jumpBtn.setAttribute('aria-expanded', 'true');
+        themeBtn.setAttribute('aria-expanded', 'false');
+        TABS.forEach(t => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'notch-opt' + (t.id === activeTab ? ' active' : '');
+          b.innerHTML = `<span style="display:inline-flex;align-items:center;gap:8px"><span style="width:13px;height:13px;display:inline-flex">${t.icon}</span><span>${t.label}</span></span>${t.id === activeTab ? '<span class="active-dot"></span>' : ''}`;
+          b.onclick = () => switchTab(t.id);
+          notchPop.appendChild(b);
+        });
+      } else {
+        themeBtn.setAttribute('aria-expanded', 'true');
+        jumpBtn.setAttribute('aria-expanded', 'false');
+        THEME_PRESETS.forEach(p => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'notch-opt' + (p.id === activeTheme.id ? ' active' : '');
+          b.innerHTML = `<span>${p.label}</span>${p.id === activeTheme.id ? '<span class="active-dot"></span>' : ''}`;
+          b.onclick = () => {
+            activeTheme = p;
+            document.documentElement.style.setProperty('--accent', p.hex);
+            document.documentElement.style.setProperty('--accent-rgb', p.rgb);
+            document.documentElement.style.setProperty('--on-accent', p.on);
+            document.getElementById('notchThemeVal').textContent = p.label;
+            closeNotch();
+          };
+          notchPop.appendChild(b);
+        });
+      }
+      notchPopAnchor.classList.add('open');
+    }
+
+    jumpBtn.onclick = (e) => { e.stopPropagation(); openNotch('jump'); };
+    themeBtn.onclick = (e) => { e.stopPropagation(); openNotch('theme'); };
+    document.addEventListener('click', (e) => {
+      if (!document.getElementById('notchWrap').contains(e.target)) closeNotch();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeNotch();
+    });
+
+    document.getElementById('saveBtn').onclick = function () {
+      this.textContent = 'SAVED ✓';
+      setTimeout(() => (this.textContent = 'SAVE'), 1400);
+    };
+
+    document.getElementById('notchJumpIcon').innerHTML = ICONS.layout.replace('viewBox=', 'width="13" height="13" viewBox=');
+    document.getElementById('clockNow').textContent = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1923 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DeskDock Studio Setup</title>
+    <style>
+      @property --beam-angle {
+        syntax: "<angle>";
+        inherits: false;
+        initial-value: 0deg;
+      }
+
+      :root {
+        --bg: #080A0F;
+        --surface: rgba(255, 255, 255, 0.036);
+        --surface-elev: rgba(20, 23, 30, 0.72);
+        --surface-hover: rgba(255, 255, 255, 0.068);
+        --border: rgba(255, 255, 255, 0.09);
+        --border-strong: rgba(255, 255, 255, 0.17);
+        --text: #F6F7FA;
+        --muted: #9099A8;
+        --dim: #5D6676;
+        --amber: #F59E0B;
+        --amber-bright: #FFB02E;
+        --amber-soft: rgba(245, 158, 11, 0.13);
+        --amber-border: rgba(245, 158, 11, 0.48);
+        --danger: #FB7185;
+        --danger-soft: rgba(251, 113, 133, 0.12);
+        --danger-border: rgba(251, 113, 133, 0.42);
+        --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Inter", "Segoe UI Variable Display", "Segoe UI", -apple-system, sans-serif;
+        overflow: hidden;
+        user-select: none;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* 21st.dev Obsidian Shell + Radial-Masked Micro-Dot Grid */
+      .shell {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        background:
+          radial-gradient(ellipse 68% 58% at 14% 6%, rgba(245, 158, 11, 0.16) 0%, transparent 62%),
+          radial-gradient(ellipse 52% 48% at 92% 96%, rgba(245, 158, 11, 0.09) 0%, transparent 60%),
+          linear-gradient(158deg, #0D1016 0%, #080A0F 56%, #06080C 100%);
+        border: 1px solid rgba(255, 255, 255, 0.11);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        overflow: hidden;
+      }
+
+      .shell::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(rgba(255, 255, 255, 0.085) 1px, transparent 1px);
+        background-size: 22px 22px;
+        mask-image: radial-gradient(ellipse 75% 75% at 62% 38%, #000 0%, transparent 72%);
+        -webkit-mask-image: radial-gradient(ellipse 75% 75% at 62% 38%, #000 0%, transparent 72%);
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      /* Custom Title Bar — drag handle is strictly separate from window buttons */
+      .titlebar {
+        position: relative;
+        z-index: 20;
+        height: 44px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: stretch;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.065);
+        background: rgba(10, 12, 18, 0.72);
+        backdrop-filter: blur(20px);
+      }
+
+      .titlebar-drag {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 16px;
+        cursor: grab;
+      }
+
+      .titlebar-drag:active { cursor: grabbing; }
+
+      .brand-icon {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        object-fit: cover;
+        pointer-events: none;
+      }
+
+      .brand-name {
+        font-size: 12.5px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--text);
+        pointer-events: none;
+      }
+
+      .brand-pill {
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--amber-bright);
+        background: var(--amber-soft);
+        border: 1px solid rgba(245, 158, 11, 0.3);
+        padding: 2px 7px;
+        border-radius: 999px;
+        pointer-events: none;
+      }
+
+      .win-controls {
+        position: relative;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        padding-right: 8px;
+        flex-shrink: 0;
+      }
+
+      .win-btn {
+        width: 36px;
+        height: 30px;
+        border: none;
+        border-radius: 8px;
+        background: transparent;
+        color: #A0A9B8;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 140ms var(--ease), color 140ms var(--ease), transform 120ms var(--ease);
+      }
+
+      .win-btn:hover { background: rgba(255, 255, 255, 0.1); color: var(--text); }
+      .win-btn:active { transform: scale(0.93); }
+      .win-btn.close:hover { background: rgba(244, 63, 94, 0.28); color: #FFE4E6; }
+
+      /* Body */
+      .body {
+        position: relative;
+        z-index: 1;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+      }
+
+      /* Left Brand Rail */
+      .rail {
+        width: 242px;
+        flex-shrink: 0;
+        border-right: 1px solid rgba(255, 255, 255, 0.07);
+        background: rgba(7, 9, 13, 0.6);
+        padding: 24px 20px 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        position: relative;
+      }
+
+      .rail-glow {
+        position: absolute;
+        top: 38px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 200px;
+        height: 200px;
+        border-radius: 999px;
+        background: radial-gradient(circle, rgba(245, 158, 11, 0.24) 0%, rgba(245, 158, 11, 0.04) 54%, transparent 74%);
+        pointer-events: none;
+        animation: haloPulse 4.2s ease-in-out infinite;
+      }
+
+      @keyframes haloPulse {
+        0%, 100% { transform: translateX(-50%) scale(0.94); opacity: 0.78; }
+        50% { transform: translateX(-50%) scale(1.06); opacity: 1; }
+      }
+
+      /* Motion Primitives BorderTrail Logo Frame */
+      .logo-wrap {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-top: 8px;
+        perspective: 600px;
+      }
+
+      .logo-orbit {
+        position: relative;
+        padding: 2px;
+        border-radius: 26px;
+        background: conic-gradient(
+          from var(--beam-angle),
+          rgba(255, 255, 255, 0.08) 0deg,
+          rgba(255, 255, 255, 0.08) 250deg,
+          rgba(245, 158, 11, 0.95) 320deg,
+          rgba(255, 224, 150, 1) 348deg,
+          rgba(255, 255, 255, 0.08) 360deg
+        );
+        animation: spinBeam 5.4s linear infinite;
+        box-shadow: 0 20px 44px -12px rgba(0, 0, 0, 0.85), 0 0 34px -12px rgba(245, 158, 11, 0.55);
+        transition: transform 240ms var(--ease);
+      }
+
+      .logo-frame {
+        width: 92px;
+        height: 92px;
+        border-radius: 24px;
+        overflow: hidden;
+        background: #0A0D12;
+      }
+
+      .logo-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      @keyframes spinBeam {
+        to { --beam-angle: 360deg; }
+      }
+
+      .rail-title {
+        margin-top: 14px;
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+      }
+
+      /* React Bits ShinyText */
+      .shiny-text {
+        background: linear-gradient(
+          110deg,
+          #B46908 15%,
+          #F59E0B 38%,
+          #FFE4A3 50%,
+          #F59E0B 62%,
+          #B46908 85%
+        );
+        background-size: 240% 100%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        animation: shinySweep 4.2s linear infinite;
+      }
+
+      @keyframes shinySweep {
+        0% { background-position: 120% 0; }
+        100% { background-position: -120% 0; }
+      }
+
+      .rail-sub {
+        margin-top: 2px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.28em;
+      }
+
+      /* Animmaster Lib Gliding Stepper Rail */
+      .rail-steps {
+        position: relative;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-top: 10px;
+      }
+
+      .step-glide {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 34px;
+        border-radius: 10px;
+        background: rgba(245, 158, 11, 0.11);
+        border: 1px solid rgba(245, 158, 11, 0.28);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        transform: translate3d(0, 0, 0);
+        pointer-events: none;
+        will-change: transform;
+      }
+
+      .step-item {
+        position: relative;
+        z-index: 1;
+        height: 34px;
+        padding: 0 10px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 12px;
+        color: var(--dim);
+        transition: color 220ms var(--ease);
+      }
+
+      .step-dot {
+        width: 19px;
+        height: 19px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 9.5px;
+        font-weight: 700;
+        background: rgba(255, 255, 255, 0.03);
+        transition: all 240ms var(--ease);
+        flex-shrink: 0;
+      }
+
+      .step-item.active { color: var(--text); font-weight: 600; }
+      .step-item.active .step-dot {
+        border-color: var(--amber);
+        color: #0B0D12;
+        background: linear-gradient(180deg, #FFC04D, #F59E0B);
+        box-shadow: 0 0 12px rgba(245, 158, 11, 0.55);
+      }
+
+      .step-item.done { color: var(--muted); }
+      .step-item.done .step-dot {
+        border-color: rgba(245, 158, 11, 0.5);
+        color: var(--amber-bright);
+        background: var(--amber-soft);
+      }
+
+      .rail-foot {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 10.5px;
+        color: var(--dim);
+        letter-spacing: 0.02em;
+      }
+
+      .live-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--amber);
+        box-shadow: 0 0 8px var(--amber);
+      }
+
+      /* Right Content Area */
+      .content {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 28px 34px 20px;
+        position: relative;
+      }
+
+      .screen {
+        flex: 1;
+        display: none;
+        flex-direction: column;
+        min-height: 0;
+      }
+
+      .screen.active {
+        display: flex;
+        animation: screenEnter 300ms var(--ease);
+      }
+
+      .screen.active.from-back {
+        animation: screenEnterBack 300ms var(--ease);
+      }
+
+      @keyframes screenEnter {
+        from { opacity: 0; transform: translate3d(14px, 0, 0) scale(0.99); }
+        to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+      }
+
+      @keyframes screenEnterBack {
+        from { opacity: 0; transform: translate3d(-14px, 0, 0) scale(0.99); }
+        to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+      }
+
+      .eyebrow {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: -0.028em;
+        line-height: 1.15;
+      }
+
+      .lead {
+        margin: 8px 0 0;
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+
+      /* React Bits SpotlightCard */
+      .cards {
+        margin-top: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+
+      .spotlight-card {
+        --mx: 50%;
+        --my: 50%;
+        position: relative;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 13px;
+        padding: 12px 14px;
+        overflow: hidden;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        transition: border-color 180ms var(--ease), background 180ms var(--ease), transform 180ms var(--ease);
+      }
+
+      .spotlight-card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(220px circle at var(--mx) var(--my), rgba(245, 158, 11, 0.14), transparent 65%);
+        opacity: 0;
+        transition: opacity 220ms var(--ease);
+        pointer-events: none;
+      }
+
+      .spotlight-card:hover {
+        border-color: rgba(255, 255, 255, 0.18);
+        background: var(--surface-hover);
+      }
+
+      .spotlight-card:hover::before { opacity: 1; }
+
+      /* Stagger targets are choreographed cleanly by anime.js */
+      .stagger {
+        will-change: transform, opacity;
+      }
+
+      .feature-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        position: relative;
+        z-index: 1;
+      }
+
+      .feature-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: linear-gradient(155deg, rgba(245, 158, 11, 0.2), rgba(245, 158, 11, 0.06));
+        border: 1px solid rgba(245, 158, 11, 0.3);
+        color: var(--amber-bright);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      }
+
+      .feature-title { font-size: 13px; font-weight: 600; color: var(--text); }
+      .feature-desc { font-size: 11.5px; color: var(--muted); margin-top: 1px; line-height: 1.38; }
+
+      /* Choice Cards (Already Installed) */
+      .choice-card {
+        width: 100%;
+        text-align: left;
+        color: var(--text);
+        font: inherit;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 15px 16px;
+      }
+
+      .choice-card.selected {
+        background: var(--amber-soft);
+        border-color: var(--amber-border);
+        box-shadow: 0 12px 28px -18px rgba(245, 158, 11, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      }
+
+      .choice-card.danger.selected {
+        background: var(--danger-soft);
+        border-color: var(--danger-border);
+        box-shadow: 0 12px 28px -18px rgba(251, 113, 133, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      }
+
+      .choice-card.danger::before {
+        background: radial-gradient(220px circle at var(--mx) var(--my), rgba(251, 113, 133, 0.15), transparent 65%);
+      }
+
+      .radio-ring {
+        width: 18px;
+        height: 18px;
+        border-radius: 999px;
+        border: 2px solid rgba(255, 255, 255, 0.28);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: border-color 160ms var(--ease);
+        position: relative;
+        z-index: 1;
+      }
+
+      .radio-ring::after {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--amber);
+        transform: scale(0);
+        transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+
+      .choice-card.selected .radio-ring { border-color: var(--amber); }
+      .choice-card.selected .radio-ring::after { transform: scale(1); }
+      .choice-card.danger.selected .radio-ring { border-color: var(--danger); }
+      .choice-card.danger.selected .radio-ring::after { background: var(--danger); }
+
+      /* Location Controls */
+      .field-label {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 7px;
+      }
+
+      .path-row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .path-input {
+        flex: 1;
+        min-width: 0;
+        height: 40px;
+        border-radius: 11px;
+        border: 1px solid var(--border-strong);
+        background: rgba(5, 7, 11, 0.78);
+        color: var(--text);
+        font-family: "Cascadia Code", "Consolas", monospace;
+        font-size: 11.5px;
+        padding: 0 12px;
+        outline: none;
+        user-select: text;
+        transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease);
+      }
+
+      .path-input:focus {
+        border-color: var(--amber);
+        box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+      }
+
+      .meta-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 12px;
+      }
+
+      .meta-tile {
+        padding: 11px 14px;
+      }
+
+      .meta-k { font-size: 10.5px; color: var(--dim); }
+      .meta-v { font-size: 16px; font-weight: 700; color: var(--text); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+      /* Skiper UI Spring Pill Toggle Switch */
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        cursor: pointer;
+        padding: 11px 14px;
+      }
+
+      .toggle-text { font-size: 13px; font-weight: 500; color: var(--text); }
+      .toggle-sub { font-size: 11px; color: var(--dim); margin-top: 1px; }
+
+      .toggle-row input { display: none; }
+
+      .switch-track {
+        width: 40px;
+        height: 22px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        padding: 2px;
+        display: inline-flex;
+        align-items: center;
+        flex-shrink: 0;
+        transition: background 200ms var(--ease), border-color 200ms var(--ease), box-shadow 200ms var(--ease);
+      }
+
+      .switch-thumb {
+        width: 16px;
+        height: 16px;
+        border-radius: 999px;
+        background: #D6DBE5;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+        transform: translateX(0);
+        transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), background 200ms var(--ease);
+      }
+
+      .toggle-row input:checked + .switch-track {
+        background: linear-gradient(90deg, #D97706, #F59E0B);
+        border-color: rgba(255, 196, 92, 0.6);
+        box-shadow: 0 0 14px -2px rgba(245, 158, 11, 0.55);
+      }
+
+      .toggle-row input:checked + .switch-track .switch-thumb {
+        background: #0B0D12;
+        transform: translateX(18px);
+      }
+
+      /* Vengeance UI Liquid Amber Progress Bar */
+      .progress-card {
+        margin-top: 22px;
+        padding: 18px 18px 16px;
+      }
+
+      .progress-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+
+      .progress-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .pulse-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: var(--amber);
+        box-shadow: 0 0 10px var(--amber);
+        animation: dotBeat 1.2s ease-in-out infinite;
+      }
+
+      @keyframes dotBeat {
+        0%, 100% { transform: scale(0.8); opacity: 0.55; }
+        50% { transform: scale(1.25); opacity: 1; }
+      }
+
+      .progress-pct {
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--amber-bright);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+      }
+
+      .progress-track {
+        width: 100%;
+        height: 11px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.065);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+        position: relative;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #B45309 0%, #F59E0B 55%, #FFD166 100%);
+        box-shadow: 0 0 20px rgba(245, 158, 11, 0.65);
+        transition: width 260ms var(--ease);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .progress-fill::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.42) 50%, transparent 80%);
+        animation: sheen 1.25s linear infinite;
+      }
+
+      .progress-track.danger .progress-fill {
+        background: linear-gradient(90deg, #9F1239 0%, #F43F5E 60%, #FDA4AF 100%);
+        box-shadow: 0 0 20px rgba(244, 63, 94, 0.55);
+      }
+
+      @keyframes sheen {
+        from { transform: translateX(-100%); }
+        to { transform: translateX(100%); }
+      }
+
+      .log-toggle {
+        margin-top: 12px;
+        align-self: flex-start;
+        background: transparent;
+        border: none;
+        color: var(--muted);
+        font: inherit;
+        font-size: 11.5px;
+        font-weight: 600;
+        padding: 4px 0;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: color 140ms var(--ease);
+      }
+      .log-toggle:hover { color: var(--text); }
+
+      /* Smooth grid-rows expandable log drawer */
+      .log-collapse {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition: grid-template-rows 260ms var(--ease), margin-top 260ms var(--ease);
+      }
+      .log-collapse.open {
+        grid-template-rows: 1fr;
+        margin-top: 6px;
+      }
+      .log-inner { overflow: hidden; }
+
+      .log-box {
+        height: 98px;
+        border-radius: 11px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(4, 6, 9, 0.82);
+        padding: 9px 11px;
+        font-family: "Cascadia Code", "Consolas", monospace;
+        font-size: 10.5px;
+        line-height: 1.55;
+        color: #A7B2C4;
+        overflow-y: auto;
+      }
+
+      .error-banner {
+        margin-top: 10px;
+        border-radius: 11px;
+        border: 1px solid var(--danger-border);
+        background: var(--danger-soft);
+        padding: 10px 13px;
+        font-size: 12px;
+        color: #FECDD3;
+        display: none;
+      }
+      .error-banner.show { display: block; }
+
+      /* Finish Badge */
+      .finish-badge {
+        width: 52px;
+        height: 52px;
+        border-radius: 15px;
+        background: var(--amber-soft);
+        border: 1px solid var(--amber-border);
+        color: var(--amber-bright);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 14px;
+        box-shadow: 0 0 32px -6px rgba(245, 158, 11, 0.55);
+      }
+
+      /* Footer Buttons + 21st.dev StarBorder CTA */
+      .footer {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 16px;
+        margin-top: auto;
+        border-top: 1px solid rgba(255, 255, 255, 0.065);
+      }
+
+      .btn-group {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+
+      .btn-beam {
+        padding: 1.5px;
+        border-radius: 12.5px;
+        background: conic-gradient(
+          from var(--beam-angle),
+          rgba(245, 158, 11, 0.28) 0deg,
+          rgba(245, 158, 11, 0.28) 255deg,
+          rgba(255, 232, 168, 0.98) 325deg,
+          rgba(245, 158, 11, 0.28) 360deg
+        );
+        animation: spinBeam 3.8s linear infinite;
+        display: inline-flex;
+      }
+
+      .btn {
+        height: 37px;
+        padding: 0 18px;
+        border-radius: 11px;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        border: 1px solid transparent;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        transition: all 160ms var(--ease);
+      }
+
+      .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+      .btn-primary {
+        background: linear-gradient(180deg, #FFB02E 0%, #F59E0B 100%);
+        color: #090B0F;
+        box-shadow: 0 8px 24px -8px rgba(245, 158, 11, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+      }
+      .btn-primary:hover {
+        filter: brightness(1.07);
+        transform: translateY(-1px);
+      }
+      .btn-primary:active { transform: translateY(0); }
+
+      .btn-danger {
+        background: linear-gradient(180deg, #FB7185 0%, #E11D48 100%);
+        color: #FFF;
+        box-shadow: 0 8px 24px -8px rgba(225, 29, 72, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      }
+
+      .btn-secondary {
+        background: rgba(255, 255, 255, 0.055);
+        border-color: var(--border-strong);
+        color: var(--text);
+      }
+      .btn-secondary:hover { background: rgba(255, 255, 255, 0.11); }
+
+      .btn-ghost {
+        background: transparent;
+        color: var(--muted);
+        padding: 0 12px;
+      }
+      .btn-ghost:hover { color: var(--text); background: rgba(255, 255, 255, 0.055); }
+
+      /* Classy anime.js Startup Intro Curtain */
+      .intro-curtain {
+        position: fixed;
+        inset: 44px 0 0 0;
+        z-index: 50;
+        background:
+          radial-gradient(circle at 50% 44%, rgba(245, 158, 11, 0.14) 0%, rgba(10, 12, 18, 0.98) 48%, #07090D 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        pointer-events: auto;
+      }
+
+      .intro-curtain.hidden {
+        display: none;
+        pointer-events: none;
+      }
+
+      .intro-aura {
+        position: absolute;
+        width: 300px;
+        height: 300px;
+        border-radius: 999px;
+        background: radial-gradient(circle, rgba(245, 158, 11, 0.32) 0%, rgba(245, 158, 11, 0.07) 48%, transparent 72%);
+        transform: scale(0.6);
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .intro-stage {
+        position: relative;
+        width: 148px;
+        height: 148px;
+        display: grid;
+        place-items: center;
+      }
+
+      .intro-ring {
+        position: absolute;
+        inset: 0;
+        width: 148px;
+        height: 148px;
+        transform: rotate(-90deg);
+        pointer-events: none;
+      }
+
+      .intro-logo {
+        position: relative;
+        width: 96px;
+        height: 96px;
+        border-radius: 25px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        box-shadow: 0 24px 60px -14px rgba(0, 0, 0, 0.9), 0 0 38px -10px rgba(245, 158, 11, 0.58);
+        background: #0A0D12;
+        will-change: transform, opacity;
+      }
+
+      .intro-logo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .intro-wordmark {
+        margin-top: 18px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        will-change: transform, opacity;
+      }
+
+      .intro-title {
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        color: var(--text);
+      }
+
+      .intro-sub {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.3em;
+        color: var(--amber-bright);
+      }
+
+      .intro-line-wrap {
+        margin-top: 22px;
+        width: 140px;
+        height: 2px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+      }
+
+      .intro-line {
+        width: 100%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #D97706 0%, #FFB02E 60%, #FFE6A8 100%);
+        transform-origin: left center;
+        transform: scaleX(0);
+      }
+
+      /* Finish Checkmark Spark Ring */
+      .finish-badge-wrap {
+        position: relative;
+        display: inline-flex;
+        width: 52px;
+        height: 52px;
+        margin-bottom: 14px;
+      }
+
+      .finish-badge-wrap .finish-badge {
+        margin-bottom: 0;
+      }
+
+      .spark {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 5px;
+        height: 5px;
+        border-radius: 999px;
+        background: var(--amber-bright);
+        box-shadow: 0 0 8px rgba(255, 176, 46, 0.85);
+        transform: translate(-50%, -50%) scale(0);
+        opacity: 0;
+        pointer-events: none;
+      }
+    </style>
+    <script src="./anime.umd.min.js"></script>
+  </head>
+  <body>
+    <div class="shell">
+      <div class="titlebar">
+        <div class="titlebar-drag" data-tauri-drag-region id="dragRegion">
+          <img class="brand-icon" src="./logo.png" alt="DeskDock" />
+          <span class="brand-name">DeskDock Studio Setup</span>
+          <span class="brand-pill" id="versionPill">v0.2.0</span>
+        </div>
+        <div class="win-controls">
+          <button type="button" class="win-btn" id="btnMin" title="Minimize" aria-label="Minimize">
+            <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 6h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </button>
+          <button type="button" class="win-btn close" id="btnClose" title="Close" aria-label="Close">
+            <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="body">
+        <aside class="rail">
+          <div class="rail-glow"></div>
+          <div class="logo-wrap" id="logoTilt">
+            <div class="logo-orbit" id="logoOrbit">
+              <div class="logo-frame"><img src="./logo.png" alt="DeskDock Studio" /></div>
+            </div>
+            <div class="rail-title">DeskDock</div>
+            <div class="rail-sub shiny-text">STUDIO</div>
+          </div>
+
+          <div class="rail-steps" id="railSteps">
+            <div class="step-glide" id="stepGlide"></div>
+            <div class="step-item active" data-step="1"><span class="step-dot">1</span><span>Welcome</span></div>
+            <div class="step-item" data-step="2"><span class="step-dot">2</span><span>Install Folder</span></div>
+            <div class="step-item" data-step="3"><span class="step-dot">3</span><span>Installing</span></div>
+            <div class="step-item" data-step="4"><span class="step-dot">4</span><span>Complete</span></div>
+          </div>
+
+          <div class="rail-foot">
+            <span class="live-dot"></span>
+            <span id="railFootText">All-in-One · Studio + Agent</span>
+          </div>
+        </aside>
+
+        <main class="content">
+          <!-- Screen 1: Welcome (active by default so UI is never blank) -->
+          <section class="screen active" id="screen-welcome">
+            <div class="eyebrow shiny-text">All-in-One Installer</div>
+            <h1>Welcome to DeskDock Studio</h1>
+            <p class="lead">Everything installs in one go — the desktop Studio app and the bundled PC Agent sidecar work together right out of the box.</p>
+            <div class="cards">
+              <div class="spotlight-card feature-row stagger">
+                <span class="feature-icon">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M8 21h8M12 17v4"/></svg>
+                </span>
+                <div>
+                  <div class="feature-title">DeskDock Studio Desktop App</div>
+                  <div class="feature-desc">Design layouts, themes, widgets, shortcuts &amp; live Phone View in one app.</div>
+                </div>
+              </div>
+              <div class="spotlight-card feature-row stagger">
+                <span class="feature-icon">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                </span>
+                <div>
+                  <div class="feature-title">Bundled PC Agent Included</div>
+                  <div class="feature-desc">Starts silently in the background — no separate download or setup needed.</div>
+                </div>
+              </div>
+              <div class="spotlight-card feature-row stagger">
+                <span class="feature-icon">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </span>
+                <div>
+                  <div class="feature-title">Local &amp; Private</div>
+                  <div class="feature-desc">No cloud, no accounts, no telemetry. Direct Wi-Fi or USB pairing.</div>
+                </div>
+              </div>
+            </div>
+            <div class="footer">
+              <button type="button" class="btn btn-ghost" data-action="close">Cancel</button>
+              <span class="btn-beam">
+                <button type="button" class="btn btn-primary" data-action="welcome-next">Get Started →</button>
+              </span>
+            </div>
+          </section>
+
+          <!-- Screen 2: Already Installed -->
+          <section class="screen" id="screen-reinstall">
+            <div class="eyebrow shiny-text">Already Installed</div>
+            <h1>Manage DeskDock Studio</h1>
+            <p class="lead" id="reinstallLead">DeskDock Studio v0.2.0 is already installed on this PC. Choose what you would like to do.</p>
+            <div class="cards" style="margin-top: 22px; gap: 11px;">
+              <button class="spotlight-card choice-card selected stagger" id="optReinstall" type="button">
+                <span class="radio-ring"></span>
+                <div>
+                  <div class="feature-title">Reinstall / Update DeskDock Studio</div>
+                  <div class="feature-desc">Updates Studio &amp; bundled Agent while keeping your saved layouts and paired phones.</div>
+                </div>
+              </button>
+              <button class="spotlight-card choice-card danger stagger" id="optUninstall" type="button">
+                <span class="radio-ring"></span>
+                <div>
+                  <div class="feature-title">Uninstall DeskDock Studio</div>
+                  <div class="feature-desc">Removes DeskDock Studio, the bundled agent, and desktop/Start Menu shortcuts.</div>
+                </div>
+              </button>
+            </div>
+            <div class="footer">
+              <button type="button" class="btn btn-ghost" data-action="close">Cancel</button>
+              <div class="btn-group">
+                <button type="button" class="btn btn-primary" id="btnReinstallNext">Next →</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Screen 3: Choose Install Location -->
+          <section class="screen" id="screen-location">
+            <div class="eyebrow shiny-text">Destination</div>
+            <h1>Choose Install Location</h1>
+            <p class="lead">DeskDock Studio and the bundled PC Agent will be installed into this folder.</p>
+            <div style="margin-top: 20px;">
+              <div class="field-label">Destination Folder</div>
+              <div class="path-row">
+                <input class="path-input" id="pathInput" type="text" spellcheck="false" />
+                <button class="btn btn-secondary" id="btnBrowse" type="button" style="height: 40px;">Browse…</button>
+              </div>
+              <div class="meta-grid">
+                <div class="spotlight-card meta-tile">
+                  <div class="meta-k">Space Required</div>
+                  <div class="meta-v" id="spaceReq">40 MB</div>
+                </div>
+                <div class="spotlight-card meta-tile">
+                  <div class="meta-k">Space Available</div>
+                  <div class="meta-v" id="spaceAvail">—</div>
+                </div>
+              </div>
+              <div style="margin-top: 12px;">
+                <label class="spotlight-card toggle-row">
+                  <div>
+                    <div class="toggle-text">Create desktop shortcut</div>
+                    <div class="toggle-sub">Adds a quick launch icon on your Windows desktop</div>
+                  </div>
+                  <input type="checkbox" id="chkShortcutLocation" checked />
+                  <span class="switch-track"><span class="switch-thumb"></span></span>
+                </label>
+              </div>
+            </div>
+            <div class="footer">
+              <button type="button" class="btn btn-ghost" data-action="close">Cancel</button>
+              <div class="btn-group">
+                <button type="button" class="btn btn-secondary" id="btnLocBack">← Back</button>
+                <span class="btn-beam">
+                  <button type="button" class="btn btn-primary" id="btnInstall">Install Now</button>
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Screen 4: Installing / Uninstalling -->
+          <section class="screen" id="screen-installing">
+            <div class="eyebrow shiny-text" id="progEyebrow">Installing</div>
+            <h1 id="progTitle">Setting up DeskDock Studio</h1>
+            <p class="lead" id="progSubtitle">Please wait while Studio and the bundled PC Agent are installed on your computer.</p>
+
+            <div class="spotlight-card progress-card">
+              <div class="progress-head">
+                <span class="progress-label"><span class="pulse-dot" id="progPulse"></span><span id="progStatus">Preparing installation…</span></span>
+                <span class="progress-pct" id="progPct">0%</span>
+              </div>
+              <div class="progress-track" id="progTrack">
+                <div class="progress-fill" id="progFill"></div>
+              </div>
+            </div>
+
+            <button class="log-toggle" id="btnToggleLog" type="button">
+              <span id="logArrow">▸</span> <span id="logText">Show details</span>
+            </button>
+            <div class="log-collapse" id="logCollapse">
+              <div class="log-inner">
+                <div class="log-box" id="logBox"></div>
+              </div>
+            </div>
+            <div class="error-banner" id="errorBanner"></div>
+
+            <div class="footer">
+              <button type="button" class="btn btn-ghost" id="btnProgCancel" data-action="close" disabled>Cancel</button>
+              <button type="button" class="btn btn-primary" id="btnProgRetry" style="display:none;">Close</button>
+            </div>
+          </section>
+
+          <!-- Screen 5: Complete -->
+          <section class="screen" id="screen-finish">
+            <div class="finish-badge-wrap" id="finishBadgeWrap">
+              <div class="finish-badge">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path id="finishCheckPath" d="M20 6L9 17l-5-5"/></svg>
+              </div>
+              <span class="spark"></span><span class="spark"></span><span class="spark"></span><span class="spark"></span>
+              <span class="spark"></span><span class="spark"></span><span class="spark"></span><span class="spark"></span>
+            </div>
+            <div class="eyebrow shiny-text">All Set</div>
+            <h1>DeskDock Studio is Ready</h1>
+            <p class="lead">Studio and the bundled PC Agent installed cleanly. Click Finish to close Setup.</p>
+
+            <div class="cards" style="margin-top: 18px;">
+              <label class="spotlight-card toggle-row stagger">
+                <div>
+                  <div class="toggle-text">Launch DeskDock Studio now</div>
+                  <div class="toggle-sub">Opens Studio and starts the background PC Agent</div>
+                </div>
+                <input type="checkbox" id="chkRunApp" checked />
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </label>
+              <label class="spotlight-card toggle-row stagger">
+                <div>
+                  <div class="toggle-text">Create desktop shortcut</div>
+                  <div class="toggle-sub">Keep a quick launch icon on your desktop</div>
+                </div>
+                <input type="checkbox" id="chkShortcutFinish" checked />
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </label>
+            </div>
+
+            <div class="footer">
+              <span></span>
+              <span class="btn-beam">
+                <button type="button" class="btn btn-primary" id="btnFinish">Finish</button>
+              </span>
+            </div>
+          </section>
+
+          <!-- Screen 6: Uninstall Complete -->
+          <section class="screen" id="screen-uninstalled">
+            <div class="finish-badge" style="color:#FDA4AF;background:rgba(251,113,133,0.12);border-color:rgba(251,113,133,0.42);box-shadow:none;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+            </div>
+            <div class="eyebrow" style="color:#FB7185;">Removed</div>
+            <h1>Uninstall Complete</h1>
+            <p class="lead">DeskDock Studio and its bundled PC Agent have been removed from your computer.</p>
+            <div class="footer">
+              <span></span>
+              <button type="button" class="btn btn-primary" data-action="close">Close</button>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- Classy anime.js Startup Intro Curtain (leaves titlebar drag/close always usable) -->
+    <div class="intro-curtain hidden" id="introCurtain" aria-hidden="true">
+      <div class="intro-aura" id="introAura"></div>
+      <div class="intro-stage">
+        <svg class="intro-ring" viewBox="0 0 148 148" fill="none">
+          <circle cx="74" cy="74" r="68" stroke="rgba(255,255,255,0.06)" stroke-width="1.5" />
+          <circle
+            id="introRingPath"
+            cx="74"
+            cy="74"
+            r="68"
+            stroke="url(#introAmberGrad)"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-dasharray="427.25"
+            stroke-dashoffset="427.25"
+          />
+          <defs>
+            <linearGradient id="introAmberGrad" x1="0" y1="0" x2="148" y2="148" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#D97706" />
+              <stop offset="55%" stop-color="#F59E0B" />
+              <stop offset="100%" stop-color="#FFE6A8" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="intro-logo" id="introLogo"><img src="./logo.png" alt="DeskDock" /></div>
+      </div>
+      <div class="intro-wordmark" id="introWordmark">
+        <div class="intro-title">DeskDock</div>
+        <div class="intro-sub">STUDIO</div>
+      </div>
+      <div class="intro-line-wrap">
+        <div class="intro-line" id="introLine"></div>
+      </div>
+    </div>
+
+    <script>
+      // Bulletproof Tauri v2 bridge (works with both global __TAURI__ and raw __TAURI_INTERNALS__)
+      function getInvoker() {
+        if (window.__TAURI__?.core?.invoke) return window.__TAURI__.core.invoke;
+        if (window.__TAURI_INTERNALS__?.invoke) return window.__TAURI_INTERNALS__.invoke;
+        return null;
+      }
+
+      async function invoke(cmd, args) {
+        const fn = getInvoker();
+        if (!fn) return null;
+        return fn(cmd, args || {});
+      }
+
+      function hasTauri() {
+        return Boolean(getInvoker());
+      }
+
+      const state = {
+        info: {
+          version: '0.2.0',
+          requiredMb: 40,
+          defaultDir: 'C:\\Users\\You\\AppData\\Local\\DeskDock Studio',
+          freeGb: 0,
+          alreadyInstalled: false,
+          existingVersion: '0.2.0',
+          existingDir: '',
+          desktopShortcutExists: true,
+        },
+        maintenanceChoice: 'reinstall',
+        installDir: '',
+        createShortcut: true,
+        screen: 'welcome',
+        displayPct: 0,
+        targetPct: 0,
+        logCount: 0,
+        pollTimer: null,
+        finished: false,
+      };
+
+      const stepOrder = { welcome: 1, reinstall: 1, location: 2, installing: 3, finish: 4, uninstalled: 4 };
+      const A = window.anime || null;
+
+      function moveStepGlide(stepNum) {
+        const glide = document.getElementById('stepGlide');
+        const row = document.querySelector(`.step-item[data-step="${stepNum}"]`);
+        if (!glide || !row) return;
+        const y = row.offsetTop;
+        if (A && typeof A.animate === 'function') {
+          A.animate(glide, {
+            translateY: y,
+            duration: 380,
+            ease: 'outExpo',
+          });
+        } else {
+          glide.style.transform = `translate3d(0, ${y}px, 0)`;
+        }
+      }
+
+      function playScreenChoreography(target, direction = 'forward') {
+        if (!target || !A || typeof A.animate !== 'function') return;
+        const xFrom = direction === 'back' ? -16 : 16;
+        const blocks = target.querySelectorAll('.eyebrow, h1, .lead, .spotlight-card, .field-label, .path-row, .finish-badge-wrap, .footer');
+        if (blocks.length) {
+          A.animate(blocks, {
+            opacity: [0, 1],
+            translateX: [xFrom, 0],
+            translateY: [6, 0],
+            delay: A.stagger(36, { start: 20 }),
+            duration: 420,
+            ease: 'outExpo',
+          });
+        }
+      }
+
+      function playFinishCelebration() {
+        if (!A || typeof A.animate !== 'function') return;
+        const check = document.getElementById('finishCheckPath');
+        if (check) {
+          const len = check.getTotalLength ? check.getTotalLength() : 32;
+          check.style.strokeDasharray = `${len}`;
+          check.style.strokeDashoffset = `${len}`;
+          A.animate(check, {
+            strokeDashoffset: [len, 0],
+            duration: 540,
+            delay: 140,
+            ease: 'outCubic',
+          });
+        }
+        const badge = document.querySelector('#finishBadgeWrap .finish-badge');
+        if (badge) {
+          A.animate(badge, {
+            scale: [0.65, 1.06, 1],
+            duration: 560,
+            ease: 'outBack(1.6)',
+          });
+        }
+        const sparks = document.querySelectorAll('#finishBadgeWrap .spark');
+        sparks.forEach((sp, idx) => {
+          const angle = (idx / sparks.length) * Math.PI * 2;
+          const dist = 34 + (idx % 2) * 8;
+          A.animate(sp, {
+            translateX: [0, Math.cos(angle) * dist],
+            translateY: [0, Math.sin(angle) * dist],
+            scale: [0, 1.15, 0],
+            opacity: [0, 0.95, 0],
+            duration: 680,
+            delay: 180 + idx * 24,
+            ease: 'outExpo',
+          });
+        });
+      }
+
+      function playStartupIntro(onDone) {
+        const curtain = document.getElementById('introCurtain');
+        const railLogo = document.getElementById('logoOrbit');
+        if (!curtain || !A || typeof A.createTimeline !== 'function') {
+          if (curtain) curtain.classList.add('hidden');
+          if (onDone) onDone();
+          return;
+        }
+
+        curtain.classList.remove('hidden');
+        curtain.style.opacity = '1';
+
+        const introLogo = document.getElementById('introLogo');
+        const introAura = document.getElementById('introAura');
+        const introRing = document.getElementById('introRingPath');
+        const introWordmark = document.getElementById('introWordmark');
+        const introLine = document.getElementById('introLine');
+        if (railLogo) railLogo.style.opacity = '0';
+
+        let finished = false;
+        const finishOnce = () => {
+          if (finished) return;
+          finished = true;
+          // Land seamlessly on the already-visible screen & rail with zero blink or pop
+          if (railLogo) {
+            railLogo.style.opacity = '1';
+            railLogo.style.transform = '';
+          }
+          curtain.classList.add('hidden');
+          if (onDone) onDone();
+        };
+
+        // Hard safety cap so curtain can never stay up
+        const safetyTimer = setTimeout(finishOnce, 2200);
+
+        try {
+          const tl = A.createTimeline({ defaults: { ease: 'outExpo' } });
+          tl.add(introAura, {
+            scale: [0.55, 1.08],
+            opacity: [0, 0.95],
+            duration: 620,
+          }, 0)
+            .add(introLogo, {
+              scale: [0.7, 1],
+              opacity: [0, 1],
+              duration: 540,
+              ease: 'outBack(1.5)',
+            }, 0)
+            .add(introRing, {
+              strokeDashoffset: [427.25, 0],
+              duration: 740,
+              ease: 'inOutCubic',
+            }, 40)
+            .add(introWordmark, {
+              translateY: [14, 0],
+              opacity: [0, 1],
+              duration: 460,
+            }, 180)
+            .add(introLine, {
+              scaleX: [0, 1],
+              duration: 620,
+              ease: 'inOutQuart',
+            }, 220)
+            .add([introWordmark, introLine.parentElement], {
+              opacity: [1, 0],
+              translateY: [0, -8],
+              duration: 240,
+            }, 860)
+            .add(introRing.parentElement, {
+              opacity: [1, 0],
+              scale: [1, 1.18],
+              duration: 280,
+            }, 860);
+
+          // Morph intro logo seamlessly into the left rail emblem position while fading the curtain cleanly
+          setTimeout(() => {
+            if (finished) return;
+            const fromRect = introLogo.getBoundingClientRect();
+            const toRect = railLogo ? railLogo.getBoundingClientRect() : null;
+            if (toRect && toRect.width > 0) {
+              const dx = (toRect.left + toRect.width / 2) - (fromRect.left + fromRect.width / 2);
+              const dy = (toRect.top + toRect.height / 2) - (fromRect.top + fromRect.height / 2);
+              const scale = toRect.width / fromRect.width;
+              A.animate(introLogo, {
+                translateX: dx,
+                translateY: dy,
+                scale: [1, scale],
+                duration: 500,
+                ease: 'inOutExpo',
+              });
+            }
+            // Reveal the left-rail logo underneath right as the morph lands so there's zero flash
+            setTimeout(() => {
+              if (railLogo) railLogo.style.opacity = '1';
+            }, 480);
+            A.animate(curtain, {
+              opacity: [1, 0],
+              duration: 440,
+              delay: 160,
+              ease: 'outCubic',
+              onComplete: () => {
+                clearTimeout(safetyTimer);
+                finishOnce();
+              },
+            });
+          }, 920);
+        } catch {
+          clearTimeout(safetyTimer);
+          finishOnce();
+        }
+      }
+
+      function showScreen(id, direction = 'forward', skipAnim = false) {
+        state.screen = id;
+        document.querySelectorAll('.screen').forEach((el) => {
+          el.classList.remove('active', 'from-back');
+        });
+        const target = document.getElementById(`screen-${id}`);
+        if (target) {
+          if (direction === 'back') target.classList.add('from-back');
+          target.classList.add('active');
+        }
+
+        const current = stepOrder[id] || 1;
+        document.querySelectorAll('.step-item').forEach((el) => {
+          const n = Number(el.dataset.step);
+          el.classList.toggle('active', n === current);
+          el.classList.toggle('done', n < current);
+        });
+        moveStepGlide(current);
+        if (!skipAnim) {
+          playScreenChoreography(target, direction);
+          if (id === 'finish') playFinishCelebration();
+        }
+      }
+
+      // Smooth Motion Primitives SlidingNumber counter
+      let pctRaf = null;
+      function animatePctTo(next) {
+        state.targetPct = Math.max(0, Math.min(100, next));
+        document.getElementById('progFill').style.width = `${state.targetPct}%`;
+        if (pctRaf) return;
+        const tick = () => {
+          const diff = state.targetPct - state.displayPct;
+          if (Math.abs(diff) < 0.35) {
+            state.displayPct = state.targetPct;
+            document.getElementById('progPct').textContent = `${Math.round(state.displayPct)}%`;
+            pctRaf = null;
+            return;
+          }
+          state.displayPct += diff * 0.22;
+          document.getElementById('progPct').textContent = `${Math.round(state.displayPct)}%`;
+          pctRaf = requestAnimationFrame(tick);
+        };
+        pctRaf = requestAnimationFrame(tick);
+      }
+
+      function renderLogs(logs) {
+        if (!Array.isArray(logs)) return;
+        const box = document.getElementById('logBox');
+        for (let i = state.logCount; i < logs.length; i++) {
+          const ts = new Date().toLocaleTimeString([], { hour12: false });
+          const row = document.createElement('div');
+          row.textContent = `[${ts}] ${logs[i]}`;
+          box.appendChild(row);
+        }
+        state.logCount = logs.length;
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function stopPolling() {
+        if (state.pollTimer) {
+          clearInterval(state.pollTimer);
+          state.pollTimer = null;
+        }
+      }
+
+      function handleProgress(p) {
+        if (!p) return;
+        animatePctTo(p.percent || 0);
+        if (p.status) document.getElementById('progStatus').textContent = p.status;
+        if (Array.isArray(p.logs)) renderLogs(p.logs);
+        else if (p.detail) renderLogs([p.detail]);
+
+        if (p.error) {
+          stopPolling();
+          const err = document.getElementById('errorBanner');
+          err.textContent = p.error;
+          err.classList.add('show');
+          document.getElementById('btnProgRetry').style.display = 'inline-flex';
+          document.getElementById('btnProgCancel').disabled = false;
+          return;
+        }
+
+        if (p.done && !state.finished) {
+          state.finished = true;
+          stopPolling();
+          setTimeout(() => {
+            showScreen(p.mode === 'uninstall' ? 'uninstalled' : 'finish');
+          }, 420);
+        }
+      }
+
+      function startPolling() {
+        stopPolling();
+        if (!hasTauri()) return;
+        state.pollTimer = setInterval(async () => {
+          try {
+            const snap = await invoke('get_progress_state');
+            if (snap && snap.active) handleProgress(snap);
+          } catch {}
+        }, 240);
+      }
+
+      function updateFreeSpaceDisplay(gb) {
+        const el = document.getElementById('spaceAvail');
+        el.textContent = gb > 0 ? `${gb.toFixed(1)} GB` : '—';
+      }
+
+      // React Bits SpotlightCard cursor tracking
+      document.addEventListener('pointermove', (ev) => {
+        const card = ev.target.closest?.('.spotlight-card');
+        if (!card) return;
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${ev.clientX - r.left}px`);
+        card.style.setProperty('--my', `${ev.clientY - r.top}px`);
+      });
+
+      // Subtle 3D tilt on logo
+      const logoWrap = document.getElementById('logoTilt');
+      const logoOrbit = logoWrap?.querySelector('.logo-orbit');
+      if (logoWrap && logoOrbit) {
+        logoWrap.addEventListener('pointermove', (ev) => {
+          const r = logoWrap.getBoundingClientRect();
+          const px = (ev.clientX - r.left) / r.width - 0.5;
+          const py = (ev.clientY - r.top) / r.height - 0.5;
+          logoOrbit.style.transform = `rotateY(${px * 14}deg) rotateX(${-py * 14}deg)`;
+        });
+        logoWrap.addEventListener('pointerleave', () => {
+          logoOrbit.style.transform = 'rotateY(0deg) rotateX(0deg)';
+        });
+      }
+
+      // Guaranteed window drag & controls
+      document.getElementById('dragRegion').addEventListener('mousedown', (ev) => {
+        if (ev.button === 0) {
+          invoke('window_start_drag').catch(() => {});
+        }
+      });
+
+      document.getElementById('btnMin').addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        invoke('window_minimize').catch(() => {});
+      });
+
+      document.getElementById('btnClose').addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        invoke('window_close').catch(() => window.close());
+      });
+
+      document.querySelectorAll('[data-action="close"]').forEach((b) =>
+        b.addEventListener('click', () => {
+          invoke('window_close').catch(() => window.close());
+        }),
+      );
+
+      document.querySelector('[data-action="welcome-next"]').addEventListener('click', () => {
+        showScreen('location', 'forward');
+      });
+
+      // Magnetic hover & tactile spring press on primary beam CTAs
+      document.querySelectorAll('.btn-beam').forEach((wrap) => {
+        wrap.addEventListener('pointermove', (ev) => {
+          if (!A) return;
+          const r = wrap.getBoundingClientRect();
+          const mx = ((ev.clientX - r.left) / r.width - 0.5) * 6;
+          const my = ((ev.clientY - r.top) / r.height - 0.5) * 5;
+          wrap.style.transform = `translate3d(${mx}px, ${my}px, 0)`;
+        });
+        wrap.addEventListener('pointerleave', () => {
+          if (A) {
+            A.animate(wrap, { translateX: 0, translateY: 0, duration: 380, ease: 'outBack(1.6)' });
+          } else {
+            wrap.style.transform = '';
+          }
+        });
+      });
+
+      const optReinstall = document.getElementById('optReinstall');
+      const optUninstall = document.getElementById('optUninstall');
+      const btnReinstallNext = document.getElementById('btnReinstallNext');
+
+      function bounceChoiceDot(el) {
+        const ring = el?.querySelector('.radio-ring');
+        if (ring && A) {
+          A.animate(ring, { scale: [0.82, 1.14, 1], duration: 300, ease: 'outBack(1.6)' });
+        }
+      }
+
+      optReinstall.addEventListener('click', () => {
+        state.maintenanceChoice = 'reinstall';
+        optReinstall.classList.add('selected');
+        optUninstall.classList.remove('selected');
+        btnReinstallNext.className = 'btn btn-primary';
+        btnReinstallNext.textContent = 'Next →';
+        bounceChoiceDot(optReinstall);
+      });
+
+      optUninstall.addEventListener('click', () => {
+        state.maintenanceChoice = 'uninstall';
+        optUninstall.classList.add('selected');
+        optReinstall.classList.remove('selected');
+        btnReinstallNext.className = 'btn btn-danger';
+        btnReinstallNext.textContent = 'Uninstall';
+        bounceChoiceDot(optUninstall);
+      });
+
+      btnReinstallNext.addEventListener('click', () => {
+        if (state.maintenanceChoice === 'uninstall') {
+          startUninstallFlow();
+        } else {
+          showScreen('location', 'forward');
+        }
+      });
+
+      document.getElementById('btnLocBack').addEventListener('click', () => {
+        showScreen(state.info.alreadyInstalled ? 'reinstall' : 'welcome', 'back');
+      });
+
+      const pathInput = document.getElementById('pathInput');
+      let spaceTimer;
+      pathInput.addEventListener('input', () => {
+        state.installDir = pathInput.value.trim();
+        clearTimeout(spaceTimer);
+        spaceTimer = setTimeout(async () => {
+          if (hasTauri() && state.installDir) {
+            try {
+              const gb = await invoke('get_free_space_gb', { path: state.installDir });
+              updateFreeSpaceDisplay(gb);
+            } catch {}
+          }
+        }, 220);
+      });
+
+      document.getElementById('btnBrowse').addEventListener('click', async () => {
+        try {
+          const picked = await invoke('browse_install_dir', { currentDir: pathInput.value });
+          if (picked) {
+            pathInput.value = picked;
+            state.installDir = picked;
+            const gb = await invoke('get_free_space_gb', { path: picked });
+            updateFreeSpaceDisplay(gb);
+          }
+        } catch {}
+      });
+
+      const chkLoc = document.getElementById('chkShortcutLocation');
+      const chkFin = document.getElementById('chkShortcutFinish');
+      chkLoc.addEventListener('change', () => {
+        state.createShortcut = chkLoc.checked;
+        chkFin.checked = chkLoc.checked;
+      });
+      chkFin.addEventListener('change', () => {
+        state.createShortcut = chkFin.checked;
+        chkLoc.checked = chkFin.checked;
+      });
+
+      document.getElementById('btnToggleLog').addEventListener('click', () => {
+        const col = document.getElementById('logCollapse');
+        const open = col.classList.toggle('open');
+        document.getElementById('logArrow').textContent = open ? '▾' : '▸';
+        document.getElementById('logText').textContent = open ? 'Hide details' : 'Show details';
+      });
+
+      document.getElementById('btnProgRetry').addEventListener('click', () => {
+        invoke('window_close').catch(() => window.close());
+      });
+
+      function resetProgressUi(isUninstall) {
+        state.finished = false;
+        state.displayPct = 0;
+        state.targetPct = 0;
+        state.logCount = 0;
+        document.getElementById('logBox').innerHTML = '';
+        document.getElementById('progPct').textContent = '0%';
+        document.getElementById('progFill').style.width = '0%';
+        document.getElementById('errorBanner').classList.remove('show');
+        document.getElementById('btnProgRetry').style.display = 'none';
+        document.getElementById('btnProgCancel').disabled = true;
+
+        const eyebrow = document.getElementById('progEyebrow');
+        const pulse = document.getElementById('progPulse');
+        if (isUninstall) {
+          eyebrow.textContent = 'Uninstalling';
+          eyebrow.className = 'eyebrow';
+          eyebrow.style.color = '#FB7185';
+          pulse.style.background = '#FB7185';
+          pulse.style.boxShadow = '0 0 10px #FB7185';
+          document.getElementById('progTitle').textContent = 'Removing DeskDock Studio';
+          document.getElementById('progSubtitle').textContent = 'Please wait while DeskDock Studio and its shortcuts are removed.';
+          document.getElementById('progTrack').classList.add('danger');
+        } else {
+          eyebrow.textContent = 'Installing';
+          eyebrow.className = 'eyebrow shiny-text';
+          eyebrow.style.color = '';
+          pulse.style.background = 'var(--amber)';
+          pulse.style.boxShadow = '0 0 10px var(--amber)';
+          document.getElementById('progTitle').textContent = 'Setting up DeskDock Studio';
+          document.getElementById('progSubtitle').textContent = 'Please wait while Studio and the bundled PC Agent are installed.';
+          document.getElementById('progTrack').classList.remove('danger');
+        }
+      }
+
+      document.getElementById('btnInstall').addEventListener('click', async () => {
+        state.installDir = pathInput.value.trim();
+        state.createShortcut = chkLoc.checked;
+        chkFin.checked = chkLoc.checked;
+        resetProgressUi(false);
+        showScreen('installing', 'forward');
+
+        if (hasTauri()) {
+          startPolling();
+          try {
+            await invoke('start_install', {
+              installDir: state.installDir,
+              createShortcut: state.createShortcut,
+            });
+          } catch (e) {
+            handleProgress({ percent: 0, status: 'Installation failed', detail: String(e), error: String(e), done: true, mode: 'install' });
+          }
+        }
+      });
+
+      async function startUninstallFlow() {
+        resetProgressUi(true);
+        showScreen('installing', 'forward');
+
+        if (hasTauri()) {
+          startPolling();
+          try {
+            await invoke('start_uninstall', { installDir: state.info.existingDir || state.installDir });
+          } catch (e) {
+            handleProgress({ percent: 0, status: 'Uninstall failed', detail: String(e), error: String(e), done: true, mode: 'uninstall' });
+          }
+        }
+      }
+
+      document.getElementById('btnFinish').addEventListener('click', async () => {
+        await invoke('finish_setup', {
+          installDir: state.installDir,
+          createShortcut: chkFin.checked,
+          launchApp: document.getElementById('chkRunApp').checked,
+        }).catch(() => window.close());
+      });
+
+      // Safe initialization — NEVER leaves the UI blank even if an API throws
+      (async () => {
+        moveStepGlide(1);
+
+        try {
+          if (window.__TAURI__?.event?.listen) {
+            await window.__TAURI__.event.listen('install-progress', (ev) => handleProgress(ev.payload));
+          }
+        } catch {}
+
+        try {
+          if (hasTauri()) {
+            const info = await invoke('get_installer_info');
+            if (info) state.info = info;
+          }
+        } catch {}
+
+        try {
+          document.getElementById('versionPill').textContent = `v${state.info.version}`;
+          document.getElementById('spaceReq').textContent = `${state.info.requiredMb} MB`;
+          state.installDir = state.info.defaultDir;
+          pathInput.value = state.installDir;
+          updateFreeSpaceDisplay(state.info.freeGb);
+          document.getElementById('reinstallLead').textContent =
+            `DeskDock Studio v${state.info.existingVersion} is already installed on this PC. Choose what you would like to do.`;
+        } catch {}
+
+        const params = new URLSearchParams(window.location.search);
+        const forced = params.get('screen');
+        const forceIntro = params.get('intro') === '1';
+        if (forced && !forceIntro) {
+          showScreen(forced);
+          if (forced === 'installing') {
+            handleProgress({ percent: 62, status: 'Installing DeskDock Agent sidecar…', logs: ['Starting DeskDock Studio setup', 'Extracted deskdock-desktop.exe'], mode: 'install', done: false });
+          }
+          return;
+        }
+
+        const landing = forced || (state.info.alreadyInstalled ? 'reinstall' : 'welcome');
+        showScreen(landing, 'forward', true);
+        playStartupIntro(() => {
+          // Keep the Welcome tab rock-solid after the curtain reveals it (no refresh/re-fade).
+          // Other tabs keep their full staggered anime.js list choreography on transition.
+          if (landing === 'finish') playFinishCelebration();
+        });
+      })();
+    </script>
+  </body>
+</html>

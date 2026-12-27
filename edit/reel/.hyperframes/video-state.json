@@ -1,0 +1,731 @@
+{
+  "version": 1,
+  "historyId": "327fdbd3-49d4-4713-b303-c58ead973545",
+  "currentRevision": "48a8bd4b-6815-4e86-b4f6-f21d8e009767",
+  "pendingChanges": false,
+  "files": {
+    "AGENTS.md": {
+      "hash": "7aceedd0bf70429a92b51b3574c17287dd1fad5cf5f820bf4bf2807ba6f44fd8",
+      "content": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\7a\\7aceedd0bf70429a92b51b3574c17287dd1fad5cf5f820bf4bf2807ba6f44fd8"
+    },
+    "CLAUDE.md": {
+      "hash": "90a2f8510f7b1bd050abdcb843fd702e4618d17ee3209b92e0406c9c5330b1bc",
+      "content": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\90\\90a2f8510f7b1bd050abdcb843fd702e4618d17ee3209b92e0406c9c5330b1bc"
+    },
+    "assets/fonts/Inter-400.woff2": {
+      "hash": "8909904ab6c872eb994093482a88a28eca2cd95912d7b6fecd72103b0dc07edc",
+      "content": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\89\\8909904ab6c872eb994093482a88a28eca2cd95912d7b6fecd72103b0dc07edc"
+    },
+    "assets/fonts/Inter-700.woff2": {
+      "hash": "6f56409fd3d64bb85f7d070bce20749db2d66b6d63cec586cc22d1c761be2491",
+      "content": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\6f\\6f56409fd3d64bb85f7d070bce20749db2d66b6d63cec586cc22d1c761be2491"
+    },
+    "assets/fonts/JetBrainsMono-400.woff2": {
+      "hash": "14425ba9c695763c1547f48a206b7aa60350a33ae23de09f0407877f3fcd89eb",
+      "content": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\14\\14425ba9c695763c1547f48a206b7aa60350a33ae23de09f0407877f3fcd89eb"
+    },
+    "assets/fonts/JetBrainsMono-700.woff2": {
+      "hash": "d0d4e818808f2a0ba39b2b09d1989366f63494e295f003c7ef436697378507e8",
+      "content": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\d0\\d0d4e818808f2a0ba39b2b09d1989366f63494e295f003c7ef436697378507e8"
+    },
+    "assets/logo.png": {
+      "hash": "5f922cf2bfafd6a97ac14fa24d2b30fe4c01ffcf47e937b4136302db3c340c9c",
+      "content": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\5f\\5f922cf2bfafd6a97ac14fa24d2b30fe4c01ffcf47e937b4136302db3c340c9c"
+    },
+    "compositions/captions.html": {
+      "hash": "1ba061735cb0264f92886f849c3d78e4c05ac53f78dbc0c5fe0144a25a5dd828",
+      "content": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\1b\\1ba061735cb0264f92886f849c3d78e4c05ac53f78dbc0c5fe0144a25a5dd828"
+    },
+    "compositions/hook.html": {
+      "hash": "1f4a9852adfdddb43db3ee4fc90cdfacb5ee3b3a76c1997c4321bed579112657",
+      "content": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\1f\\1f4a9852adfdddb43db3ee4fc90cdfacb5ee3b3a76c1997c4321bed579112657"
+    },
+    "compositions/lower-third.html": {
+      "hash": "81d06d5f47aec8988367bfc2899fe572c2014b03ffa4a6d92857a3918b2c15d4",
+      "content": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\81\\81d06d5f47aec8988367bfc2899fe572c2014b03ffa4a6d92857a3918b2c15d4"
+    },
+    "compositions/motion-cards.html": {
+      "hash": "a89f10e7fb40d14cd7594a13805dc9ba56e277c032280baefa193fe123b6dca5",
+      "content": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\a8\\a89f10e7fb40d14cd7594a13805dc9ba56e277c032280baefa193fe123b6dca5"
+    },
+    "hyperframes.json": {
+      "hash": "35a6d4ea79ebe911f0d81705f7aace5d8ff0316b745b0311d56af50c9c237cb7",
+      "content": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\35\\35a6d4ea79ebe911f0d81705f7aace5d8ff0316b745b0311d56af50c9c237cb7"
+    },
+    "index.html": {
+      "hash": "9ce97e1f37de3345164b0fd49ea8b95b3729d04ef680dfee2e77c369cefca29d",
+      "content": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\9c\\9ce97e1f37de3345164b0fd49ea8b95b3729d04ef680dfee2e77c369cefca29d"
+    },
+    "meta.json": {
+      "hash": "5f8bf29ee540e0ba0545577024853720c20f8f45426a8e5724e1f3f67122a71f",
+      "content": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\5f\\5f8bf29ee540e0ba0545577024853720c20f8f45426a8e5724e1f3f67122a71f"
+    },
+    "package.json": {
+      "hash": "9fe5427ac22edc5fd51f593da4a60f2821733dbe79934f0a4896de6fe17a866e",
+      "content": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\9f\\9fe5427ac22edc5fd51f593da4a60f2821733dbe79934f0a4896de6fe17a866e"
+    },
+    "assets/final.mp4": {
+      "hash": "c225039a76a4e6316bc3487eaaf99678f8c0eadb0be2b87f61c6bb5c4b9b2507",
+      "content": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\c2\\c225039a76a4e6316bc3487eaaf99678f8c0eadb0be2b87f61c6bb5c4b9b2507"
+    }
+  },
+  "revisions": {
+    "316ce008-2de2-447a-94f1-d38877963743": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798209217786,
+      "endedAt": 1798209217808,
+      "files": {
+        "index.html": {
+          "before": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\09\\092bf7c2d42323b0bbcbefff10f4f0dadc11ce08073b59a01ba183d9ea445b1e",
+          "after": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\db\\dbe7fa006f0c49bb2deef7df1bc85b2da0a69ae51402d6556eca8fe1fcb9ef02"
+        }
+      }
+    },
+    "1f723d54-5553-4c02-a9fb-bb3c1453a591": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798209253536,
+      "endedAt": 1798209253542,
+      "files": {
+        "index.html": {
+          "before": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\db\\dbe7fa006f0c49bb2deef7df1bc85b2da0a69ae51402d6556eca8fe1fcb9ef02",
+          "after": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\5b\\5b26e241ae9e3221be0f4365f9fdd31f15374b473d3546531fcddc17e6ff3dc5"
+        }
+      }
+    },
+    "7a0129be-6751-410a-9823-5a65d9e5fd46": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798209377818,
+      "endedAt": 1798209377831,
+      "files": {
+        "compositions/captions.html": {
+          "before": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\a0\\a0e8d19141efb491453d552ec90ce82bbad8aef419854da89bae7deefe4ee429",
+          "after": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\1b\\1ba061735cb0264f92886f849c3d78e4c05ac53f78dbc0c5fe0144a25a5dd828"
+        },
+        "compositions/hook.html": {
+          "before": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\0c\\0c0332fe4db45b3ac305e07b91a2313ff2851fc01f14679272ed3e02ae15c086",
+          "after": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\1f\\1f4a9852adfdddb43db3ee4fc90cdfacb5ee3b3a76c1997c4321bed579112657"
+        },
+        "compositions/lower-third.html": {
+          "before": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\ba\\ba218dfcf20396711f11fdd96aa6db3c7242fa3c146125a68147d977c33d8cf8",
+          "after": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\3a\\3a6730bad116e47d595cfc9f89ca88ac9836c3dba3f8631e8885d23d843385f6"
+        },
+        "compositions/motion-cards.html": {
+          "before": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\7c\\7cfaada5bd542fe1a66888eed1ce33c027426faff9316e3bfa39b27b18ee9cc1",
+          "after": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\a8\\a89f10e7fb40d14cd7594a13805dc9ba56e277c032280baefa193fe123b6dca5"
+        },
+        "index.html": {
+          "before": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\5b\\5b26e241ae9e3221be0f4365f9fdd31f15374b473d3546531fcddc17e6ff3dc5",
+          "after": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\9c\\9ce97e1f37de3345164b0fd49ea8b95b3729d04ef680dfee2e77c369cefca29d"
+        }
+      }
+    },
+    "48a8bd4b-6815-4e86-b4f6-f21d8e009767": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798209425459,
+      "endedAt": 1798209425461,
+      "files": {
+        "compositions/lower-third.html": {
+          "before": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\3a\\3a6730bad116e47d595cfc9f89ca88ac9836c3dba3f8631e8885d23d843385f6",
+          "after": "C:\\Users\\Pritesh Panchal\\.cache\\hyperframes\\history\\327fdbd3-49d4-4713-b303-c58ead973545\\blobs\\81\\81d06d5f47aec8988367bfc2899fe572c2014b03ffa4a6d92857a3918b2c15d4"
+        }
+      }
+    }
+  },
+  "checks": {
+    "latest": {
+      "revision": "48a8bd4b-6815-4e86-b4f6-f21d8e009767",
+      "id": "34c0397c-3269-45ce-ad4c-310340eeff41"
+    },
+    "revisions": {
+      "1f723d54-5553-4c02-a9fb-bb3c1453a591": [
+        {
+          "id": "f157b196-ac8a-43ae-9a29-6817aca64f4b",
+          "scope": "project",
+          "report": "C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\.hyperframes\\artifacts\\checks\\f157b196-ac8a-43ae-9a29-6817aca64f4b.json",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 45000,
+              "cache": true,
+              "contrast": true,
+              "craft": true,
+              "faces": true,
+              "strict": false,
+              "snapshots": false,
+              "safeZones": [
+                "tiktok",
+                "reels",
+                "shorts"
+              ],
+              "browserGpuMode": "auto",
+              "includeUnmounted": false
+            }
+          },
+          "createdAt": 1798209272496,
+          "contentHash": "0862dc3ab4be4f077930c5d04bc3b27e86074f2da2574af8791014004fbce959",
+          "revision": "1f723d54-5553-4c02-a9fb-bb3c1453a591",
+          "inputFingerprint": "754e949e06fbb2a8dab4a1a3fa5468c204f1621ecf35372ea7513c9830d71ebd",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ],
+      "7a0129be-6751-410a-9823-5a65d9e5fd46": [
+        {
+          "id": "4eac8fb9-331b-4bd0-a3d8-99d3dc79c95e",
+          "scope": "project",
+          "report": "C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\.hyperframes\\artifacts\\checks\\4eac8fb9-331b-4bd0-a3d8-99d3dc79c95e.json",
+          "metadata": {
+            "ok": false,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 45000,
+              "cache": true,
+              "contrast": true,
+              "craft": true,
+              "faces": true,
+              "strict": false,
+              "snapshots": false,
+              "safeZones": [
+                "tiktok",
+                "reels",
+                "shorts"
+              ],
+              "browserGpuMode": "auto",
+              "includeUnmounted": false
+            }
+          },
+          "createdAt": 1798209395316,
+          "contentHash": "d5d9d791040ae76dd004bb70cd749937cdd4de160366cd9a9b17fcab2e197c64",
+          "revision": "7a0129be-6751-410a-9823-5a65d9e5fd46",
+          "inputFingerprint": "b039416a196aaa0de88ffffbed703af91fadfb9d7345664d42b112e7a20ca9b8",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ],
+      "48a8bd4b-6815-4e86-b4f6-f21d8e009767": [
+        {
+          "id": "34c0397c-3269-45ce-ad4c-310340eeff41",
+          "scope": "project",
+          "report": "C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\.hyperframes\\artifacts\\checks\\34c0397c-3269-45ce-ad4c-310340eeff41.json",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 45000,
+              "cache": true,
+              "contrast": true,
+              "craft": true,
+              "faces": true,
+              "strict": false,
+              "snapshots": false,
+              "safeZones": [
+                "tiktok",
+                "reels",
+                "shorts"
+              ],
+              "browserGpuMode": "auto",
+              "includeUnmounted": false
+            }
+          },
+          "createdAt": 1798209442937,
+          "contentHash": "cfa38bd21437a59576810a26dc23c9613e940b91bcf805903e4f49246e964d23",
+          "revision": "48a8bd4b-6815-4e86-b4f6-f21d8e009767",
+          "inputFingerprint": "e56bee1d4980e0544ded5f14a99b65a6520471af7c167ce593eecf23b2e104f7",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ]
+    },
+    "unversioned": [
+      {
+        "id": "da5b40f9-8c23-49d0-ad91-7a7c16381d94",
+        "scope": "project",
+        "report": "C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\.hyperframes\\artifacts\\checks\\da5b40f9-8c23-49d0-ad91-7a7c16381d94.json",
+        "metadata": {
+          "ok": true,
+          "browserSkipped": false,
+          "options": {
+            "samples": 9,
+            "atTransitions": false,
+            "maxIssues": 80,
+            "collapseStatic": true,
+            "tolerance": 2,
+            "timeout": 45000,
+            "cache": true,
+            "contrast": true,
+            "craft": true,
+            "faces": true,
+            "strict": false,
+            "snapshots": false,
+            "safeZones": [
+              "tiktok",
+              "reels",
+              "shorts"
+            ],
+            "browserGpuMode": "auto",
+            "includeUnmounted": false
+          }
+        },
+        "createdAt": 1798209170269,
+        "contentHash": "e7b91f9ca3603113b2427512fee9839dfb39130613d86b9d8a3e4f2543cbede5",
+        "revision": null,
+        "inputFingerprint": "e80350884b215ec06f30db226db4b6578c1b7e458012185596e180f743140b80",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      }
+    ]
+  },
+  "snapshots": {
+    "latest": {
+      "revision": "1f723d54-5553-4c02-a9fb-bb3c1453a591",
+      "id": "a684ddc2-4c94-4aa4-9689-f1312cb5bef7-9"
+    },
+    "revisions": {
+      "1f723d54-5553-4c02-a9fb-bb3c1453a591": [
+        {
+          "scope": "full",
+          "id": "a684ddc2-4c94-4aa4-9689-f1312cb5bef7-0",
+          "image": "C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\.hyperframes\\artifacts\\snapshots\\b47e788d-4903-403e-afaf-8eb86a956df2\\frame-00-at-0.1s.png",
+          "time": 0.1,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 0.10s: Error opening output files: Invalid argument",
+              "1 video frames missing at 0.1s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 1.30s: Error opening output files: Invalid argument",
+              "1 video frames missing at 1.3s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 5.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 5.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 12.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 12.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 18.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 18.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 30.00s: Error opening output files: Invalid argument",
+              "1 video frames missing at 30s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 42.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 42.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 49.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 49.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 58.20s: Error opening output files: Invalid argument",
+              "1 video frames missing at 58.2s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 59.75s: Error opening output files: Invalid argument",
+              "1 video frames missing at 59.75s"
+            ],
+            "partial": true
+          },
+          "createdAt": 1798209283616,
+          "contentHash": "bd1af70d67e310725ae8660e53475d649be7854b86a4aebf5e9e2d12816dcba8",
+          "revision": "1f723d54-5553-4c02-a9fb-bb3c1453a591",
+          "inputFingerprint": "754e949e06fbb2a8dab4a1a3fa5468c204f1621ecf35372ea7513c9830d71ebd",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "a684ddc2-4c94-4aa4-9689-f1312cb5bef7-1",
+          "image": "C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\.hyperframes\\artifacts\\snapshots\\b47e788d-4903-403e-afaf-8eb86a956df2\\frame-01-at-1.3s.png",
+          "time": 1.3,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 0.10s: Error opening output files: Invalid argument",
+              "1 video frames missing at 0.1s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 1.30s: Error opening output files: Invalid argument",
+              "1 video frames missing at 1.3s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 5.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 5.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 12.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 12.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 18.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 18.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 30.00s: Error opening output files: Invalid argument",
+              "1 video frames missing at 30s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 42.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 42.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 49.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 49.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 58.20s: Error opening output files: Invalid argument",
+              "1 video frames missing at 58.2s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 59.75s: Error opening output files: Invalid argument",
+              "1 video frames missing at 59.75s"
+            ],
+            "partial": true
+          },
+          "createdAt": 1798209283616,
+          "contentHash": "c48cc652f86d9243b6f7277cf3cabf0fa36adefc3247b8e4836d5cb1141e01a6",
+          "revision": "1f723d54-5553-4c02-a9fb-bb3c1453a591",
+          "inputFingerprint": "754e949e06fbb2a8dab4a1a3fa5468c204f1621ecf35372ea7513c9830d71ebd",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "a684ddc2-4c94-4aa4-9689-f1312cb5bef7-2",
+          "image": "C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\.hyperframes\\artifacts\\snapshots\\b47e788d-4903-403e-afaf-8eb86a956df2\\frame-02-at-5.5s.png",
+          "time": 5.5,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 0.10s: Error opening output files: Invalid argument",
+              "1 video frames missing at 0.1s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 1.30s: Error opening output files: Invalid argument",
+              "1 video frames missing at 1.3s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 5.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 5.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 12.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 12.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 18.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 18.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 30.00s: Error opening output files: Invalid argument",
+              "1 video frames missing at 30s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 42.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 42.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 49.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 49.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 58.20s: Error opening output files: Invalid argument",
+              "1 video frames missing at 58.2s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 59.75s: Error opening output files: Invalid argument",
+              "1 video frames missing at 59.75s"
+            ],
+            "partial": true
+          },
+          "createdAt": 1798209283616,
+          "contentHash": "98ac70b59875513eeb7b6bbae510faab62e311f4d8ecb5cdbabb80e408ccb03e",
+          "revision": "1f723d54-5553-4c02-a9fb-bb3c1453a591",
+          "inputFingerprint": "754e949e06fbb2a8dab4a1a3fa5468c204f1621ecf35372ea7513c9830d71ebd",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "a684ddc2-4c94-4aa4-9689-f1312cb5bef7-3",
+          "image": "C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\.hyperframes\\artifacts\\snapshots\\b47e788d-4903-403e-afaf-8eb86a956df2\\frame-03-at-12.5s.png",
+          "time": 12.5,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 0.10s: Error opening output files: Invalid argument",
+              "1 video frames missing at 0.1s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 1.30s: Error opening output files: Invalid argument",
+              "1 video frames missing at 1.3s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 5.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 5.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 12.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 12.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 18.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 18.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 30.00s: Error opening output files: Invalid argument",
+              "1 video frames missing at 30s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 42.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 42.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 49.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 49.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 58.20s: Error opening output files: Invalid argument",
+              "1 video frames missing at 58.2s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 59.75s: Error opening output files: Invalid argument",
+              "1 video frames missing at 59.75s"
+            ],
+            "partial": true
+          },
+          "createdAt": 1798209283617,
+          "contentHash": "8dd56040cc48e570c602adc12de5991bb3bb24107f6d6d4a006c792a138b9812",
+          "revision": "1f723d54-5553-4c02-a9fb-bb3c1453a591",
+          "inputFingerprint": "754e949e06fbb2a8dab4a1a3fa5468c204f1621ecf35372ea7513c9830d71ebd",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "a684ddc2-4c94-4aa4-9689-f1312cb5bef7-4",
+          "image": "C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\.hyperframes\\artifacts\\snapshots\\b47e788d-4903-403e-afaf-8eb86a956df2\\frame-04-at-18.5s.png",
+          "time": 18.5,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 0.10s: Error opening output files: Invalid argument",
+              "1 video frames missing at 0.1s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 1.30s: Error opening output files: Invalid argument",
+              "1 video frames missing at 1.3s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 5.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 5.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 12.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 12.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 18.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 18.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 30.00s: Error opening output files: Invalid argument",
+              "1 video frames missing at 30s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 42.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 42.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 49.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 49.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 58.20s: Error opening output files: Invalid argument",
+              "1 video frames missing at 58.2s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 59.75s: Error opening output files: Invalid argument",
+              "1 video frames missing at 59.75s"
+            ],
+            "partial": true
+          },
+          "createdAt": 1798209283617,
+          "contentHash": "6d9ef419d7f9a6d1332a963dcbf813c163c6a2f5d29032c1ab5366b80939b4ca",
+          "revision": "1f723d54-5553-4c02-a9fb-bb3c1453a591",
+          "inputFingerprint": "754e949e06fbb2a8dab4a1a3fa5468c204f1621ecf35372ea7513c9830d71ebd",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "a684ddc2-4c94-4aa4-9689-f1312cb5bef7-5",
+          "image": "C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\.hyperframes\\artifacts\\snapshots\\b47e788d-4903-403e-afaf-8eb86a956df2\\frame-05-at-30s.png",
+          "time": 30,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 0.10s: Error opening output files: Invalid argument",
+              "1 video frames missing at 0.1s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 1.30s: Error opening output files: Invalid argument",
+              "1 video frames missing at 1.3s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 5.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 5.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 12.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 12.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 18.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 18.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 30.00s: Error opening output files: Invalid argument",
+              "1 video frames missing at 30s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 42.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 42.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 49.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 49.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 58.20s: Error opening output files: Invalid argument",
+              "1 video frames missing at 58.2s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 59.75s: Error opening output files: Invalid argument",
+              "1 video frames missing at 59.75s"
+            ],
+            "partial": true
+          },
+          "createdAt": 1798209283617,
+          "contentHash": "62514d025d30c61977399c943284dfe5ffb056fbc5fe85672e119160719477c5",
+          "revision": "1f723d54-5553-4c02-a9fb-bb3c1453a591",
+          "inputFingerprint": "754e949e06fbb2a8dab4a1a3fa5468c204f1621ecf35372ea7513c9830d71ebd",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "a684ddc2-4c94-4aa4-9689-f1312cb5bef7-6",
+          "image": "C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\.hyperframes\\artifacts\\snapshots\\b47e788d-4903-403e-afaf-8eb86a956df2\\frame-06-at-42.5s.png",
+          "time": 42.5,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 0.10s: Error opening output files: Invalid argument",
+              "1 video frames missing at 0.1s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 1.30s: Error opening output files: Invalid argument",
+              "1 video frames missing at 1.3s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 5.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 5.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 12.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 12.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 18.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 18.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 30.00s: Error opening output files: Invalid argument",
+              "1 video frames missing at 30s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 42.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 42.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 49.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 49.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 58.20s: Error opening output files: Invalid argument",
+              "1 video frames missing at 58.2s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 59.75s: Error opening output files: Invalid argument",
+              "1 video frames missing at 59.75s"
+            ],
+            "partial": true
+          },
+          "createdAt": 1798209283618,
+          "contentHash": "df1ee267dc575ee29061bc8a6c9211df4d79fa06fe1448d480887cb546261652",
+          "revision": "1f723d54-5553-4c02-a9fb-bb3c1453a591",
+          "inputFingerprint": "754e949e06fbb2a8dab4a1a3fa5468c204f1621ecf35372ea7513c9830d71ebd",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "a684ddc2-4c94-4aa4-9689-f1312cb5bef7-7",
+          "image": "C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\.hyperframes\\artifacts\\snapshots\\b47e788d-4903-403e-afaf-8eb86a956df2\\frame-07-at-49.5s.png",
+          "time": 49.5,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 0.10s: Error opening output files: Invalid argument",
+              "1 video frames missing at 0.1s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 1.30s: Error opening output files: Invalid argument",
+              "1 video frames missing at 1.3s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 5.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 5.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 12.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 12.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 18.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 18.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 30.00s: Error opening output files: Invalid argument",
+              "1 video frames missing at 30s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 42.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 42.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 49.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 49.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 58.20s: Error opening output files: Invalid argument",
+              "1 video frames missing at 58.2s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 59.75s: Error opening output files: Invalid argument",
+              "1 video frames missing at 59.75s"
+            ],
+            "partial": true
+          },
+          "createdAt": 1798209283618,
+          "contentHash": "a6b4f3d4710cd8597cff78205ac5b2485b37f37e1aea3a815c2baf33a0aaedd3",
+          "revision": "1f723d54-5553-4c02-a9fb-bb3c1453a591",
+          "inputFingerprint": "754e949e06fbb2a8dab4a1a3fa5468c204f1621ecf35372ea7513c9830d71ebd",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "a684ddc2-4c94-4aa4-9689-f1312cb5bef7-8",
+          "image": "C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\.hyperframes\\artifacts\\snapshots\\b47e788d-4903-403e-afaf-8eb86a956df2\\frame-08-at-58.2s.png",
+          "time": 58.2,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 0.10s: Error opening output files: Invalid argument",
+              "1 video frames missing at 0.1s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 1.30s: Error opening output files: Invalid argument",
+              "1 video frames missing at 1.3s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 5.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 5.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 12.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 12.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 18.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 18.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 30.00s: Error opening output files: Invalid argument",
+              "1 video frames missing at 30s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 42.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 42.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 49.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 49.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 58.20s: Error opening output files: Invalid argument",
+              "1 video frames missing at 58.2s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 59.75s: Error opening output files: Invalid argument",
+              "1 video frames missing at 59.75s"
+            ],
+            "partial": true
+          },
+          "createdAt": 1798209283619,
+          "contentHash": "d822d27b67373cc6454a6a2355806b59ea4ee0af8c01b9473ddb7fb48d2a28f0",
+          "revision": "1f723d54-5553-4c02-a9fb-bb3c1453a591",
+          "inputFingerprint": "754e949e06fbb2a8dab4a1a3fa5468c204f1621ecf35372ea7513c9830d71ebd",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "a684ddc2-4c94-4aa4-9689-f1312cb5bef7-9",
+          "image": "C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\.hyperframes\\artifacts\\snapshots\\b47e788d-4903-403e-afaf-8eb86a956df2\\frame-09-at-59.75s.png",
+          "time": 59.75,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 0.10s: Error opening output files: Invalid argument",
+              "1 video frames missing at 0.1s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 1.30s: Error opening output files: Invalid argument",
+              "1 video frames missing at 1.3s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 5.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 5.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 12.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 12.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 18.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 18.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 30.00s: Error opening output files: Invalid argument",
+              "1 video frames missing at 30s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 42.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 42.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 49.50s: Error opening output files: Invalid argument",
+              "1 video frames missing at 49.5s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 58.20s: Error opening output files: Invalid argument",
+              "1 video frames missing at 58.2s",
+              "FFmpeg could not extract the frame of C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 at 59.75s: Error opening output files: Invalid argument",
+              "1 video frames missing at 59.75s"
+            ],
+            "partial": true
+          },
+          "createdAt": 1798209283620,
+          "contentHash": "d97d4f7b1eee19086525ab9420d306808a11f16227806031a96e64fbcaf2b8be",
+          "revision": "1f723d54-5553-4c02-a9fb-bb3c1453a591",
+          "inputFingerprint": "754e949e06fbb2a8dab4a1a3fa5468c204f1621ecf35372ea7513c9830d71ebd",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
+      ]
+    },
+    "unversioned": []
+  }
+}

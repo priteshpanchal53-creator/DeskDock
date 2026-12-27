@@ -119,7 +119,7 @@ def run() -> None:
             pair_info = client.get("/api/pair/info")
             assert pair_info.status_code == 200
             assert pair_info.headers.get("x-content-type-options") == "nosniff"
-            assert pair_info.headers.get("x-frame-options") == "DENY"
+            assert pair_info.headers.get("x-frame-options") == "SAMEORIGIN"
             pin = pair_info.json()["pin"]
             assert len(pin) == 6
 

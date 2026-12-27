@@ -102,13 +102,27 @@ def type_unicode_text(text: str) -> None:
 _ALLOWED_KEYS = {
     "enter": ["enter"],
     "backspace": ["backspace"],
+    "delete": ["delete"],
     "tab": ["tab"],
     "esc": ["esc"],
     "space": ["space"],
+    "home": ["home"],
+    "end": ["end"],
+    "pageup": ["pageup"],
+    "pagedown": ["pagedown"],
     "left": ["left"],
     "right": ["right"],
     "up": ["up"],
     "down": ["down"],
+    "win": ["win"],
+    "copy": ["ctrl", "c"],
+    "paste": ["ctrl", "v"],
+    "cut": ["ctrl", "x"],
+    "undo": ["ctrl", "z"],
+    "redo": ["ctrl", "y"],
+    "select_all": ["ctrl", "a"],
+    "alt_tab": ["alt", "tab"],
+    "task_view": ["win", "tab"],
 }
 
 

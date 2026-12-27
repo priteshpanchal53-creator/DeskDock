@@ -1,0 +1,72 @@
+{
+  "fps": 30,
+  "duration_s": 30,
+  "duration_frames": 900,
+  "voice": "en-US-AndrewNeural",
+  "segments": [
+    {
+      "id": "hook",
+      "text": "That old phone in your drawer? Give it a second life.",
+      "file": "audio/vo-00-hook.mp3",
+      "start_s": 2.4,
+      "duration_s": 2.832,
+      "end_s": 5.232
+    },
+    {
+      "id": "hero",
+      "text": "DeskDock turns it into a frosted-glass companion for your PC.",
+      "file": "audio/vo-01-hero.mp3",
+      "start_s": 5.5,
+      "duration_s": 3.672,
+      "end_s": 9.172
+    },
+    {
+      "id": "system",
+      "text": "Watch your CPU, GPU and RAM at a glance. Trigger shortcuts with one tap.",
+      "file": "audio/vo-02-system.mp3",
+      "start_s": 9.4,
+      "duration_s": 5.088,
+      "end_s": 14.488
+    },
+    {
+      "id": "pet",
+      "text": "And meet a little pet that reacts to everything your computer does.",
+      "file": "audio/vo-03-pet.mp3",
+      "start_s": 14.668,
+      "duration_s": 3.048,
+      "end_s": 17.716
+    },
+    {
+      "id": "panel",
+      "text": "Design every pixel from your browser.",
+      "file": "audio/vo-04-panel.mp3",
+      "start_s": 17.9,
+      "duration_s": 2.064,
+      "end_s": 19.964
+    },
+    {
+      "id": "connect",
+      "text": "Connect over Wi-Fi or USB, with multiple phones at once.",
+      "file": "audio/vo-05-connect.mp3",
+      "start_s": 20.2,
+      "duration_s": 3.912,
+      "end_s": 24.112
+    },
+    {
+      "id": "privacy",
+      "text": "No cloud. No accounts. No telemetry.",
+      "file": "audio/vo-06-privacy.mp3",
+      "start_s": 24.3,
+      "duration_s": 3.192,
+      "end_s": 27.492
+    },
+    {
+      "id": "end",
+      "text": "DeskDock. Your desk, your design.",
+      "file": "audio/vo-07-end.mp3",
+      "start_s": 27.672,
+      "duration_s": 2.592,
+      "end_s": 30.264
+    }
+  ]
+}

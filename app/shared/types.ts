@@ -18,10 +18,24 @@ export type ActivityState =
 export type ThemePreset =
   | 'charcoal-glass'
   | 'amber-studio'
+  | 'emerald-lab'
+  | 'midnight-violet'
+  | 'rose-studio'
+  | 'cyan-ice'
   | 'high-contrast'
   | 'midnight-crisp';
 
-export type AccentToken = 'accent-teal' | 'accent-amber' | 'on-surface' | 'warning-red';
+export type AccentToken =
+  | 'accent-teal'
+  | 'accent-amber'
+  | 'accent-emerald'
+  | 'accent-cyan'
+  | 'accent-violet'
+  | 'accent-rose'
+  | 'accent-lime'
+  | 'accent-orange'
+  | 'on-surface'
+  | 'warning-red';
 
 export type ShortcutType = 'hotkey' | 'system' | 'open_url' | 'macro' | 'app';
 
@@ -51,6 +65,8 @@ export type IconName =
   | 'arrow_down'
   | 'wifi'
   | 'phone'
+  | 'phone_off'
+  | 'x'
   | 'palette'
   | 'bolt'
   | 'layout'
@@ -233,6 +249,10 @@ export interface WorkspaceStatePayload {
     total_sec: number;
     top_apps: { app: string; seconds: number }[];
   };
+  discord?: {
+    running: boolean;
+    status: 'running' | 'offline';
+  };
   active_window: string;
 }
 
@@ -290,7 +310,8 @@ export interface WidgetConfig {
     | 'browser_tabs'
     | 'clipboard_history'
     | 'computer_time'
-    | 'discord_controls';
+    | 'discord_controls'
+    | 'discord_panel';
   x: number;
   y: number;
   w: number;
@@ -344,6 +365,9 @@ export interface ThemeConfig {
   corner_radius_px: number;
   font_family: 'Inter';
   glass_fallback: boolean;
+  ui_style?: 'obsidian' | 'liquid-glass';
+  oled_protection?: boolean;
+  oled_dim_minutes?: number;
 }
 
 export interface BootstrapResponse {

@@ -18,6 +18,12 @@ Write-Host "2/2 Packaging DeskDockAgent.exe via PyInstaller..."
   --paths "$root" `
   --add-data "$root\app\dist;app_dist" `
   --add-data "$root\agent\deskdock_icon.png;agent" `
+  --exclude-module tkinter `
+  --exclude-module unittest `
+  --exclude-module pydoc `
+  --exclude-module xmlrpc `
+  --exclude-module sqlite3 `
+  --exclude-module lib2to3 `
   --hidden-import pynvml `
   --hidden-import zeroconf `
   --hidden-import pystray._win32 `

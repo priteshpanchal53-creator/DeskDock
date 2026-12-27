@@ -1,0 +1,276 @@
+/* DeskDock Studio — Guided UI Tour (Amber Studio / Liquid Glass native styling) */
+
+.dd-tour-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  pointer-events: auto;
+  animation: dd-tour-fade-in 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes dd-tour-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.dd-tour-mask-svg {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: auto;
+}
+
+.dd-tour-cutout {
+  transition:
+    x 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    y 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    width 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    height 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    rx 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    ry 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dd-tour-ring {
+  position: fixed;
+  pointer-events: none;
+  border-radius: 16px;
+  border: 1.5px solid rgba(var(--color-teal-rgb), 0.72);
+  box-shadow:
+    0 0 0 4px rgba(var(--color-teal-rgb), 0.14),
+    0 0 32px -6px rgba(var(--color-teal-rgb), 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition:
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    width 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    height 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-radius 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 260ms ease;
+}
+
+.dd-tour-card {
+  position: fixed;
+  width: min(360px, calc(100vw - 32px));
+  border-radius: 20px;
+  padding: 20px 20px 16px;
+  background:
+    linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.11) 0%,
+      rgba(16, 19, 26, 0.88) 28%,
+      rgba(10, 12, 17, 0.94) 100%
+    );
+  backdrop-filter: blur(var(--glass-blur, 24px)) saturate(1.35);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 24px)) saturate(1.35);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 28px 70px -16px rgba(0, 0, 0, 0.82),
+    0 0 0 1px rgba(var(--color-teal-rgb), 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  color: var(--color-on-surface);
+  z-index: 902;
+  transition:
+    left 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    top 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dd-tour-card-hero {
+  width: min(410px, calc(100vw - 32px));
+  padding: 24px 24px 18px;
+}
+
+.dd-tour-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.dd-tour-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(var(--color-teal-rgb), 0.14);
+  border: 1px solid rgba(var(--color-teal-rgb), 0.32);
+  color: var(--color-accent);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dd-tour-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-on-surface-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.dd-tour-hero-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.8), 0 0 24px -8px rgba(var(--color-teal-rgb), 0.55);
+  margin-bottom: 14px;
+}
+
+.dd-tour-hero-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.dd-tour-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.24;
+  color: var(--color-on-surface);
+}
+
+.dd-tour-card-hero .dd-tour-title {
+  font-size: 21px;
+}
+
+.dd-tour-body {
+  margin: 7px 0 0;
+  font-size: 13px;
+  line-height: 1.54;
+  color: var(--color-on-surface-muted);
+}
+
+.dd-tour-footer {
+  margin-top: 18px;
+  padding-top: 13px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dd-tour-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.dd-tour-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.24);
+  transition: width 260ms cubic-bezier(0.16, 1, 0.3, 1), background-color 220ms ease;
+}
+
+.dd-tour-dot.is-active {
+  width: 16px;
+  background: var(--color-accent);
+  box-shadow: 0 0 10px rgba(var(--color-teal-rgb), 0.65);
+}
+
+.dd-tour-dot.is-done {
+  background: rgba(var(--color-teal-rgb), 0.45);
+}
+
+.dd-tour-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.dd-tour-btn {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 150ms ease, color 150ms ease, transform 140ms ease, filter 150ms ease;
+}
+
+.dd-tour-btn:active {
+  transform: scale(0.96);
+}
+
+.dd-tour-btn-ghost {
+  background: transparent;
+  color: var(--color-on-surface-muted);
+  padding: 0 10px;
+}
+
+.dd-tour-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--color-on-surface);
+}
+
+.dd-tour-btn-secondary {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--color-on-surface);
+}
+
+.dd-tour-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.11);
+}
+
+.dd-tour-btn-primary {
+  background: var(--color-accent);
+  color: #090B0F;
+  box-shadow: 0 8px 22px -8px rgba(var(--color-teal-rgb), 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.dd-tour-btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.dd-tour-kbd-hint {
+  margin-top: 10px;
+  font-size: 10.5px;
+  color: var(--color-on-surface-subtle);
+  text-align: right;
+  opacity: 0.78;
+}
+
+/* Liquid Glass mode automatic refinement */
+[data-ui-style='liquid-glass'] .dd-tour-card {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.13) 0%,
+    rgba(16, 19, 28, 0.56) 52%,
+    rgba(10, 13, 20, 0.72) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow:
+    0 28px 72px -18px rgba(0, 0, 0, 0.8),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 rgba(var(--color-teal-rgb), 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dd-tour-layer,
+  .dd-tour-cutout,
+  .dd-tour-ring,
+  .dd-tour-card,
+  .dd-tour-dot {
+    animation: none;
+    transition: none;
+  }
+}

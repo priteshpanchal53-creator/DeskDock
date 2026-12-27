@@ -29,6 +29,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="deskdock" android:host="pair" />
+                <data android:scheme="deskdock" />
             </intent-filter>
 
         </activity>

@@ -1,6 +1,12 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { Icon } from '../icons';
 import { getLoadColorVar } from '../types';
+import {
+  MorphingPopover,
+  MorphingPopoverContent,
+  MorphingPopoverTrigger,
+  useMorphingPopover,
+} from './MorphingPopover';
 
 export interface SurfaceProps {
   children: ReactNode;
@@ -16,9 +22,34 @@ export function GlassPanel({ children, className = '', style }: SurfaceProps) {
   );
 }
 
-export function GlassModal({ children, className = '', style }: SurfaceProps) {
+export interface GlassModalProps extends SurfaceProps {
+  ariaLabel?: string;
+  ariaLabelledBy?: string;
+  onClose?: () => void;
+}
+
+export function GlassModal({ children, className = '', style, ariaLabel, ariaLabelledBy, onClose }: GlassModalProps) {
+  useEffect(() => {
+    if (!onClose) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
   return (
-    <aside role="dialog" className={`dd-glass-modal ${className}`.trim()} style={style}>
+    <aside
+      role="dialog"
+      aria-modal="true"
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy}
+      className={`dd-glass-modal ${className}`.trim()}
+      style={style}
+    >
       {children}
     </aside>
   );
@@ -62,6 +93,57 @@ export interface GlassSelectProps<T extends string | number = string> {
   style?: CSSProperties;
 }
 
+function GlassSelectPopoverBody<T extends string | number>({
+  selectedLabel,
+  value,
+  options,
+  onChange,
+}: {
+  selectedLabel: string;
+  value: T;
+  options: GlassSelectOption<T>[];
+  onChange: (value: T) => void;
+}) {
+  const { close } = useMorphingPopover();
+
+  return (
+    <div className="dd-morph-select-body">
+      <button
+        type="button"
+        className="dd-morph-select-header"
+        onClick={close}
+        aria-label="Close options"
+      >
+        <span className="dd-truncate">{selectedLabel}</span>
+        <span className="dd-glass-select-chevron" data-open="true">
+          <Icon name="arrow_down" size={14} />
+        </span>
+      </button>
+      <div className="dd-morph-select-list">
+        {options.map((opt) => {
+          const active = opt.value === value;
+          return (
+            <button
+              key={String(opt.value)}
+              type="button"
+              role="option"
+              aria-selected={active}
+              className={`dd-glass-select-option ${active ? 'dd-glass-pill-active' : ''}`.trim()}
+              onClick={() => {
+                onChange(opt.value);
+                close();
+              }}
+            >
+              <span className="dd-truncate">{opt.label}</span>
+              {active && <Icon name="check" size={14} />}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function GlassSelect<T extends string | number = string>({
   value,
   options,
@@ -70,68 +152,43 @@ export function GlassSelect<T extends string | number = string>({
   className = '',
   style,
 }: GlassSelectProps<T>) {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement | null>(null);
   const selected = options.find((opt) => opt.value === value) ?? options[0];
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open]);
+  const selectedLabel = selected?.label ?? String(value);
+  const align = style?.width === '100%' ? 'start' : 'end';
 
   return (
-    <div ref={rootRef} className={`dd-glass-select ${className}`.trim()} style={style}>
-      <button
-        type="button"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label={ariaLabel}
+    <MorphingPopover
+      className={`dd-glass-select ${className}`.trim()}
+      style={style}
+      transitionMs={240}
+    >
+      <MorphingPopoverTrigger
+        ariaHasPopup="listbox"
+        ariaLabel={ariaLabel}
         className="dd-glass-input dd-glass-select-trigger"
-        onClick={() => setOpen((prev) => !prev)}
       >
-        <span className="dd-truncate">{selected?.label ?? String(value)}</span>
-        <span className="dd-glass-select-chevron" data-open={open}>
+        <span className="dd-truncate">{selectedLabel}</span>
+        <span className="dd-glass-select-chevron" data-open="false">
           <Icon name="arrow_down" size={14} />
         </span>
-      </button>
+      </MorphingPopoverTrigger>
 
-      {open && (
-        <div role="listbox" className="dd-glass-modal dd-glass-select-menu">
-          {options.map((opt) => {
-            const active = opt.value === value;
-            return (
-              <button
-                key={String(opt.value)}
-                type="button"
-                role="option"
-                aria-selected={active}
-                className={`dd-glass-select-option ${active ? 'dd-glass-pill-active' : ''}`.trim()}
-                onClick={() => {
-                  onChange(opt.value);
-                  setOpen(false);
-                }}
-              >
-                <span>{opt.label}</span>
-                {active && <Icon name="check" size={14} />}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
+      <MorphingPopoverContent
+        align={align}
+        minWidth={204}
+        maxWidth={340}
+        role="listbox"
+        ariaLabel={ariaLabel}
+        className="dd-morph-select-surface"
+      >
+        <GlassSelectPopoverBody
+          selectedLabel={selectedLabel}
+          value={value}
+          options={options}
+          onChange={onChange}
+        />
+      </MorphingPopoverContent>
+    </MorphingPopover>
   );
 }
 

@@ -55,6 +55,10 @@ function QuotaRing({
             strokeLinecap="round"
             strokeDasharray={`${dash} ${c}`}
             transform="rotate(-90 44 44)"
+            style={{
+              transition: 'stroke-dasharray 520ms cubic-bezier(0.22, 1, 0.36, 1), stroke 240ms ease',
+              filter: available && clamped > 0 ? `drop-shadow(0 0 6px ${colorVar})` : 'none',
+            }}
           />
           {clamped > 0 && (
             <line
@@ -73,11 +77,13 @@ function QuotaRing({
             position: 'absolute',
             inset: 0,
             display: 'flex',
+            flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
+            gap: 1,
           }}
         >
-          <span className="dd-headline-md dd-tabular-nums">
+          <span className="dd-headline-md dd-tabular-nums" style={{ lineHeight: 1 }}>
             {available ? (
               <>
                 {clamped}
@@ -87,13 +93,22 @@ function QuotaRing({
               '—'
             )}
           </span>
+          {available && (
+            <span className="dd-label-sm dd-tabular-nums" style={{ fontSize: 9.5, color: 'var(--color-accent)', lineHeight: 1 }}>
+              {Math.max(0, 100 - clamped)}% left
+            </span>
+          )}
         </div>
       </div>
       <span className="dd-label-sm" style={{ color: 'var(--color-on-surface)' }}>
         {title}
       </span>
       <span className="dd-body-md dd-muted" style={{ fontSize: 11 }}>
-        {available && resetSec > 0 ? formatResetCountdown(resetSec) : available ? 'Active window' : 'Awaiting report'}
+        {available && resetSec > 0
+          ? `${formatResetCountdown(resetSec)}`
+          : available
+            ? `${Math.max(0, 100 - clamped)}% remaining`
+            : 'No local quota API'}
       </span>
       <span className="dd-label-sm" style={{ fontSize: 10, color: clamped > 85 ? 'var(--color-warning-red)' : 'var(--color-on-surface-muted)' }}>
         {paceText}
@@ -220,7 +235,7 @@ export function ActiveSessionsStrip({ sessions }: { sessions: AiSession[] }) {
   return (
     <GlassStrip className="dd-sessions-bar">
       <div className="dd-row-md">
-        <span className="dd-dot" style={{ backgroundColor: 'var(--color-accent)' }} aria-hidden="true" />
+        <span className="dd-dot dd-live-dot" style={{ width: 8, height: 8, backgroundColor: 'var(--color-accent)' }} aria-hidden="true" />
         <span className="dd-label-lg dd-muted">ACTIVE SESSIONS ({sessions.length})</span>
       </div>
 

@@ -1,0 +1,97 @@
+{
+  "fps": 30,
+  "duration_s": 60,
+  "duration_frames": 1800,
+  "voice": "en-US-AndrewNeural",
+  "rate": "+6%",
+  "segments": [
+    {
+      "id": "intro",
+      "text": "Meet DeskDock. Built for your desk.",
+      "file": "audio/launch-00-intro.mp3",
+      "start_s": 0.65,
+      "duration_s": 2.52,
+      "end_s": 3.17
+    },
+    {
+      "id": "reborn",
+      "text": "Turn any spare Android phone into a frosted-glass Windows companion.",
+      "file": "audio/launch-01-reborn.mp3",
+      "start_s": 4.2,
+      "duration_s": 3.912,
+      "end_s": 8.112
+    },
+    {
+      "id": "pet",
+      "text": "A live desk pet reacts to everything \u2014 idle, typing, gaming, or high load.",
+      "file": "audio/launch-02-pet.mp3",
+      "start_s": 10.0,
+      "duration_s": 4.968,
+      "end_s": 14.968
+    },
+    {
+      "id": "system",
+      "text": "Monitor CPU, GPU, RAM, storage, and network live. Zero temperatures.",
+      "file": "audio/launch-03-system.mp3",
+      "start_s": 15.65,
+      "duration_s": 6.096,
+      "end_s": 21.746
+    },
+    {
+      "id": "controls",
+      "text": "Trigger shortcuts, launch apps, control media, trackpad, and Discord in one tap.",
+      "file": "audio/launch-04-controls.mp3",
+      "start_s": 22.026,
+      "duration_s": 5.376,
+      "end_s": 27.402
+    },
+    {
+      "id": "ai",
+      "text": "Watch local AI quotas and approve tool calls right from your desk.",
+      "file": "audio/launch-05-ai.mp3",
+      "start_s": 27.9,
+      "duration_s": 3.696,
+      "end_s": 31.596
+    },
+    {
+      "id": "panel",
+      "text": "Build every screen in the browser Control Panel on a twelve-by-twelve grid.",
+      "file": "audio/launch-06-panel.mp3",
+      "start_s": 33.3,
+      "duration_s": 4.008,
+      "end_s": 37.308
+    },
+    {
+      "id": "themes",
+      "text": "Tune glass blur, opacity, and accents \u2014 synced live over WebSocket.",
+      "file": "audio/launch-07-themes.mp3",
+      "start_s": 39.6,
+      "duration_s": 4.824,
+      "end_s": 44.424
+    },
+    {
+      "id": "connect",
+      "text": "Pair over Wi-Fi with pinned TLS or USB. Multiple phones, completely local.",
+      "file": "audio/launch-08-connect.mp3",
+      "start_s": 46.0,
+      "duration_s": 5.376,
+      "end_s": 51.376
+    },
+    {
+      "id": "privacy",
+      "text": "No cloud. No accounts. No telemetry.",
+      "file": "audio/launch-09-privacy.mp3",
+      "start_s": 52.6,
+      "duration_s": 3.36,
+      "end_s": 55.96
+    },
+    {
+      "id": "outro",
+      "text": "DeskDock. Your desk, your design.",
+      "file": "audio/launch-10-outro.mp3",
+      "start_s": 56.25,
+      "duration_s": 2.736,
+      "end_s": 58.986
+    }
+  ]
+}

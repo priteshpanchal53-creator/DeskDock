@@ -18,7 +18,7 @@ export function Icon({ name, size = 24, className }: IconProps) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={2}
+      strokeWidth={1.65}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -34,11 +34,11 @@ function renderPaths(name: string) {
     case 'logo':
       return (
         <>
-          <rect x="6" y="4" width="16" height="11" rx="2" />
-          <line x1="12" y1="18" x2="17" y2="18" />
-          <rect x="2" y="12" width="12" height="8" rx="2" fill="#1B1C20" />
-          <rect x="5" y="18.2" width="6" height="2" rx="1" fill="#4FD1C5" stroke="none" />
-          <circle cx="11.5" cy="14.2" r="1" fill="#FFB547" stroke="none" />
+          <rect x="3" y="5" width="18" height="14" rx="4" />
+          <line x1="7" y1="9" x2="7" y2="15" />
+          <circle cx="11.5" cy="11.2" r="0.9" fill="currentColor" stroke="none" />
+          <circle cx="16.5" cy="11.2" r="0.9" fill="currentColor" stroke="none" />
+          <path d="M12.2 14.3c1 .9 2.6.9 3.6 0" />
         </>
       );
     case 'home':
@@ -101,10 +101,10 @@ function renderPaths(name: string) {
     case 'grid':
       return (
         <>
-          <rect x="3" y="3" width="7" height="7" rx="1" />
-          <rect x="14" y="3" width="7" height="7" rx="1" />
-          <rect x="14" y="14" width="7" height="7" rx="1" />
-          <rect x="3" y="14" width="7" height="7" rx="1" />
+          <rect x="3" y="4" width="8.5" height="7" rx="2" />
+          <rect x="13.5" y="4" width="7.5" height="10" rx="2" />
+          <rect x="3" y="13" width="8.5" height="7" rx="2" />
+          <rect x="13.5" y="16" width="7.5" height="4" rx="1.5" />
         </>
       );
     case 'terminal':
@@ -205,25 +205,50 @@ function renderPaths(name: string) {
     case 'phone':
       return (
         <>
-          <rect x="5" y="2" width="14" height="20" rx="2" />
-          <line x1="12" y1="18" x2="12.01" y2="18" />
+          <rect x="2.5" y="6" width="19" height="12" rx="3.2" />
+          <line x1="6" y1="10" x2="6" y2="14" />
+          <rect x="9" y="9.5" width="9.5" height="5" rx="1.4" />
+        </>
+      );
+    case 'phone_off':
+      return (
+        <>
+          <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07" />
+          <path d="M6.26 6.26A19.79 19.79 0 0 0 3.09 14.9" />
+          <path d="M4.11 4.11A2 2 0 0 1 7 2.18c.13.96.36 1.91.7 2.81a2 2 0 0 1-.45 2.11L6 8.37" />
+          <line x1="2" y1="2" x2="22" y2="22" />
+        </>
+      );
+    case 'x':
+      return (
+        <>
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
         </>
       );
     case 'palette':
       return (
         <>
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 3a9 9 0 0 0 0 18" />
+          <circle cx="12" cy="12" r="8.5" />
+          <circle cx="12" cy="12" r="3" />
+          <line x1="12" y1="3.5" x2="12" y2="9" />
+          <line x1="19.3" y1="16.2" x2="14.6" y2="13.5" />
+          <line x1="4.7" y1="16.2" x2="9.4" y2="13.5" />
         </>
       );
     case 'bolt':
-      return <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />;
+      return (
+        <>
+          <rect x="3" y="4" width="18" height="16" rx="4" />
+          <path d="M12.8 7.5 8.8 12.5h3.5l-1.1 4 4-5h-3.5l1.1-4z" />
+        </>
+      );
     case 'layout':
       return (
         <>
-          <rect x="3" y="3" width="18" height="18" rx="2" />
-          <line x1="3" y1="9" x2="21" y2="9" />
-          <line x1="9" y1="21" x2="9" y2="9" />
+          <rect x="2.5" y="5" width="19" height="14" rx="3.5" />
+          <line x1="11.5" y1="5" x2="11.5" y2="19" />
+          <line x1="11.5" y1="12" x2="21.5" y2="12" />
         </>
       );
     case 'search':
@@ -271,10 +296,10 @@ function renderPaths(name: string) {
     case 'apps':
       return (
         <>
-          <rect x="3" y="3" width="7" height="7" rx="2" />
-          <rect x="14" y="3" width="7" height="7" rx="2" />
-          <rect x="3" y="14" width="7" height="7" rx="2" />
-          <path d="M17.5 14v7M14 17.5h7" />
+          <rect x="3.5" y="3.5" width="6.5" height="6.5" rx="2" />
+          <rect x="14" y="3.5" width="6.5" height="6.5" rx="2" />
+          <rect x="3.5" y="14" width="6.5" height="6.5" rx="2" />
+          <rect x="14" y="14" width="6.5" height="6.5" rx="3.25" />
         </>
       );
     case 'music':
@@ -323,7 +348,10 @@ function renderPaths(name: string) {
     case 'sparkles':
       return (
         <>
-          <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+          <path d="M5 9.5V5.2L9 7.8h6l4-2.6v4.3A5.5 5.5 0 0 1 19 13v2.2A3.8 3.8 0 0 1 15.2 19H8.8A3.8 3.8 0 0 1 5 15.2V13a5.5 5.5 0 0 1 0-3.5z" />
+          <circle cx="9.6" cy="12.5" r="0.9" fill="currentColor" stroke="none" />
+          <circle cx="14.4" cy="12.5" r="0.9" fill="currentColor" stroke="none" />
+          <path d="M10.7 15.4c.8.65 1.8.65 2.6 0" />
         </>
       );
     case 'mouse':

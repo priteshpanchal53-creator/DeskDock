@@ -1,0 +1,166 @@
+<template>
+  <style>
+    
+@font-face {
+  font-family: 'Inter';
+  src: url('assets/fonts/Inter-400.woff2') format('woff2');
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('assets/fonts/Inter-700.woff2') format('woff2');
+  font-weight: 600 800;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('assets/fonts/JetBrainsMono-400.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: block;
+}
+
+    #root {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: visible;
+      background: transparent;
+      font-family: 'Inter', sans-serif;
+    }
+    #mc-stage {
+      position: absolute;
+      left: 120px;
+      top: 312px;
+      width: 740px;
+      height: 176px;
+    }
+    .mc-card {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 740px;
+      padding: 20px 26px;
+      border-radius: 22px;
+      background: rgba(13, 15, 22, 0.88);
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 20px 44px -14px rgba(0, 0, 0, 0.72);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .mc-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+    .mc-title {
+      font-size: 42px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: #F4F4F6;
+      line-height: 1.08;
+    }
+    .mc-sub {
+      font-size: 28px;
+      font-weight: 500;
+      color: #9CA3AF;
+      line-height: 1.18;
+    }
+  </style>
+  <div id="root" data-composition-id="motion-cards" data-start="0" data-duration="56.8" data-width="1080" data-height="1920">
+    <div id="mc-stage" class="clip" data-start="0" data-duration="56.8" data-track-index="0">
+      
+      <div id="mc-b1" class="mc-card" style="border-left: 5px solid #60A5FA; opacity: 0; visibility: hidden;">
+        <div class="mc-tag" style="color: #60A5FA;">01 · COMPANION</div>
+        <div class="mc-title">Spare Phone, Reborn</div>
+        <div class="mc-sub">Frosted glass desktop dock</div>
+      </div>
+      <div id="mc-b2" class="mc-card" style="border-left: 5px solid #F59E0B; opacity: 0; visibility: hidden;">
+        <div class="mc-tag" style="color: #F59E0B;">02 · DESK PET</div>
+        <div class="mc-title">Live Pixel Companion</div>
+        <div class="mc-sub">Idle · Typing · Gaming · Load</div>
+      </div>
+      <div id="mc-b3" class="mc-card" style="border-left: 5px solid #34D399; opacity: 0; visibility: hidden;">
+        <div class="mc-tag" style="color: #34D399;">03 · TELEMETRY</div>
+        <div class="mc-title">Usage Only. Zero Temps.</div>
+        <div class="mc-sub">CPU · GPU · RAM · Storage · Net</div>
+      </div>
+      <div id="mc-b4" class="mc-card" style="border-left: 5px solid #60A5FA; opacity: 0; visibility: hidden;">
+        <div class="mc-tag" style="color: #60A5FA;">04 · ONE-TAP DECK</div>
+        <div class="mc-title">Shortcuts + Controls</div>
+        <div class="mc-sub">Media · Trackpad · Discord · Keys</div>
+      </div>
+      <div id="mc-b5" class="mc-card" style="border-left: 5px solid #FB7185; opacity: 0; visibility: hidden;">
+        <div class="mc-tag" style="color: #FB7185;">05 · AI BRIDGE</div>
+        <div class="mc-title">Live Quotas &amp; Approvals</div>
+        <div class="mc-sub">Allow or deny calls locally</div>
+      </div>
+      <div id="mc-b6" class="mc-card" style="border-left: 5px solid #60A5FA; opacity: 0; visibility: hidden;">
+        <div class="mc-tag" style="color: #60A5FA;">06 · WEB STUDIO</div>
+        <div class="mc-title">12×12 Drag-and-Drop Grid</div>
+        <div class="mc-sub">Built-in browser Control Panel</div>
+      </div>
+      <div id="mc-b7" class="mc-card" style="border-left: 5px solid #F59E0B; opacity: 0; visibility: hidden;">
+        <div class="mc-tag" style="color: #F59E0B;">07 · LIVE THEMES</div>
+        <div class="mc-title">Instant Glass Sync</div>
+        <div class="mc-sub">Blur · Opacity · Accent over WS</div>
+      </div>
+      <div id="mc-b8" class="mc-card" style="border-left: 5px solid #34D399; opacity: 0; visibility: hidden;">
+        <div class="mc-tag" style="color: #34D399;">08 · DUAL TRANSPORT</div>
+        <div class="mc-title">Wi-Fi TLS + USB ADB</div>
+        <div class="mc-sub">Multi-phone · Zero cloud</div>
+      </div>
+      <div id="mc-b9" class="mc-card" style="border-left: 5px solid #F59E0B; opacity: 0; visibility: hidden;">
+        <div class="mc-tag" style="color: #F59E0B;">09 · FREE &amp; OPEN SOURCE</div>
+        <div class="mc-title">100% Local. Zero Telemetry.</div>
+        <div class="mc-sub">Your desk, your design.</div>
+      </div>
+    </div>
+  </div>
+  <script>
+        const tl = gsap.timeline({ paused: true });
+    tl.set("#mc-b1", { visibility: "visible", opacity: 0, y: 18 }, 0.000);
+    tl.to("#mc-b1", { opacity: 1, y: 0, duration: 0.34, ease: "power3.out" }, 0.000);
+    tl.to("#mc-b1", { opacity: 0, y: -12, duration: 0.28, ease: "power2.in" }, 6.300);
+    tl.set("#mc-b1", { opacity: 0, visibility: "hidden" }, 6.600);
+    tl.set("#mc-b2", { visibility: "visible", opacity: 0, y: 18 }, 6.600);
+    tl.to("#mc-b2", { opacity: 1, y: 0, duration: 0.34, ease: "power3.out" }, 6.600);
+    tl.to("#mc-b2", { opacity: 0, y: -12, duration: 0.28, ease: "power2.in" }, 12.000);
+    tl.set("#mc-b2", { opacity: 0, visibility: "hidden" }, 12.300);
+    tl.set("#mc-b3", { visibility: "visible", opacity: 0, y: 18 }, 12.300);
+    tl.to("#mc-b3", { opacity: 1, y: 0, duration: 0.34, ease: "power3.out" }, 12.300);
+    tl.to("#mc-b3", { opacity: 0, y: -12, duration: 0.28, ease: "power2.in" }, 18.400);
+    tl.set("#mc-b3", { opacity: 0, visibility: "hidden" }, 18.700);
+    tl.set("#mc-b4", { visibility: "visible", opacity: 0, y: 18 }, 18.700);
+    tl.to("#mc-b4", { opacity: 1, y: 0, duration: 0.34, ease: "power3.out" }, 18.700);
+    tl.to("#mc-b4", { opacity: 0, y: -12, duration: 0.28, ease: "power2.in" }, 24.200);
+    tl.set("#mc-b4", { opacity: 0, visibility: "hidden" }, 24.500);
+    tl.set("#mc-b5", { visibility: "visible", opacity: 0, y: 18 }, 24.500);
+    tl.to("#mc-b5", { opacity: 1, y: 0, duration: 0.34, ease: "power3.out" }, 24.500);
+    tl.to("#mc-b5", { opacity: 0, y: -12, duration: 0.28, ease: "power2.in" }, 29.600);
+    tl.set("#mc-b5", { opacity: 0, visibility: "hidden" }, 29.900);
+    tl.set("#mc-b6", { visibility: "visible", opacity: 0, y: 18 }, 29.900);
+    tl.to("#mc-b6", { opacity: 1, y: 0, duration: 0.34, ease: "power3.out" }, 29.900);
+    tl.to("#mc-b6", { opacity: 0, y: -12, duration: 0.28, ease: "power2.in" }, 35.800);
+    tl.set("#mc-b6", { opacity: 0, visibility: "hidden" }, 36.100);
+    tl.set("#mc-b7", { visibility: "visible", opacity: 0, y: 18 }, 36.100);
+    tl.to("#mc-b7", { opacity: 1, y: 0, duration: 0.34, ease: "power3.out" }, 36.100);
+    tl.to("#mc-b7", { opacity: 0, y: -12, duration: 0.28, ease: "power2.in" }, 42.200);
+    tl.set("#mc-b7", { opacity: 0, visibility: "hidden" }, 42.500);
+    tl.set("#mc-b8", { visibility: "visible", opacity: 0, y: 18 }, 42.500);
+    tl.to("#mc-b8", { opacity: 1, y: 0, duration: 0.34, ease: "power3.out" }, 42.500);
+    tl.to("#mc-b8", { opacity: 0, y: -12, duration: 0.28, ease: "power2.in" }, 48.800);
+    tl.set("#mc-b8", { opacity: 0, visibility: "hidden" }, 49.100);
+    tl.set("#mc-b9", { visibility: "visible", opacity: 0, y: 18 }, 49.100);
+    tl.to("#mc-b9", { opacity: 1, y: 0, duration: 0.34, ease: "power3.out" }, 49.100);
+    window.__timelines["motion-cards"] = tl;
+    tl.seek(0);
+  </script>
+</template>

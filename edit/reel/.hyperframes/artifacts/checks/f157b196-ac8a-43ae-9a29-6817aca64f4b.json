@@ -1,0 +1,374 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 1,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "composition_file_too_large",
+        "severity": "warning",
+        "message": "This HTML composition file has 596 lines. Smaller sub-compositions are easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\compositions\\captions.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Split this sub-composition further into smaller .html files, then mount them from the parent with data-composition-src so each file stays small enough to inspect, revise, and validate independently."
+      }
+    ],
+    "filesScanned": 5
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "duration": 60,
+    "samples": [
+      3.333,
+      10,
+      16.667,
+      23.333,
+      30,
+      36.667,
+      43.333,
+      50,
+      56.667,
+      59.967
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 0,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      3.333,
+      16.667,
+      30,
+      43.333,
+      56.667
+    ],
+    "checked": 33,
+    "passed": 33
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 3,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and \"DESKDOCK · WINDOWS + ANDROID\" renders at 20 px for 3.25 s: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "DESKDOCK · WINDOWS + ANDROID",
+        "selector": "#hook-eyebrow > span:nth-of-type(2)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/hook.html",
+        "bbox": {
+          "x": 159,
+          "y": 307,
+          "width": 403.2,
+          "height": 26
+        },
+        "time": 0,
+        "times": [
+          0
+        ],
+        "fontPx": 20,
+        "floorPx": 28,
+        "seconds": 3.25,
+        "elements": [
+          {
+            "selector": "#hook-eyebrow > span:nth-of-type(2)",
+            "text": "DESKDOCK · WINDOWS + ANDROID",
+            "fontPx": 20,
+            "time": 0,
+            "seconds": 3.25
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 2 text elements stay under it for 0.5 s or more, the smallest \"DESKDOCK\" at 20 px: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "DESKDOCK",
+        "selector": "#lt-tag",
+        "dataAttributes": {},
+        "sourceFile": "compositions/lower-third.html",
+        "bbox": {
+          "x": 473.55,
+          "y": 1208.29,
+          "width": 105.61,
+          "height": 26
+        },
+        "time": 0.25,
+        "times": [
+          0.25,
+          0.25
+        ],
+        "fontPx": 20,
+        "floorPx": 28,
+        "seconds": 59.75,
+        "elements": [
+          {
+            "selector": "#lt-tag",
+            "text": "DESKDOCK",
+            "fontPx": 20,
+            "time": 0.25,
+            "seconds": 59.75
+          },
+          {
+            "selector": "#lt-handle",
+            "text": "@workflow_aitools",
+            "fontPx": 26,
+            "time": 0.25,
+            "seconds": 59.75
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 18 text elements stay under it for 0.5 s or more, the smallest \"01 · COMPANION\" at 20 px: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "01 · COMPANION",
+        "selector": "#mc-b1 > div:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/motion-cards.html",
+        "bbox": {
+          "x": 151,
+          "y": 334.22,
+          "width": 198.81,
+          "height": 26
+        },
+        "time": 3.375,
+        "times": [
+          3.375,
+          3.375,
+          9.875,
+          9.875,
+          15.625,
+          15.625,
+          22,
+          22,
+          27.875,
+          27.875,
+          33.25,
+          33.25,
+          39.375,
+          39.375,
+          45.875,
+          45.875,
+          52.375,
+          52.375
+        ],
+        "fontPx": 20,
+        "floorPx": 28,
+        "seconds": 6.375,
+        "elements": [
+          {
+            "selector": "#mc-b1 > div:nth-of-type(1)",
+            "text": "01 · COMPANION",
+            "fontPx": 20,
+            "time": 3.375,
+            "seconds": 6.375
+          },
+          {
+            "selector": "#mc-b2 > div:nth-of-type(1)",
+            "text": "02 · DESK PET",
+            "fontPx": 20,
+            "time": 9.875,
+            "seconds": 5.625
+          },
+          {
+            "selector": "#mc-b3 > div:nth-of-type(1)",
+            "text": "03 · TELEMETRY",
+            "fontPx": 20,
+            "time": 15.625,
+            "seconds": 6.25
+          },
+          {
+            "selector": "#mc-b4 > div:nth-of-type(1)",
+            "text": "04 · ONE-TAP DECK",
+            "fontPx": 20,
+            "time": 22,
+            "seconds": 5.75
+          },
+          {
+            "selector": "#mc-b5 > div:nth-of-type(1)",
+            "text": "05 · AI BRIDGE",
+            "fontPx": 20,
+            "time": 27.875,
+            "seconds": 5.25
+          },
+          {
+            "selector": "#mc-b6 > div:nth-of-type(1)",
+            "text": "06 · WEB STUDIO",
+            "fontPx": 20,
+            "time": 33.25,
+            "seconds": 6
+          },
+          {
+            "selector": "#mc-b7 > div:nth-of-type(1)",
+            "text": "07 · LIVE THEMES",
+            "fontPx": 20,
+            "time": 39.375,
+            "seconds": 6.375
+          },
+          {
+            "selector": "#mc-b8 > div:nth-of-type(1)",
+            "text": "08 · DUAL TRANSPORT",
+            "fontPx": 20,
+            "time": 45.875,
+            "seconds": 6.375
+          },
+          {
+            "selector": "#mc-b9 > div:nth-of-type(1)",
+            "text": "09 · FREE & OPEN SOURCE",
+            "fontPx": 20,
+            "time": 52.375,
+            "seconds": 7.625
+          },
+          {
+            "selector": "#mc-b1 > div:nth-of-type(3)",
+            "text": "Frosted glass desktop dock",
+            "fontPx": 26,
+            "time": 3.375,
+            "seconds": 6.375
+          },
+          {
+            "selector": "#mc-b2 > div:nth-of-type(3)",
+            "text": "Idle · Typing · Gaming · Load",
+            "fontPx": 26,
+            "time": 9.875,
+            "seconds": 5.625
+          },
+          {
+            "selector": "#mc-b3 > div:nth-of-type(3)",
+            "text": "CPU · GPU · RAM · Storage · Net",
+            "fontPx": 26,
+            "time": 15.625,
+            "seconds": 6.25
+          },
+          {
+            "selector": "#mc-b4 > div:nth-of-type(3)",
+            "text": "Media · Trackpad · Discord · Keys",
+            "fontPx": 26,
+            "time": 22,
+            "seconds": 5.75
+          },
+          {
+            "selector": "#mc-b5 > div:nth-of-type(3)",
+            "text": "Allow or deny calls locally",
+            "fontPx": 26,
+            "time": 27.875,
+            "seconds": 5.25
+          },
+          {
+            "selector": "#mc-b6 > div:nth-of-type(3)",
+            "text": "Built-in browser Control Panel",
+            "fontPx": 26,
+            "time": 33.25,
+            "seconds": 6
+          },
+          {
+            "selector": "#mc-b7 > div:nth-of-type(3)",
+            "text": "Blur · Opacity · Accent over WS",
+            "fontPx": 26,
+            "time": 39.375,
+            "seconds": 6.375
+          },
+          {
+            "selector": "#mc-b8 > div:nth-of-type(3)",
+            "text": "Multi-phone · Zero cloud",
+            "fontPx": 26,
+            "time": 45.875,
+            "seconds": 6.375
+          },
+          {
+            "selector": "#mc-b9 > div:nth-of-type(3)",
+            "text": "Your desk, your design.",
+            "fontPx": 26,
+            "time": 52.375,
+            "seconds": 7.625
+          }
+        ]
+      }
+    ],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 480
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 1,
+    "findings": [
+      {
+        "code": "audio_check_unavailable",
+        "severity": "info",
+        "message": "Audio was not checked: Command failed: c:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\video\\node_modules\\@remotion\\compositor-win32-x64-msvc\\ffmpeg.exe -v error -protocol_whitelist file -format_whitelist aac,ac3,av1,avi,caf,concat,eac3,f32be,f32le,f64be,f64le,flac,flv,gif,h264,hevc,hls,image2,image2pipe,matroska,webm,mov,mp4,m4a,3gp,3g2,mj2,mp3,mpegts,ogg,s16be,s16le,s24be,s24le,s32be,s32le,u16be,u16le,u24be,u24le,u32be,u32le,wav -i C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel\\assets\\final.mp4 -t 1 -map 0:a:0 -ac 1 -ar 8000 -f f32le -acodec pcm_f32le -\n[AVFormatContext @ 00000232537cd040] Requested output format 'f32le' is not known.\r\n[out#0 @ 0000023253354000] Error initializing the muxer for pipe:: Invalid argument\r\nError opening output file -.\r\nError opening output files: Invalid argument\r\n",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0
+      }
+    ]
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

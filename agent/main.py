@@ -116,58 +116,61 @@ def create_app(
         last_ws_state_push = 0.0
         last_ws_state_json = ""
         while True:
-            interval_sec = max(0.1, float(cfg.settings.get("update_interval_ms", 250)) / 1000.0)
+            interval_sec = max(0.05, float(cfg.settings.get("update_interval_ms", 50)) / 1000.0)
             await asyncio.sleep(interval_sec)
-            if await manager.count() == 0:
-                continue
-            stats, activity = collector.next_snapshot()
-            extras_bridge.tick(activity.foreground_app)
-            await manager.broadcast_envelope("stats", stats)
-            await manager.broadcast_envelope("activity", activity)
-            now_mono = time.monotonic()
-            if now_mono - last_media_push >= 1.0:
-                last_media_push = now_mono
-                media_payload = (
-                    {
-                        "app": "PREVIEW",
-                        "title": "Nothing playing",
-                        "artist": "Press Play to resume",
-                        "playing": False,
-                        "position_sec": 0,
-                        "duration_sec": 0,
-                        "volume_pct": 50,
-                        "muted": False,
-                        "thumbnail": None,
-                    }
-                    if mock_mode
-                    else await media_bridge.read_media_snapshot()
-                )
-                m_ser = json.dumps(media_payload, sort_keys=True)
-                if m_ser != last_media_json:
-                    last_media_json = m_ser
-                    await manager.broadcast_envelope("media", media_payload)
-            if now_mono - last_ws_state_push >= 2.0:
-                last_ws_state_push = now_mono
-                ws_state = {
-                    **(
-                        {"outputs": [], "inputs": [], "webcams": []}
+            try:
+                if await manager.count() == 0:
+                    continue
+                stats, activity = collector.next_snapshot()
+                extras_bridge.tick(activity.foreground_app)
+                await manager.broadcast_envelope("stats", stats)
+                await manager.broadcast_envelope("activity", activity)
+                now_mono = time.monotonic()
+                if now_mono - last_media_push >= 1.0:
+                    last_media_push = now_mono
+                    media_payload = (
+                        {
+                            "app": "PREVIEW",
+                            "title": "Nothing playing",
+                            "artist": "Press Play to resume",
+                            "playing": False,
+                            "position_sec": 0,
+                            "duration_sec": 0,
+                            "volume_pct": 50,
+                            "muted": False,
+                            "thumbnail": None,
+                        }
                         if mock_mode
-                        else media_bridge.list_devices()
-                    ),
-                    **extras_bridge.snapshot(),
-                    "active_window": "" if mock_mode else get_active_window_title(),
-                }
-                w_ser = json.dumps(ws_state, sort_keys=True)
-                if w_ser != last_ws_state_json:
-                    last_ws_state_json = w_ser
-                    await manager.broadcast_envelope("workspace_state", ws_state)
-            if now_mono - last_ai_push >= 2.5:
-                last_ai_push = now_mono
-                ai_payload = ai_bridge.build_usage_payload()
-                serialized = json.dumps(ai_payload, sort_keys=True)
-                if serialized != last_ai_json:
-                    last_ai_json = serialized
-                    await manager.broadcast_envelope("ai_usage", ai_payload)
+                        else await media_bridge.read_media_snapshot()
+                    )
+                    m_ser = json.dumps(media_payload, sort_keys=True)
+                    if m_ser != last_media_json:
+                        last_media_json = m_ser
+                        await manager.broadcast_envelope("media", media_payload)
+                if now_mono - last_ws_state_push >= 2.0:
+                    last_ws_state_push = now_mono
+                    ws_state = {
+                        **(
+                            {"outputs": [], "inputs": [], "webcams": []}
+                            if mock_mode
+                            else media_bridge.list_devices()
+                        ),
+                        **extras_bridge.snapshot(),
+                        "active_window": "" if mock_mode else get_active_window_title(),
+                    }
+                    w_ser = json.dumps(ws_state, sort_keys=True)
+                    if w_ser != last_ws_state_json:
+                        last_ws_state_json = w_ser
+                        await manager.broadcast_envelope("workspace_state", ws_state)
+                if now_mono - last_ai_push >= 2.5:
+                    last_ai_push = now_mono
+                    ai_payload = ai_bridge.build_usage_payload()
+                    serialized = json.dumps(ai_payload, sort_keys=True)
+                    if serialized != last_ai_json:
+                        last_ai_json = serialized
+                        await manager.broadcast_envelope("ai_usage", ai_payload)
+            except Exception as exc:
+                logger.warning("Broadcaster tick error: %s", exc)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -223,7 +226,9 @@ def create_app(
                 return JSONResponse(status_code=403, content={"detail": "DeskDock accepts local network connections only."})
         response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
-        response.headers.setdefault("X-Frame-Options", "DENY")
+        # SAMEORIGIN lets DeskDock Studio's built-in Phone View tab embed http://127.0.0.1:8420/
+        # while still blocking cross-origin framing from external sites.
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         response.headers.setdefault("Referrer-Policy", "no-referrer")
         if request.headers.get("access-control-request-private-network") == "true":
             response.headers["Access-Control-Allow-Private-Network"] = "true"
@@ -510,9 +515,10 @@ def create_app(
         if "pages" not in layout or "grid" not in layout:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Layout must contain 'grid' and 'pages'.")
         saved = cfg.save_layout(layout)
-        # Only push shared default layout to devices that do not have a custom per-device layout assigned.
-        for cid in await manager.connected_device_ids():
-            await manager.send_to_device(cid, "layout", cfg.get_device_layout(cid))
+        # Batch push concurrently across all connected devices instead of serial N+1 awaits.
+        cids = await manager.connected_device_ids()
+        if cids:
+            await asyncio.gather(*(manager.send_to_device(cid, "layout", cfg.get_device_layout(cid)) for cid in cids))
         return saved
 
     @app.get("/api/layouts", dependencies=[Depends(require_localhost)])
@@ -526,17 +532,18 @@ def create_app(
         if not isinstance(layout_obj, dict) or "pages" not in layout_obj or "grid" not in layout_obj:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Layout must contain 'grid' and 'pages'.")
         saved = cfg.save_named_layout(layout_id, name, layout_obj)
-        for dev in cfg.devices_doc.get("devices", []):
-            if dev.get("layout_id") == layout_id:
-                await manager.send_to_device(str(dev["id"]), "layout", saved["layout"])
+        targets = [str(dev["id"]) for dev in cfg.devices_doc.get("devices", []) if dev.get("layout_id") == layout_id]
+        if targets:
+            await asyncio.gather(*(manager.send_to_device(cid, "layout", saved["layout"]) for cid in targets))
         return saved
 
     @app.delete("/api/layouts/{layout_id}", dependencies=[Depends(require_localhost)])
     async def delete_named_layout(layout_id: str) -> dict[str, Any]:
         if not cfg.delete_named_layout(layout_id):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Named layout not found.")
-        for cid in await manager.connected_device_ids():
-            await manager.send_to_device(cid, "layout", cfg.get_device_layout(cid))
+        cids = await manager.connected_device_ids()
+        if cids:
+            await asyncio.gather(*(manager.send_to_device(cid, "layout", cfg.get_device_layout(cid)) for cid in cids))
         return {"layout_id": layout_id, "deleted": True}
 
     @app.get("/api/theme", dependencies=[Depends(require_localhost)])
@@ -664,21 +671,32 @@ def create_app(
             # Push initial configuration + one immediate snapshot so UI populates right away.
             await manager.send_envelope(client, "layout", cfg.get_device_layout(device_id))
             await manager.send_envelope(client, "theme", cfg.theme)
-            stats, activity = collector.next_snapshot()
-            await manager.send_envelope(client, "stats", stats)
-            await manager.send_envelope(client, "activity", activity)
-            await manager.send_envelope(client, "ai_usage", ai_bridge.build_usage_payload())
+            try:
+                stats, activity = collector.next_snapshot()
+                ai_payload = ai_bridge.build_usage_payload()
+                await manager.send_envelope(client, "stats", stats)
+                await manager.send_envelope(client, "activity", activity)
+                await manager.send_envelope(client, "ai_usage", ai_payload)
+            except Exception as exc:
+                logger.warning("Initial telemetry/ai_usage push failed: %s", exc)
             if not mock_mode:
-                await manager.send_envelope(client, "media", await media_bridge.read_media_snapshot())
-                await manager.send_envelope(
-                    client,
-                    "workspace_state",
-                    {
-                        **media_bridge.list_devices(),
-                        **extras_bridge.snapshot(),
-                        "active_window": get_active_window_title(),
-                    },
-                )
+                try:
+                    await manager.send_envelope(client, "media", await media_bridge.read_media_snapshot())
+                except Exception as exc:
+                    logger.warning("Initial media push failed: %s", exc)
+                try:
+                    devs = await asyncio.to_thread(media_bridge.list_devices)
+                    await manager.send_envelope(
+                        client,
+                        "workspace_state",
+                        {
+                            **devs,
+                            **extras_bridge.snapshot(),
+                            "active_window": get_active_window_title(),
+                        },
+                    )
+                except Exception as exc:
+                    logger.warning("Initial workspace_state push failed: %s", exc)
 
             while True:
                 raw = await websocket.receive_json()
@@ -732,7 +750,7 @@ def create_app(
 
                     # Execute allowlisted shortcut on PC (ID-only from phone; never raw strings).
                     dry_run = os.environ.get("DESKDOCK_DRY_RUN_ACTIONS") == "1"
-                    ok, action_msg = execute_shortcut(shortcut, dry_run=dry_run)
+                    ok, action_msg = await asyncio.to_thread(execute_shortcut, shortcut, dry_run=dry_run)
 
                     pressed_state: bool | None = None
                     if ok and shortcut.get("toggle"):
@@ -881,6 +899,12 @@ def create_app(
             @app.get("/pair", include_in_schema=False)
             async def serve_pair_bridge() -> FileResponse:
                 return FileResponse(pair_html)
+
+        favicon_png = dist_dir / "favicon.png"
+        if favicon_png.is_file():
+            @app.get("/favicon.png", include_in_schema=False)
+            async def serve_favicon() -> FileResponse:
+                return FileResponse(favicon_png, media_type="image/png")
 
     app.state.dist_dir = dist_dir
     return app

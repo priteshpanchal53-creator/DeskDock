@@ -1,0 +1,14 @@
+[package]
+name = "deskdock-installer"
+version = "0.2.0"
+description = "Custom Amber Studio installer for DeskDock Studio"
+authors = ["DeskDock"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["image-png", "custom-protocol"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

@@ -1,0 +1,761 @@
+{
+  "duration_s": 60.0,
+  "words": [
+    {
+      "id": "w0",
+      "seg": "intro",
+      "text": "Meet",
+      "start": 0.767,
+      "end": 1.069
+    },
+    {
+      "id": "w1",
+      "seg": "intro",
+      "text": "DeskDock",
+      "start": 1.083,
+      "end": 1.757
+    },
+    {
+      "id": "w2",
+      "seg": "intro",
+      "text": "Built",
+      "start": 2.152,
+      "end": 2.441
+    },
+    {
+      "id": "w3",
+      "seg": "intro",
+      "text": "for",
+      "start": 2.455,
+      "end": 2.565
+    },
+    {
+      "id": "w4",
+      "seg": "intro",
+      "text": "your",
+      "start": 2.579,
+      "end": 2.689
+    },
+    {
+      "id": "w5",
+      "seg": "intro",
+      "text": "desk",
+      "start": 2.702,
+      "end": 3.17
+    },
+    {
+      "id": "w6",
+      "seg": "reborn",
+      "text": "Turn",
+      "start": 4.31,
+      "end": 4.647
+    },
+    {
+      "id": "w7",
+      "seg": "reborn",
+      "text": "any",
+      "start": 4.66,
+      "end": 4.803
+    },
+    {
+      "id": "w8",
+      "seg": "reborn",
+      "text": "spare",
+      "start": 4.816,
+      "end": 5.128
+    },
+    {
+      "id": "w9",
+      "seg": "reborn",
+      "text": "Android",
+      "start": 5.14,
+      "end": 5.582
+    },
+    {
+      "id": "w10",
+      "seg": "reborn",
+      "text": "phone",
+      "start": 5.595,
+      "end": 5.919
+    },
+    {
+      "id": "w11",
+      "seg": "reborn",
+      "text": "into",
+      "start": 5.932,
+      "end": 6.204
+    },
+    {
+      "id": "w12",
+      "seg": "reborn",
+      "text": "a",
+      "start": 6.218,
+      "end": 6.298
+    },
+    {
+      "id": "w13",
+      "seg": "reborn",
+      "text": "frosted-glass",
+      "start": 6.308,
+      "end": 7.126
+    },
+    {
+      "id": "w14",
+      "seg": "reborn",
+      "text": "Windows",
+      "start": 7.139,
+      "end": 7.541
+    },
+    {
+      "id": "w15",
+      "seg": "reborn",
+      "text": "companion",
+      "start": 7.554,
+      "end": 8.112
+    },
+    {
+      "id": "w16",
+      "seg": "pet",
+      "text": "A",
+      "start": 10.108,
+      "end": 10.26
+    },
+    {
+      "id": "w17",
+      "seg": "pet",
+      "text": "live",
+      "start": 10.273,
+      "end": 10.577
+    },
+    {
+      "id": "w18",
+      "seg": "pet",
+      "text": "desk",
+      "start": 10.59,
+      "end": 10.856
+    },
+    {
+      "id": "w19",
+      "seg": "pet",
+      "text": "pet",
+      "start": 10.869,
+      "end": 11.047
+    },
+    {
+      "id": "w20",
+      "seg": "pet",
+      "text": "reacts",
+      "start": 11.059,
+      "end": 11.478
+    },
+    {
+      "id": "w21",
+      "seg": "pet",
+      "text": "to",
+      "start": 11.491,
+      "end": 11.58
+    },
+    {
+      "id": "w22",
+      "seg": "pet",
+      "text": "everything",
+      "start": 11.592,
+      "end": 12.138
+    },
+    {
+      "id": "w23",
+      "seg": "pet",
+      "text": "idle",
+      "start": 12.481,
+      "end": 12.773
+    },
+    {
+      "id": "w24",
+      "seg": "pet",
+      "text": "typing",
+      "start": 13.039,
+      "end": 13.534
+    },
+    {
+      "id": "w25",
+      "seg": "pet",
+      "text": "gaming",
+      "start": 13.762,
+      "end": 14.168
+    },
+    {
+      "id": "w26",
+      "seg": "pet",
+      "text": "or",
+      "start": 14.283,
+      "end": 14.363
+    },
+    {
+      "id": "w27",
+      "seg": "pet",
+      "text": "high",
+      "start": 14.359,
+      "end": 14.562
+    },
+    {
+      "id": "w28",
+      "seg": "pet",
+      "text": "load",
+      "start": 14.575,
+      "end": 14.968
+    },
+    {
+      "id": "w29",
+      "seg": "system",
+      "text": "Monitor",
+      "start": 15.756,
+      "end": 16.169
+    },
+    {
+      "id": "w30",
+      "seg": "system",
+      "text": "CPU",
+      "start": 16.181,
+      "end": 16.807
+    },
+    {
+      "id": "w31",
+      "seg": "system",
+      "text": "GPU",
+      "start": 17.095,
+      "end": 17.708
+    },
+    {
+      "id": "w32",
+      "seg": "system",
+      "text": "RAM",
+      "start": 18.008,
+      "end": 18.358
+    },
+    {
+      "id": "w33",
+      "seg": "system",
+      "text": "storage",
+      "start": 18.696,
+      "end": 19.172
+    },
+    {
+      "id": "w34",
+      "seg": "system",
+      "text": "and",
+      "start": 19.447,
+      "end": 19.535
+    },
+    {
+      "id": "w35",
+      "seg": "system",
+      "text": "network",
+      "start": 19.547,
+      "end": 19.872
+    },
+    {
+      "id": "w36",
+      "seg": "system",
+      "text": "live",
+      "start": 19.885,
+      "end": 20.223
+    },
+    {
+      "id": "w37",
+      "seg": "system",
+      "text": "Zero",
+      "start": 20.582,
+      "end": 21.008
+    },
+    {
+      "id": "w38",
+      "seg": "system",
+      "text": "temperatures",
+      "start": 21.02,
+      "end": 21.746
+    },
+    {
+      "id": "w39",
+      "seg": "controls",
+      "text": "Trigger",
+      "start": 22.133,
+      "end": 22.474
+    },
+    {
+      "id": "w40",
+      "seg": "controls",
+      "text": "shortcuts",
+      "start": 22.487,
+      "end": 23.081
+    },
+    {
+      "id": "w41",
+      "seg": "controls",
+      "text": "launch",
+      "start": 23.384,
+      "end": 23.675
+    },
+    {
+      "id": "w42",
+      "seg": "controls",
+      "text": "apps",
+      "start": 23.687,
+      "end": 24.041
+    },
+    {
+      "id": "w43",
+      "seg": "controls",
+      "text": "control",
+      "start": 24.231,
+      "end": 24.622
+    },
+    {
+      "id": "w44",
+      "seg": "controls",
+      "text": "media",
+      "start": 24.635,
+      "end": 25.014
+    },
+    {
+      "id": "w45",
+      "seg": "controls",
+      "text": "trackpad",
+      "start": 25.292,
+      "end": 25.949
+    },
+    {
+      "id": "w46",
+      "seg": "controls",
+      "text": "and",
+      "start": 26.214,
+      "end": 26.328
+    },
+    {
+      "id": "w47",
+      "seg": "controls",
+      "text": "Discord",
+      "start": 26.341,
+      "end": 26.77
+    },
+    {
+      "id": "w48",
+      "seg": "controls",
+      "text": "in",
+      "start": 26.783,
+      "end": 26.871
+    },
+    {
+      "id": "w49",
+      "seg": "controls",
+      "text": "one",
+      "start": 26.884,
+      "end": 27.061
+    },
+    {
+      "id": "w50",
+      "seg": "controls",
+      "text": "tap",
+      "start": 27.074,
+      "end": 27.402
+    },
+    {
+      "id": "w51",
+      "seg": "ai",
+      "text": "Watch",
+      "start": 28.011,
+      "end": 28.323
+    },
+    {
+      "id": "w52",
+      "seg": "ai",
+      "text": "local",
+      "start": 28.336,
+      "end": 28.702
+    },
+    {
+      "id": "w53",
+      "seg": "ai",
+      "text": "AI",
+      "start": 28.715,
+      "end": 29.014
+    },
+    {
+      "id": "w54",
+      "seg": "ai",
+      "text": "quotas",
+      "start": 29.027,
+      "end": 29.458
+    },
+    {
+      "id": "w55",
+      "seg": "ai",
+      "text": "and",
+      "start": 29.471,
+      "end": 29.575
+    },
+    {
+      "id": "w56",
+      "seg": "ai",
+      "text": "approve",
+      "start": 29.588,
+      "end": 30.044
+    },
+    {
+      "id": "w57",
+      "seg": "ai",
+      "text": "tool",
+      "start": 30.058,
+      "end": 30.357
+    },
+    {
+      "id": "w58",
+      "seg": "ai",
+      "text": "calls",
+      "start": 30.37,
+      "end": 30.67
+    },
+    {
+      "id": "w59",
+      "seg": "ai",
+      "text": "right",
+      "start": 30.683,
+      "end": 30.879
+    },
+    {
+      "id": "w60",
+      "seg": "ai",
+      "text": "from",
+      "start": 30.892,
+      "end": 31.035
+    },
+    {
+      "id": "w61",
+      "seg": "ai",
+      "text": "your",
+      "start": 31.048,
+      "end": 31.153
+    },
+    {
+      "id": "w62",
+      "seg": "ai",
+      "text": "desk",
+      "start": 31.166,
+      "end": 31.596
+    },
+    {
+      "id": "w63",
+      "seg": "panel",
+      "text": "Build",
+      "start": 33.41,
+      "end": 33.76
+    },
+    {
+      "id": "w64",
+      "seg": "panel",
+      "text": "every",
+      "start": 33.785,
+      "end": 34.019
+    },
+    {
+      "id": "w65",
+      "seg": "panel",
+      "text": "screen",
+      "start": 34.031,
+      "end": 34.381
+    },
+    {
+      "id": "w66",
+      "seg": "panel",
+      "text": "in",
+      "start": 34.394,
+      "end": 34.474
+    },
+    {
+      "id": "w67",
+      "seg": "panel",
+      "text": "the",
+      "start": 34.459,
+      "end": 34.539
+    },
+    {
+      "id": "w68",
+      "seg": "panel",
+      "text": "browser",
+      "start": 34.55,
+      "end": 35.003
+    },
+    {
+      "id": "w69",
+      "seg": "panel",
+      "text": "Control",
+      "start": 35.016,
+      "end": 35.417
+    },
+    {
+      "id": "w70",
+      "seg": "panel",
+      "text": "Panel",
+      "start": 35.43,
+      "end": 35.78
+    },
+    {
+      "id": "w71",
+      "seg": "panel",
+      "text": "on",
+      "start": 35.793,
+      "end": 35.873
+    },
+    {
+      "id": "w72",
+      "seg": "panel",
+      "text": "a",
+      "start": 35.883,
+      "end": 35.963
+    },
+    {
+      "id": "w73",
+      "seg": "panel",
+      "text": "twelve-by-twelve",
+      "start": 35.948,
+      "end": 36.932
+    },
+    {
+      "id": "w74",
+      "seg": "panel",
+      "text": "grid",
+      "start": 36.945,
+      "end": 37.308
+    },
+    {
+      "id": "w75",
+      "seg": "themes",
+      "text": "Tune",
+      "start": 39.708,
+      "end": 39.987
+    },
+    {
+      "id": "w76",
+      "seg": "themes",
+      "text": "glass",
+      "start": 40.0,
+      "end": 40.356
+    },
+    {
+      "id": "w77",
+      "seg": "themes",
+      "text": "blur",
+      "start": 40.369,
+      "end": 40.687
+    },
+    {
+      "id": "w78",
+      "seg": "themes",
+      "text": "opacity",
+      "start": 41.068,
+      "end": 41.754
+    },
+    {
+      "id": "w79",
+      "seg": "themes",
+      "text": "and",
+      "start": 41.971,
+      "end": 42.098
+    },
+    {
+      "id": "w80",
+      "seg": "themes",
+      "text": "accents",
+      "start": 42.11,
+      "end": 42.632
+    },
+    {
+      "id": "w81",
+      "seg": "themes",
+      "text": "synced",
+      "start": 42.886,
+      "end": 43.229
+    },
+    {
+      "id": "w82",
+      "seg": "themes",
+      "text": "live",
+      "start": 43.242,
+      "end": 43.585
+    },
+    {
+      "id": "w83",
+      "seg": "themes",
+      "text": "over",
+      "start": 43.598,
+      "end": 43.788
+    },
+    {
+      "id": "w84",
+      "seg": "themes",
+      "text": "WebSocket",
+      "start": 43.801,
+      "end": 44.424
+    },
+    {
+      "id": "w85",
+      "seg": "connect",
+      "text": "Pair",
+      "start": 46.107,
+      "end": 46.347
+    },
+    {
+      "id": "w86",
+      "seg": "connect",
+      "text": "over",
+      "start": 46.359,
+      "end": 46.611
+    },
+    {
+      "id": "w87",
+      "seg": "connect",
+      "text": "Wi-Fi",
+      "start": 46.624,
+      "end": 47.103
+    },
+    {
+      "id": "w88",
+      "seg": "connect",
+      "text": "with",
+      "start": 47.116,
+      "end": 47.267
+    },
+    {
+      "id": "w89",
+      "seg": "connect",
+      "text": "pinned",
+      "start": 47.28,
+      "end": 47.532
+    },
+    {
+      "id": "w90",
+      "seg": "connect",
+      "text": "TLS",
+      "start": 47.545,
+      "end": 48.15
+    },
+    {
+      "id": "w91",
+      "seg": "connect",
+      "text": "or",
+      "start": 48.163,
+      "end": 48.314
+    },
+    {
+      "id": "w92",
+      "seg": "connect",
+      "text": "USB",
+      "start": 48.327,
+      "end": 49.008
+    },
+    {
+      "id": "w93",
+      "seg": "connect",
+      "text": "Multiple",
+      "start": 49.371,
+      "end": 49.862
+    },
+    {
+      "id": "w94",
+      "seg": "connect",
+      "text": "phones",
+      "start": 49.875,
+      "end": 50.38
+    },
+    {
+      "id": "w95",
+      "seg": "connect",
+      "text": "completely",
+      "start": 50.481,
+      "end": 50.972
+    },
+    {
+      "id": "w96",
+      "seg": "connect",
+      "text": "local",
+      "start": 50.985,
+      "end": 51.376
+    },
+    {
+      "id": "w97",
+      "seg": "privacy",
+      "text": "No",
+      "start": 52.712,
+      "end": 52.962
+    },
+    {
+      "id": "w98",
+      "seg": "privacy",
+      "text": "cloud",
+      "start": 52.975,
+      "end": 53.475
+    },
+    {
+      "id": "w99",
+      "seg": "privacy",
+      "text": "No",
+      "start": 53.854,
+      "end": 54.104
+    },
+    {
+      "id": "w100",
+      "seg": "privacy",
+      "text": "accounts",
+      "start": 54.117,
+      "end": 54.683
+    },
+    {
+      "id": "w101",
+      "seg": "privacy",
+      "text": "No",
+      "start": 55.065,
+      "end": 55.315
+    },
+    {
+      "id": "w102",
+      "seg": "privacy",
+      "text": "telemetry",
+      "start": 55.328,
+      "end": 55.96
+    },
+    {
+      "id": "w103",
+      "seg": "outro",
+      "text": "DeskDock",
+      "start": 56.365,
+      "end": 57.095
+    },
+    {
+      "id": "w104",
+      "seg": "outro",
+      "text": "Your",
+      "start": 57.484,
+      "end": 57.714
+    },
+    {
+      "id": "w105",
+      "seg": "outro",
+      "text": "desk",
+      "start": 57.728,
+      "end": 58.134
+    },
+    {
+      "id": "w106",
+      "seg": "outro",
+      "text": "your",
+      "start": 58.418,
+      "end": 58.512
+    },
+    {
+      "id": "w107",
+      "seg": "outro",
+      "text": "design",
+      "start": 58.526,
+      "end": 58.986
+    }
+  ]
+}

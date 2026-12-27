@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DeskDock Studio</title>
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: #0A0D12;
+        color: #F4F4F6;
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        overflow: hidden;
+        user-select: none;
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(circle at 50% 48%, rgba(28, 22, 14, 0.96) 0%, #0A0D12 58%, #07090D 100%);
+      }
+      .halo {
+        position: absolute;
+        width: 340px;
+        height: 340px;
+        border-radius: 999px;
+        background: radial-gradient(circle, rgba(245, 158, 11, 0.28) 0%, rgba(245, 158, 11, 0.08) 42%, transparent 70%);
+        filter: blur(22px);
+        animation: pulse 1.8s ease-in-out infinite;
+      }
+      .hero {
+        position: fixed;
+        width: 104px;
+        height: 104px;
+        left: calc(50% - 52px);
+        top: calc(50% - 52px);
+        border-radius: 28px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        box-shadow: 0 24px 64px -14px rgba(0, 0, 0, 0.85), 0 0 42px -10px rgba(245, 158, 11, 0.55);
+      }
+      .hero img {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: cover;
+      }
+      .wordmark {
+        position: fixed;
+        left: 50%;
+        top: calc(50% + 76px);
+        transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+      }
+      .title {
+        font-size: 23px;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+      }
+      .sub {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.24em;
+        color: #F59E0B;
+      }
+      .status {
+        position: fixed;
+        left: 50%;
+        bottom: 34px;
+        transform: translateX(-50%);
+        font-size: 12px;
+        color: rgba(244, 244, 246, 0.52);
+      }
+      .err {
+        position: fixed;
+        left: 50%;
+        bottom: 14px;
+        transform: translateX(-50%);
+        color: #FB7185;
+        font-size: 12px;
+        display: none;
+        white-space: nowrap;
+      }
+      @keyframes pulse {
+        0%, 100% { transform: scale(0.92); opacity: 0.65; }
+        50% { transform: scale(1.06); opacity: 1; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="halo"></div>
+      <div class="hero"><img src="./logo.png" alt="DeskDock" /></div>
+      <div class="wordmark">
+        <div class="title">DeskDock</div>
+        <div class="sub">STUDIO</div>
+      </div>
+      <div class="status" id="status">Starting companion service…</div>
+      <div class="err" id="err"></div>
+    </div>
+    <script>
+      const HEALTH = 'http://127.0.0.1:8420/health';
+      const PANEL = 'http://127.0.0.1:8420/panel?intro=1';
+      let tries = 0;
+      async function poll() {
+        tries += 1;
+        try {
+          const res = await fetch(HEALTH, { cache: 'no-store' });
+          if (res.ok) {
+            window.location.replace(PANEL);
+            return;
+          }
+        } catch {
+          // Wait for bundled sidecar service to finish booting
+        }
+        if (tries > 120) {
+          document.getElementById('status').textContent = 'Still starting…';
+          const err = document.getElementById('err');
+          err.style.display = 'block';
+          err.textContent = 'Could not reach 127.0.0.1:8420 — check antivirus or firewall.';
+        }
+        window.setTimeout(poll, 120);
+      }
+      poll();
+    </script>
+  </body>
+</html>

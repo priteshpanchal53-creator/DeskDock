@@ -1,4 +1,4 @@
-import { GlassPanel } from '@shared/components';
+import { BrandLogo, GlassPanel } from '@shared/components';
 import { Icon } from '@shared/icons';
 import type { PublicShortcut } from '@shared/types';
 
@@ -23,8 +23,8 @@ export function AppsScreen({ apps, pressedStates, onAction }: AppsScreenProps) {
           gap: 'var(--space-gutter-md)',
         }}
       >
-        <div className="dd-icon-box dd-glass-control" style={{ width: 56, height: 56 }}>
-          <Icon name="apps" size={28} />
+        <div className="dd-tile-pedestal" style={{ width: 64, height: 64, color: 'var(--color-accent)' }}>
+          <Icon name="apps" size={30} />
         </div>
         <h2 className="dd-headline-md">No Apps Added Yet</h2>
         <p className="dd-body-md dd-muted" style={{ maxWidth: 420 }}>
@@ -35,7 +35,7 @@ export function AppsScreen({ apps, pressedStates, onAction }: AppsScreenProps) {
   }
 
   return (
-    <div className="dd-shortcuts-grid" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+    <div className="dd-shortcuts-grid dd-apps-scroll" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
       {enabledApps.map((app) => {
         const pressed = Boolean(pressedStates[app.id]);
         return (
@@ -45,10 +45,10 @@ export function AppsScreen({ apps, pressedStates, onAction }: AppsScreenProps) {
             className={`dd-shortcut-tile ${pressed ? 'dd-glass-tile-pressed' : 'dd-glass-tile'}`}
             onClick={() => onAction(app.id)}
           >
-            <span style={pressed ? { color: 'var(--color-accent)', display: 'inline-flex' } : { display: 'inline-flex' }}>
-              <Icon name={app.icon} size={30} />
+            <span className="dd-tile-pedestal" style={{ color: pressed ? 'var(--color-accent)' : 'var(--color-on-surface)' }}>
+              <BrandLogo id={app.id} label={app.label} fallbackIcon={app.icon} size={32} />
             </span>
-            <span className="dd-title-md dd-truncate" style={{ maxWidth: '100%' }}>
+            <span className="dd-title-md dd-truncate" style={{ maxWidth: '100%', fontWeight: 600 }}>
               {app.label}
             </span>
           </button>

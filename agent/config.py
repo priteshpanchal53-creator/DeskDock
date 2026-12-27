@@ -20,7 +20,7 @@ from .schemas import PublicShortcut, utc_now_iso
 DEFAULT_HOST = "127.0.0.1"  # Control Panel stays strictly on localhost.
 DEFAULT_PORT = 8420
 DEFAULT_PHONE_PORT = 8421
-DEFAULT_UPDATE_INTERVAL_MS = 250
+DEFAULT_UPDATE_INTERVAL_MS = 50
 DEV_DEVICE_ID = "dev_local_phase1"
 
 
@@ -187,8 +187,8 @@ def default_layout() -> dict[str, Any]:
 def default_theme() -> dict[str, Any]:
     return {
         "schema_version": 1,
-        "preset": "charcoal-glass",
-        "accent_token": "accent-teal",
+        "preset": "amber-studio",
+        "accent_token": "accent-amber",
         "glass_blur_px": 24,
         "glass_opacity": 0.09,
         "glass_border_highlight": 0.26,
@@ -233,6 +233,7 @@ def default_shortcuts() -> dict[str, Any]:
             {"id": "media_next", "label": "Next Track", "icon": "arrow_up", "type": "system", "enabled": True, "toggle": False, "command": "media_next"},
             {"id": "discord_mute", "label": "Discord Mute", "icon": "mic", "type": "hotkey", "enabled": True, "toggle": True, "keys": ["ctrl", "shift", "m"]},
             {"id": "discord_deafen", "label": "Discord Deafen", "icon": "volume_x", "type": "hotkey", "enabled": True, "toggle": True, "keys": ["ctrl", "shift", "d"]},
+            {"id": "discord_leave", "label": "Discord Leave Call", "icon": "volume_x", "type": "hotkey", "enabled": True, "toggle": False, "keys": ["ctrl", "shift", "l"]},
             {"id": "file_explorer", "label": "File Explorer", "icon": "folder", "type": "hotkey", "enabled": True, "toggle": False, "keys": ["win", "e"]},
             {"id": "settings", "label": "Settings", "icon": "settings", "type": "hotkey", "enabled": True, "toggle": False, "keys": ["win", "i"]},
             {"id": "copy_link", "label": "Copy Link", "icon": "link", "type": "hotkey", "enabled": True, "toggle": False, "keys": ["ctrl", "c"]},
@@ -289,6 +290,15 @@ class AgentConfig:
             self.settings["phone_port"] = DEFAULT_PHONE_PORT
             _atomic_write_json(self.data_dir / "settings.json", self.settings)
         self.shortcuts_doc: dict[str, Any] = _load_or_init(self.data_dir / "shortcuts.json", default_shortcuts)
+        # Ensure newly added built-in shortcuts (e.g. Discord & media keys) exist in legacy shortcuts.json
+        existing_ids = {str(s.get("id")) for s in self.shortcuts_doc.get("shortcuts", []) if isinstance(s, dict)}
+        added_defaults = False
+        for default_sc in default_shortcuts().get("shortcuts", []):
+            if str(default_sc.get("id")) not in existing_ids:
+                self.shortcuts_doc.setdefault("shortcuts", []).append(default_sc)
+                added_defaults = True
+        if added_defaults:
+            _atomic_write_json(self.data_dir / "shortcuts.json", self.shortcuts_doc)
         self.devices_doc: dict[str, Any] = _load_or_init(self.data_dir / "devices.json", self._default_devices)
         self.ai_config: dict[str, Any] = _load_or_init(self.data_dir / "ai_config.json", default_ai_config)
 

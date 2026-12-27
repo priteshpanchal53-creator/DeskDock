@@ -32,21 +32,103 @@ export interface DeskDockWsHandlers {
   onError?: (err: ErrorPayload) => void;
 }
 
-const ACCENT_VAR_MAP: Record<ThemeConfig['accent_token'], { fg: string; on: string }> = {
-  'accent-teal': { fg: 'var(--color-accent-teal)', on: 'var(--color-on-teal)' },
-  'accent-amber': { fg: 'var(--color-accent-amber)', on: 'var(--color-on-amber)' },
-  'on-surface': { fg: 'var(--color-on-surface)', on: 'var(--color-charcoal-bg)' },
-  'warning-red': { fg: 'var(--color-warning-red)', on: 'var(--color-on-warning-red)' },
+const ACCENT_VAR_MAP: Record<ThemeConfig['accent_token'], { fg: string; on: string; rgb: string }> = {
+  'accent-amber': { fg: 'var(--color-accent-amber)', on: 'var(--color-on-amber)', rgb: '245, 158, 11' },
+  'accent-teal': { fg: 'var(--color-accent-teal)', on: 'var(--color-on-teal)', rgb: '96, 165, 250' },
+  'accent-emerald': { fg: 'var(--color-accent-emerald)', on: 'var(--color-on-emerald)', rgb: '52, 211, 153' },
+  'accent-cyan': { fg: 'var(--color-accent-cyan)', on: 'var(--color-on-cyan)', rgb: '34, 211, 238' },
+  'accent-violet': { fg: 'var(--color-accent-violet)', on: 'var(--color-on-violet)', rgb: '167, 139, 250' },
+  'accent-rose': { fg: 'var(--color-accent-rose)', on: 'var(--color-on-rose)', rgb: '244, 114, 182' },
+  'accent-lime': { fg: 'var(--color-accent-lime)', on: 'var(--color-on-lime)', rgb: '163, 230, 53' },
+  'accent-orange': { fg: 'var(--color-accent-orange)', on: 'var(--color-on-orange)', rgb: '251, 146, 60' },
+  'on-surface': { fg: 'var(--color-on-surface)', on: 'var(--color-charcoal-bg)', rgb: '244, 244, 246' },
+  'warning-red': { fg: 'var(--color-warning-red)', on: 'var(--color-on-warning-red)', rgb: '251, 113, 133' },
 };
+
+const LIQUID_FILTER_ID = 'dd-dark-liquid-refract';
+let liquidFilterMounted = false;
+
+/**
+ * Inject ONE shared Snell's-law squircle displacement filter for the optional dark
+ * Liquid Glass mode (`data-ui-style="liquid-glass"`). Runs once on demand — zero per-card canvas cost.
+ */
+function ensureDarkLiquidGlassFilter(): void {
+  if (liquidFilterMounted || typeof document === 'undefined') return;
+  if (document.getElementById(LIQUID_FILTER_ID)) {
+    liquidFilterMounted = true;
+    return;
+  }
+  try {
+    const size = 128;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const img = ctx.createImageData(size, size);
+    const half = size / 2;
+    const r = 26;
+    const bevel = 18;
+    for (let y = 0; y < size; y += 1) {
+      const py = y - half + 0.5;
+      for (let x = 0; x < size; x += 1) {
+        const px = x - half + 0.5;
+        const qx = Math.abs(px) - half + r;
+        const qy = Math.abs(py) - half + r;
+        const outside = Math.hypot(Math.max(qx, 0), Math.max(qy, 0));
+        const inside = Math.min(Math.max(qx, qy), 0);
+        const dist = inside + outside - r;
+        const i = (y * size + x) << 2;
+        if (dist >= 0 || dist < -bevel) {
+          img.data[i] = 128;
+          img.data[i + 1] = 128;
+          img.data[i + 2] = 128;
+          img.data[i + 3] = 255;
+          continue;
+        }
+        // Smooth optical edge curve toward outer rim
+        const t = 1 - -dist / bevel;
+        const mag = Math.sin(t * Math.PI * 0.5) * t;
+        const gx = qx > 0 ? Math.sign(px) * qx : (Math.abs(px) > Math.abs(py) ? Math.sign(px) : 0);
+        const gy = qy > 0 ? Math.sign(py) * qy : (Math.abs(py) >= Math.abs(px) ? Math.sign(py) : 0);
+        const len = Math.hypot(gx, gy) || 1;
+        const dx = (gx / len) * mag;
+        const dy = (gy / len) * mag;
+        img.data[i] = Math.max(0, Math.min(255, Math.round(128 + dx * 112)));
+        img.data[i + 1] = Math.max(0, Math.min(255, Math.round(128 + dy * 112)));
+        img.data[i + 2] = 128;
+        img.data[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const dataUrl = canvas.toDataURL('image/png');
+    const host = document.createElement('div');
+    host.setAttribute('aria-hidden', 'true');
+    host.style.cssText = 'position:fixed;width:0;height:0;overflow:hidden;pointer-events:none;z-index:-1;';
+    host.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;width:0;height:0"><filter id="${LIQUID_FILTER_ID}" color-interpolation-filters="sRGB" x="-6%" y="-6%" width="112%" height="112%"><feImage href="${dataUrl}" x="0" y="0" width="100%" height="100%" result="map" preserveAspectRatio="none"/><feDisplacementMap in="SourceGraphic" in2="map" scale="26" xChannelSelector="R" yChannelSelector="G" result="dispR"/><feColorMatrix in="dispR" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="red"/><feDisplacementMap in="SourceGraphic" in2="map" scale="20" xChannelSelector="R" yChannelSelector="G" result="dispG"/><feColorMatrix in="dispG" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="green"/><feDisplacementMap in="SourceGraphic" in2="map" scale="14" xChannelSelector="R" yChannelSelector="G" result="dispB"/><feColorMatrix in="dispB" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="blue"/><feBlend in="red" in2="green" mode="screen" result="rg"/><feBlend in="rg" in2="blue" mode="screen" result="rgb"/><feGaussianBlur in="rgb" stdDeviation="0.45"/></filter></svg>`;
+    document.body.appendChild(host);
+    liquidFilterMounted = true;
+  } catch {
+    // Graceful fallback to CSS frosted refraction.
+  }
+}
 
 /** Apply a ThemeConfig live to CSS custom properties on `document.documentElement`. */
 export function applyThemeToDocument(theme: ThemeConfig, target: HTMLElement = document.documentElement): void {
+  const uiStyle = theme.ui_style === 'liquid-glass' ? 'liquid-glass' : 'obsidian';
   target.setAttribute('data-theme-preset', theme.preset);
   target.setAttribute('data-glass-fallback', theme.glass_fallback ? 'true' : 'false');
+  target.setAttribute('data-ui-style', uiStyle);
+  target.setAttribute('data-oled-protection', theme.oled_protection === false ? 'false' : 'true');
+  target.setAttribute('data-oled-dim-min', String(theme.oled_dim_minutes ?? 5));
+  if (uiStyle === 'liquid-glass') {
+    ensureDarkLiquidGlassFilter();
+  }
 
-  const accent = ACCENT_VAR_MAP[theme.accent_token] ?? ACCENT_VAR_MAP['accent-teal'];
+  const accent = ACCENT_VAR_MAP[theme.accent_token] ?? ACCENT_VAR_MAP['accent-amber'];
   target.style.setProperty('--color-accent', accent.fg);
   target.style.setProperty('--color-on-accent', accent.on);
+  target.style.setProperty('--color-teal-rgb', accent.rgb);
   target.style.setProperty('--glass-blur', `${theme.glass_blur_px}px`);
   target.style.setProperty('--glass-opacity', `${theme.glass_opacity}`);
   target.style.setProperty('--glass-border-highlight', `${theme.glass_border_highlight}`);

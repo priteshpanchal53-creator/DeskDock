@@ -7,6 +7,7 @@ import {
   type RamStats,
   type StorageDriveStats,
 } from '../types';
+import { RollingDigits } from './RollingDigits';
 import { GlassPanel, GlassStrip, ProgressBar, SegmentedBar, SparklineBars } from './Primitives';
 
 /** Usage-only system widgets (strictly NO temperatures and NO fan RPM). */
@@ -31,7 +32,9 @@ export function CpuUsageCard({ cpu }: { cpu: CpuStats | null }) {
 
       <div className="dd-card-body-row">
         <div className="dd-stack-xs">
-          <span className="dd-display-xl">{Math.round(pct)}%</span>
+          <span className="dd-display-xl">
+            <RollingDigits value={Math.round(pct)} suffix="%" />
+          </span>
           <span className="dd-title-md dd-muted">
             {cpu?.clock_ghz ? `Clock: ${cpu.clock_ghz.toFixed(2)} GHz` : 'Clock: —'}
           </span>
@@ -66,7 +69,9 @@ export function GpuUsageCard({ gpu }: { gpu: GpuStats | null }) {
       {gpu ? (
         <div className="dd-stack-md">
           <div className="dd-card-body-row">
-            <span className="dd-display-xl">{Math.round(pct)}%</span>
+            <span className="dd-display-xl">
+              <RollingDigits value={Math.round(pct)} suffix="%" />
+            </span>
             <div className="dd-stack-xs">
               <span className="dd-label-sm dd-muted">VRAM USED</span>
               <span className="dd-headline-md">
@@ -98,13 +103,13 @@ export function RamUsageCard({ ram, segments = 12 }: { ram: RamStats | null; seg
           </h2>
         </div>
         <span className="dd-headline-md" style={{ color: colorVar }}>
-          {Math.round(pct)}%
+          <RollingDigits value={Math.round(pct)} suffix="%" />
         </span>
       </header>
 
       <div className="dd-stack-md">
         <div className="dd-row-sm" style={{ alignItems: 'baseline' }}>
-          <span className="dd-display-lg">{ram ? ram.used_gb.toFixed(1) : '—'}</span>
+          <span className="dd-display-lg">{ram ? <RollingDigits value={ram.used_gb} decimals={1} /> : '—'}</span>
           <span className="dd-headline-lg dd-muted">
             {ram ? `/ ${ram.total_gb.toFixed(1)} GB` : ''}
           </span>
@@ -183,7 +188,7 @@ export function NetworkStrip({ network }: { network: NetworkStats | null }) {
           </span>
           <span className="dd-label-sm dd-muted">DOWN</span>
           <span className="dd-headline-md">
-            {network ? `${network.down_mbps.toFixed(2)} Mbps` : '—'}
+            {network ? <RollingDigits value={network.down_mbps} decimals={2} suffix=" Mbps" /> : '—'}
           </span>
         </div>
 
@@ -195,7 +200,7 @@ export function NetworkStrip({ network }: { network: NetworkStats | null }) {
           </span>
           <span className="dd-label-sm dd-muted">UP</span>
           <span className="dd-headline-md">
-            {network ? `${network.up_mbps.toFixed(2)} Mbps` : '—'}
+            {network ? <RollingDigits value={network.up_mbps} decimals={2} suffix=" Mbps" /> : '—'}
           </span>
         </div>
       </div>

@@ -1,8 +1,43 @@
-# DeskDock
+# DeskDock v2 (DeskDock Studio)
 
 Turn an old Android phone into a landscape desk companion for your Windows PC — **100% free, local-only, no accounts, no cloud, no telemetry.**
 
-DeskDock pairs a lightweight Windows tray agent (with a localhost-only Web Control Panel) to one or more full-screen landscape Android phones over **Wi-Fi (HTTPS/WSS with pinned TLS)** or **USB (`adb reverse`)**.
+DeskDock v2 pairs a **standalone Tauri v2 + Rust Windows desktop app** (`DeskDock Studio`) and bundled PC agent (`DeskDockAgent.exe`) with one or more full-screen landscape Android phones over **Wi-Fi (HTTPS/WSS with pinned TLS)** or **USB (`adb reverse`)**.
+
+## What's New in Version 2
+
+### Desktop App & All-in-One Installer
+- **Standalone Tauri v2 + Rust Desktop App (`desktop/`)**: Opens natively via Windows WebView2 instead of a browser tab, with low memory footprint and zero white startup flash.
+- **Custom Amber Studio Installer (`installer/`)**: Frameless `780×520` installer (`dist\DeskDock-Studio-Setup.exe`) bundling both **DeskDock Studio** and **DeskDockAgent.exe** in one download, complete with offline `anime.js` animations.
+- **In-App Phone View Tab**: Preview the live phone UI directly inside DeskDock Studio.
+- **Cinematic Intro & Guided 8-Step UI Tour**: Smooth logo-to-brand flight with a soft-feathered radial sweep and staggered UI cascade, followed by an interactive tour covering QR code pairing.
+
+### UI Polish, Customization & Controls
+- **Liquid Glass & Amber Studio Fixes**: Fixed dark-on-dark button contrast in Liquid Glass mode (`#F4F4F6` crisp labels), added the curved **OptionWheel** preset hero in **Themes**, and removed duplicate `ALLOWLIST` badges and card clutter.
+- **Bespoke DeskDock Icons**: Redesigned core dock, brand, and widget marks as single-color `1.65px` monochrome geometric glyphs, with unified single-accent icons inside Layout Editor.
+- **Bulletproof Pointer Events Drag-and-Drop (FLIP)**: Works natively in Tauri WebView2 across **Pages**, **Shortcuts**, **PC Apps**, and **Customize Navigation Order** with live cursor tracking, smooth neighbor gliding, and drop-settle feedback (removed duplicate Up/Down chevron buttons).
+- **Shared Dock / Sidebar / Top Navbar Customizer**: Reorder or hide tabs from **Themes** — syncs automatically across Left Dock, Sidebar, and Top Navbar (`Themes` stays pinned).
+- **Custom Right-Click Page Menu & Clean Layout Editor**: Right-click any page to **Rename**, **Change Icon** (16-icon grid), **Clear page**, or **Delete page**. Removed the page-name input from the top canvas toolbar, removed trash icons from page rows, and permanently removed the **Inspector** tab so the right drawer stays strictly the **Widgets** library.
+- **Global Native Context Menu Suppression**: Blocked the default WebView2 browser menu (`Back`, `Refresh`, `Save as`, `Print`) everywhere except text inputs.
+- **4-Second Glass Undo Toast & Cleaner Empty States**: One-click **Undo** after deleting/clearing Pages, Shortcuts, or PC Apps, plus cleaner empty states (`Show all categories` recovery button in Widget Gallery).
+- **Shortcuts & PC Apps Cleanup**: Removed `HOTKEY`/`SYSTEM` badges and raw command/URI subtitles; replaced the oversized Quick Fill card with a compact **`+ Preset`** toggle inside **New Shortcut**, and filtered **PC Apps Quick Add** to show only un-added presets.
+
+### AI Quotas & Performance
+- **Auto-Activated Claude Code & Codex Quotas**: Automatically scans local `~/.claude/projects/**/*.jsonl` and `~/.codex/sessions/**/*.jsonl` logs (resiliently skipping locked rollout files) with zero manual setup.
+- **Fast In-Memory TTL Caching**: Uses lightweight in-memory caches (`_codex_cache`, `_claude_cache`, `_proc_cache`) for sub-millisecond reads without needing a separate Redis server.
+
+## What's Needed
+
+### For Users
+- **PC:** Windows 10 or Windows 11 (x64) with Microsoft Edge WebView2 Runtime (preinstalled on Windows 11).
+- **Phone:** Android device with Wi-Fi (same subnet as PC) or a data-capable USB cable with **USB debugging** enabled.
+- **Firewall:** Allow TCP port **`8421`** (Private networks) using **Allow Port 8421** in **Devices & Settings**.
+
+### For Building From Source
+- **Python 3.11+** (agent & PyInstaller)
+- **Node.js 20+** (frontend Vite build)
+- **Rust / Cargo + Visual Studio C++ Build Tools** (Tauri v2 desktop app & custom installer)
+- **Java JDK 21 + Android SDK / Android Studio** (Android APK build)
 
 ## Features
 
@@ -101,7 +136,10 @@ npm --prefix app run build
 ### Package Installable Builds
 
 ```powershell
-# Build Windows standalone tray executable -> dist\DeskDockAgent.exe
+# Build full Windows stack: frontend -> DeskDockAgent.exe -> Tauri v2 app -> custom Setup.exe
+.\desktop\build_desktop.ps1
+
+# Build Windows standalone tray executable only -> dist\DeskDockAgent.exe
 .\agent\build_exe.ps1
 
 # Build Android debug APK -> android\app\build\outputs\apk\debug\DeskDock.apk (and dist\DeskDock.apk)

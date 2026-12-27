@@ -25,3 +25,15 @@ shortcuts.json
 ai_config.json
 layout.json
 theme.json
+
+# Caches & large build/render outputs
+.cache/
+.remotion/
+desktop/src-tauri/target/
+desktop/src-tauri/binaries/
+installer/src-tauri/target/
+installer/payload/
+video/out/
+edit/*.mp4
+edit/clips_graded/
+edit/verify/

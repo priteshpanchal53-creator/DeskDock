@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "sources": {
+    "launch": "C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\video\\out\\deskdock-launch-60s.mp4"
+  },
+  "ranges": [
+    {
+      "source": "launch",
+      "start": 0.0,
+      "end": 60.0,
+      "beat": "FULL_REEL",
+      "quote": "Full 60-second DeskDock launch film recomposed to 9:16 (1080x1920@30) with bottom landscape caption strip cleanly cropped (1920x972).",
+      "reason": "User approved full 1-minute length ('go and make it 1 minute long'); clean scripted narration has zero fillers or bad takes."
+    }
+  ],
+  "grade": "none",
+  "output_base": "C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\final.mp4",
+  "hyperframes_project": "C:\\Users\\Pritesh Panchal\\Desktop\\DeskDock\\edit\\reel",
+  "total_duration_s": 60.0
+}

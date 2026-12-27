@@ -1,0 +1,96 @@
+{
+  "fps": 30,
+  "duration_s": 60,
+  "duration_frames": 1800,
+  "voice": "en-US-AndrewNeural",
+  "segments": [
+    {
+      "id": "hook1",
+      "text": "That old Android phone sitting in your drawer?",
+      "file": "audio/vo60-00-hook1.mp3",
+      "start_s": 3.4,
+      "duration_s": 2.424,
+      "end_s": 5.824
+    },
+    {
+      "id": "hook2",
+      "text": "Don't let it collect dust. Give it a second life.",
+      "file": "audio/vo60-01-hook2.mp3",
+      "start_s": 6.8,
+      "duration_s": 3.048,
+      "end_s": 9.848
+    },
+    {
+      "id": "intro",
+      "text": "Meet DeskDock. A frosted-glass desk companion built for Windows.",
+      "file": "audio/vo60-02-intro.mp3",
+      "start_s": 10.6,
+      "duration_s": 4.536,
+      "end_s": 15.136
+    },
+    {
+      "id": "home",
+      "text": "Keep a little pixel pet on your desk that reacts to everything you do.",
+      "file": "audio/vo60-03-home.mp3",
+      "start_s": 15.8,
+      "duration_s": 3.648,
+      "end_s": 19.448
+    },
+    {
+      "id": "system",
+      "text": "Monitor CPU, GPU, RAM, storage, and network speeds in real time.",
+      "file": "audio/vo60-04-system.mp3",
+      "start_s": 21.4,
+      "duration_s": 5.616,
+      "end_s": 27.016
+    },
+    {
+      "id": "shortcuts",
+      "text": "Trigger shortcuts, launch your favorite apps, and control Discord with one tap.",
+      "file": "audio/vo60-05-shortcuts.mp3",
+      "start_s": 27.6,
+      "duration_s": 4.608,
+      "end_s": 32.208
+    },
+    {
+      "id": "panel",
+      "text": "Open the Control Panel right in your browser. Drag widgets, switch pets, and customize every pixel.",
+      "file": "audio/vo60-06-panel.mp3",
+      "start_s": 34.4,
+      "duration_s": 6.096,
+      "end_s": 40.496
+    },
+    {
+      "id": "themes",
+      "text": "Pick a glass theme, tune the blur, and watch changes sync live on your phone.",
+      "file": "audio/vo60-07-themes.mp3",
+      "start_s": 41.6,
+      "duration_s": 4.536,
+      "end_s": 46.136
+    },
+    {
+      "id": "connect",
+      "text": "Connect over Wi-Fi or USB. Pair multiple phones at once with zero cloud.",
+      "file": "audio/vo60-08-connect.mp3",
+      "start_s": 47.4,
+      "duration_s": 5.256,
+      "end_s": 52.656
+    },
+    {
+      "id": "privacy",
+      "text": "No accounts. No subscriptions. No telemetry.",
+      "file": "audio/vo60-09-privacy.mp3",
+      "start_s": 52.876,
+      "duration_s": 3.912,
+      "end_s": 56.788
+    },
+    {
+      "id": "end",
+      "text": "DeskDock. Your desk, your design.",
+      "file": "audio/vo60-10-end.mp3",
+      "start_s": 57.008,
+      "duration_s": 2.904,
+      "end_s": 59.912
+    }
+  ]
+}

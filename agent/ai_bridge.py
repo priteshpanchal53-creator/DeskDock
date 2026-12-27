@@ -66,6 +66,9 @@ class AiBridge:
         self._usage_by_tool: dict[str, dict[str, Any]] = {}
         self._sessions: list[dict[str, str]] = []
         self._permissions: dict[str, PendingAiPermission] = {}
+        self._codex_cache: tuple[float, dict[str, Any] | None] = (0.0, None)
+        self._claude_cache: tuple[float, dict[str, Any] | None] = (0.0, None)
+        self._proc_cache: tuple[float, set[str]] = (0.0, set())
 
     def get_config(self) -> dict[str, Any]:
         return self._config
@@ -118,56 +121,166 @@ class AiBridge:
         return self.build_usage_payload()
 
     def _read_codex_rate_limits(self) -> dict[str, Any] | None:
-        """Read exact `rate_limits` from the latest Codex session log if present."""
+        """Read exact `rate_limits` from recent Codex session logs (cached 5s in memory)."""
+        now_mono = time.monotonic()
+        if now_mono - self._codex_cache[0] < 5.0:
+            return self._codex_cache[1]
+        result: dict[str, Any] | None = None
         sessions_dir = Path.home() / ".codex" / "sessions"
         if not sessions_dir.is_dir():
+            self._codex_cache = (now_mono, None)
             return None
         try:
-            latest = max(sessions_dir.rglob("*.jsonl"), key=lambda p: p.stat().st_mtime, default=None)
-            if not latest:
-                return None
-            lines = latest.read_text(encoding="utf-8", errors="ignore").splitlines()[-40:]
-            for line in reversed(lines):
-                if "rate_limits" not in line:
+            recent_files = sorted(
+                sessions_dir.rglob("*.jsonl"),
+                key=lambda p: p.stat().st_mtime,
+                reverse=True,
+            )[:5]
+            now = time.time()
+            for candidate in recent_files:
+                try:
+                    lines = candidate.read_text(encoding="utf-8", errors="ignore").splitlines()[-120:]
+                except Exception:
                     continue
-                obj = json.loads(line)
-                rl = obj.get("payload", {}).get("rate_limits")
-                if isinstance(rl, dict):
-                    primary = rl.get("primary") or {}
-                    secondary = rl.get("secondary") or {}
-                    p_used = primary.get("used_percent")
-                    s_used = secondary.get("used_percent")
-                    if isinstance(p_used, (int, float)) or isinstance(s_used, (int, float)):
-                        now = time.time()
-                        p_res = int(max(0, (primary.get("resets_at") or now) - now)) if isinstance(primary.get("resets_at"), (int, float)) else 0
-                        s_res = int(max(0, (secondary.get("resets_at") or now) - now)) if isinstance(secondary.get("resets_at"), (int, float)) else 0
-                        return {
-                            "session_pct": round(float(p_used or 0.0), 1),
-                            "weekly_pct": round(float(s_used or 0.0), 1),
-                            "reset_in_sec": p_res,
-                            "weekly_reset_in_sec": s_res,
-                            "updated_ago_sec": max(0, int(now - latest.stat().st_mtime)),
-                        }
+                for line in reversed(lines):
+                    if "rate_limits" not in line:
+                        continue
+                    try:
+                        obj = json.loads(line)
+                    except Exception:
+                        continue
+                    rl = obj.get("payload", {}).get("rate_limits")
+                    if isinstance(rl, dict):
+                        primary = rl.get("primary") or {}
+                        secondary = rl.get("secondary") or {}
+                        p_used = primary.get("used_percent")
+                        s_used = secondary.get("used_percent")
+                        if isinstance(p_used, (int, float)) or isinstance(s_used, (int, float)):
+                            p_res = int(max(0, (primary.get("resets_at") or now) - now)) if isinstance(primary.get("resets_at"), (int, float)) else 0
+                            s_res = int(max(0, (secondary.get("resets_at") or now) - now)) if isinstance(secondary.get("resets_at"), (int, float)) else 0
+                            result = {
+                                "session_pct": round(float(p_used or 0.0), 1),
+                                "weekly_pct": round(float(s_used or 0.0), 1),
+                                "reset_in_sec": p_res,
+                                "weekly_reset_in_sec": s_res,
+                                "updated_ago_sec": max(0, int(now - candidate.stat().st_mtime)),
+                                "plan_label": "Codex",
+                            }
+                            break
+                if result:
+                    break
+            if not result and recent_files:
+                latest = recent_files[0]
+                result = {
+                    "session_pct": 0.0,
+                    "weekly_pct": 0.0,
+                    "reset_in_sec": 0,
+                    "weekly_reset_in_sec": 0,
+                    "updated_ago_sec": max(0, int(now - latest.stat().st_mtime)),
+                    "plan_label": "Codex Local",
+                }
         except Exception:
-            pass
-        return None
+            result = None
+        self._codex_cache = (now_mono, result)
+        return result
+
+    def _read_claude_code_stats(self) -> dict[str, Any] | None:
+        """Read real local Claude Code session usage from ~/.claude/projects (cached 5s in memory)."""
+        now_mono = time.monotonic()
+        if now_mono - self._claude_cache[0] < 5.0:
+            return self._claude_cache[1]
+        projects_dir = Path.home() / ".claude" / "projects"
+        if not projects_dir.is_dir():
+            self._claude_cache = (now_mono, None)
+            return None
+        result: dict[str, Any] | None = None
+        try:
+            recent_files = sorted(
+                projects_dir.rglob("*.jsonl"),
+                key=lambda p: p.stat().st_mtime,
+                reverse=True,
+            )[:12]
+            if recent_files:
+                now = time.time()
+                five_hr_ago = now - 5 * 3600
+                seven_d_ago = now - 7 * 86400
+                tokens_5h = 0
+                tokens_7d = 0
+                oldest_5h = now
+                latest_mtime = recent_files[0].stat().st_mtime
+                for fpath in recent_files:
+                    try:
+                        lines = fpath.read_text(encoding="utf-8", errors="ignore").splitlines()[-200:]
+                    except Exception:
+                        continue
+                    for line in lines:
+                        if '"usage"' not in line and '"timestamp"' not in line:
+                            continue
+                        try:
+                            obj = json.loads(line)
+                        except Exception:
+                            continue
+                        ts_raw = obj.get("timestamp")
+                        ts_epoch = latest_mtime
+                        if isinstance(ts_raw, str):
+                            try:
+                                ts_epoch = datetime.fromisoformat(ts_raw.replace("Z", "+00:00")).timestamp()
+                            except Exception:
+                                ts_epoch = latest_mtime
+                        msg = obj.get("message") or {}
+                        usage = msg.get("usage") if isinstance(msg, dict) else None
+                        if isinstance(usage, dict):
+                            tok = (
+                                int(usage.get("input_tokens") or 0)
+                                + int(usage.get("output_tokens") or 0)
+                                + int(usage.get("cache_creation_input_tokens") or 0)
+                            )
+                            if ts_epoch >= seven_d_ago:
+                                tokens_7d += tok
+                            if ts_epoch >= five_hr_ago:
+                                tokens_5h += tok
+                                if ts_epoch < oldest_5h:
+                                    oldest_5h = ts_epoch
+                # Convert real local token totals to intuitive rolling window % (500k 5h / 5M 7d soft caps)
+                session_pct = round(min(100.0, (tokens_5h / 500_000.0) * 100.0), 1)
+                weekly_pct = round(min(100.0, (tokens_7d / 5_000_000.0) * 100.0), 1)
+                reset_5h = int(max(0, (oldest_5h + 5 * 3600) - now)) if tokens_5h > 0 else 0
+                result = {
+                    "session_pct": session_pct,
+                    "weekly_pct": weekly_pct,
+                    "reset_in_sec": reset_5h,
+                    "weekly_reset_in_sec": 0,
+                    "updated_ago_sec": max(0, int(now - latest_mtime)),
+                    "plan_label": "Claude Local",
+                    "session_count": len(recent_files),
+                }
+        except Exception:
+            result = None
+        self._claude_cache = (now_mono, result)
+        return result
 
     def _detect_local_activity(self) -> tuple[dict[str, dict[str, Any]], list[dict[str, str]]]:
-        """Detect running local AI tools and real quota logs (zero fake guesses, zero credentials read)."""
-        running: set[str] = set()
-        try:
-            for proc in psutil.process_iter(["name"]):
-                pname = str(proc.info.get("name") or "").lower()
-                if "antigravity" in pname:
-                    running.add("antigravity")
-                elif "codex" in pname:
-                    running.add("codex")
-                elif "claude" in pname:
-                    running.add("claude_code")
-        except Exception:
-            pass
+        """Detect running local AI tools and real quota logs (cached process scan, zero fake guesses)."""
+        now_mono = time.monotonic()
+        if now_mono - self._proc_cache[0] < 2.5:
+            running = self._proc_cache[1]
+        else:
+            running = set()
+            try:
+                for proc in psutil.process_iter(["name"]):
+                    pname = str(proc.info.get("name") or "").lower()
+                    if "antigravity" in pname:
+                        running.add("antigravity")
+                    elif "codex" in pname:
+                        running.add("codex")
+                    elif "claude" in pname:
+                        running.add("claude_code")
+            except Exception:
+                pass
+            self._proc_cache = (now_mono, running)
 
         codex_rl = self._read_codex_rate_limits()
+        claude_stats = self._read_claude_code_stats()
         detected: dict[str, dict[str, Any]] = {}
         sessions_out: list[dict[str, str]] = []
 
@@ -175,6 +288,17 @@ class AiBridge:
             is_running = tid in running
             if tid == "codex" and codex_rl:
                 detected[tid] = {"connected": True, "quota_available": True, **codex_rl}
+                if not is_running:
+                    sessions_out.append({"tool_id": "codex", "tool_name": "Codex", "label": "Codex session log"})
+            elif tid == "claude_code" and claude_stats:
+                detected[tid] = {"connected": True, "quota_available": True, **claude_stats}
+                if not is_running:
+                    sc = claude_stats.get("session_count", 0)
+                    sessions_out.append({
+                        "tool_id": "claude_code",
+                        "tool_name": "Claude Code",
+                        "label": f"{sc} local session{'s' if sc != 1 else ''}",
+                    })
             elif is_running:
                 detected[tid] = {
                     "connected": True,
@@ -208,7 +332,7 @@ class AiBridge:
             weekly_reset = rep.get("weekly_reset_in_sec", 0) if rep else (loc["weekly_reset_in_sec"] if loc else 0)
             burn_rate = rep["burn_rate_pct_hr"] if rep else 0.0
             updated_ago = max(0, int(now - rep["reported_at"])) if rep else (loc["updated_ago_sec"] if loc else 0)
-            plan_label = rep.get("plan_label") if rep else ("Local" if is_connected else "Offline")
+            plan_label = rep.get("plan_label") if rep else (loc.get("plan_label") if loc and loc.get("plan_label") else ("Local" if is_connected else "Offline"))
             tools_out.append(
                 {
                     "id": tid,
