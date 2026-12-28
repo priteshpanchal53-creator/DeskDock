@@ -761,7 +761,6 @@ export function LayoutEditorView({ layout, onChangeLayout }: LayoutEditorViewPro
             <span className="dd-label-lg" style={{ color: 'var(--color-on-surface)', letterSpacing: '0.08em' }}>
               PAGES
             </span>
-            <span className="dd-studio-count-badge dd-tabular-nums">{pages.length}</span>
           </div>
         </div>
 
@@ -1192,7 +1191,6 @@ export function LayoutEditorView({ layout, onChangeLayout }: LayoutEditorViewPro
           <span className="dd-label-lg" style={{ color: 'var(--color-on-surface)', letterSpacing: '0.06em' }}>
             Widgets
           </span>
-          <span className="dd-studio-count-badge dd-tabular-nums">{filteredWidgets.length}</span>
         </div>
 
         <div className="dd-studio-drawer-scroll">

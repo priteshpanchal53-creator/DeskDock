@@ -667,9 +667,9 @@ export function ThemesView({
         <GlassPanel style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14, flexShrink: 0 }}>
           <div className="dd-card-header">
             <div className="dd-stack-xs" style={{ gap: 2 }}>
-              <span className="dd-label-sm dd-muted">Customize Navigation Order</span>
+              <span className="dd-label-sm dd-muted">Navigation Order</span>
               <span style={{ fontSize: 12, color: 'var(--color-on-surface-subtle)' }}>
-                Reorder or hide tabs — syncs automatically across Left Dock, Sidebar, and Top Navbar
+                Drag to reorder across Dock, Sidebar, and Navbar
               </span>
             </div>
             <button

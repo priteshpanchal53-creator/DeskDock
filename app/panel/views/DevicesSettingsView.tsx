@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { createPortal } from 'react-dom';
 import QRCode from 'qrcode';
 import {
   BorderGlowCard,
@@ -105,37 +106,148 @@ function formatRelativeTime(iso?: string): string {
 
 export function DevicesSettingsView({ onStartTour }: DevicesSettingsViewProps) {
   const [devices, setDevices] = useState<PairedDevice[]>([]);
-  const [namedLayouts, setNamedLayouts] = useState<NamedLayoutItem[]>([]);
   const [pending, setPending] = useState<PendingRequest[]>([]);
   const [pairInfo, setPairInfo] = useState<PairInfo | null>(null);
   const [usbStatus, setUsbStatus] = useState<UsbStatus | null>(null);
   const [settings, setSettings] = useState<HostSettings | null>(null);
   const [restartNotice, setRestartNotice] = useState(false);
 
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingName, setEditingName] = useState('');
+  const [devMenu, setDevMenu] = useState<{
+    deviceId: string;
+    x: number;
+    y: number;
+    view: 'actions' | 'rename';
+  } | null>(null);
+  const [devRenameDraft, setDevRenameDraft] = useState('');
+  const devMenuRef = useRef<HTMLDivElement | null>(null);
+  const devRenameInputRef = useRef<HTMLInputElement | null>(null);
   const [usbActionNote, setUsbActionNote] = useState('');
+
+  useEffect(() => {
+    if (!devMenu) return;
+    const close = () => setDevMenu(null);
+    const onPointerDown = (e: PointerEvent) => {
+      if (devMenuRef.current && devMenuRef.current.contains(e.target as Node)) return;
+      close();
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    window.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', close);
+    window.addEventListener('scroll', close, true);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', close);
+      window.removeEventListener('scroll', close, true);
+    };
+  }, [devMenu]);
+
+  useEffect(() => {
+    if (devMenu?.view === 'rename') {
+      window.requestAnimationFrame(() => {
+        devRenameInputRef.current?.focus();
+        devRenameInputRef.current?.select();
+      });
+    }
+  }, [devMenu?.view]);
+
+  const openDeviceContextMenu = (e: ReactMouseEvent, dev: PairedDevice) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const menuW = 224;
+    const menuH = 190;
+    const x = Math.min(Math.max(8, e.clientX), window.innerWidth - menuW - 10);
+    const y = Math.min(Math.max(8, e.clientY), window.innerHeight - menuH - 10);
+    setDevRenameDraft(dev.name);
+    setDevMenu({ deviceId: dev.id, x, y, view: 'actions' });
+  };
 
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [firewallNote, setFirewallNote] = useState('');
   const [pinSecondsLeft, setPinSecondsLeft] = useState<number | null>(null);
 
+  // Opt-in GitHub Releases update checker (OFF by default to stay 100% local-only)
+  const [autoCheckUpdates, setAutoCheckUpdates] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('deskdock_auto_check_updates_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [updateChecking, setUpdateChecking] = useState(false);
+  const [updateInstalling, setUpdateInstalling] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<{
+    ok: boolean;
+    current_version: string;
+    latest_version?: string;
+    update_available?: boolean;
+    release_url?: string;
+    installer_url?: string | null;
+    message?: string;
+    error?: string;
+  } | null>(null);
+
+  const handleCheckUpdates = useCallback(async () => {
+    setUpdateChecking(true);
+    try {
+      const res = await fetch('/api/updates/check');
+      if (res.ok) {
+        setUpdateInfo((await res.json()) as typeof updateInfo);
+      } else {
+        setUpdateInfo({ ok: false, current_version: '0.2.0', error: 'Agent offline.' });
+      }
+    } catch {
+      setUpdateInfo({ ok: false, current_version: '0.2.0', error: 'Could not reach agent.' });
+    } finally {
+      setUpdateChecking(false);
+    }
+  }, []);
+
+  const handleInstallUpdate = async () => {
+    if (!updateInfo?.installer_url) return;
+    setUpdateInstalling(true);
+    try {
+      const res = await fetch('/api/updates/install', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ installer_url: updateInfo.installer_url }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { detail?: string };
+        setUpdateInfo((prev) => (prev ? { ...prev, error: body.detail || 'Download failed.' } : prev));
+      } else {
+        setUpdateInfo((prev) => (prev ? { ...prev, message: 'Installer launched — follow prompts to finish.' } : prev));
+      }
+    } catch {
+      setUpdateInfo((prev) => (prev ? { ...prev, error: 'Download failed.' } : prev));
+    } finally {
+      setUpdateInstalling(false);
+    }
+  };
+
+  useEffect(() => {
+    if (autoCheckUpdates) {
+      void handleCheckUpdates();
+    }
+  }, [autoCheckUpdates, handleCheckUpdates]);
+
   const loadAll = useCallback(async () => {
     try {
-      const [devRes, pendRes, infoRes, setRes, usbRes, layoutsRes] = await Promise.all([
+      const [devRes, pendRes, infoRes, setRes, usbRes] = await Promise.all([
         fetch('/api/devices'),
         fetch('/api/pair/pending'),
         fetch('/api/pair/info'),
         fetch('/api/settings'),
         fetch('/api/usb/status'),
-        fetch('/api/layouts'),
       ]);
       if (devRes.ok) setDevices(((await devRes.json()) as { devices: PairedDevice[] }).devices);
       if (pendRes.ok) setPending(((await pendRes.json()) as { pending: PendingRequest[] }).pending);
       if (infoRes.ok) setPairInfo((await infoRes.json()) as PairInfo);
       if (setRes.ok) setSettings((await setRes.json()) as HostSettings);
       if (usbRes.ok) setUsbStatus((await usbRes.json()) as UsbStatus);
-      if (layoutsRes.ok) setNamedLayouts(((await layoutsRes.json()) as { layouts: NamedLayoutItem[] }).layouts);
     } catch {
       // Agent offline; retry on next poll.
     }
@@ -216,10 +328,10 @@ export function DevicesSettingsView({ onStartTour }: DevicesSettingsViewProps) {
     void loadAll();
   };
 
-  const handleRenameDevice = async (id: string) => {
-    const clean = editingName.trim();
+  const handleRenameDevice = async (id: string, nextName: string) => {
+    const clean = nextName.trim();
     if (!clean) {
-      setEditingId(null);
+      setDevMenu(null);
       return;
     }
     await fetch(`/api/devices/${encodeURIComponent(id)}`, {
@@ -227,16 +339,7 @@ export function DevicesSettingsView({ onStartTour }: DevicesSettingsViewProps) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: clean }),
     });
-    setEditingId(null);
-    void loadAll();
-  };
-
-  const handleAssignLayout = async (deviceId: string, layoutId: string | null) => {
-    await fetch(`/api/devices/${encodeURIComponent(deviceId)}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ layout_id: layoutId }),
-    });
+    setDevMenu(null);
     void loadAll();
   };
 
@@ -291,14 +394,6 @@ export function DevicesSettingsView({ onStartTour }: DevicesSettingsViewProps) {
     if (res.ok) setUsbStatus((await res.json()) as UsbStatus);
   };
 
-  const handleUsbInstall = async (serial: string) => {
-    setUsbActionNote('Installing DeskDock.apk over USB...');
-    const res = await fetch(`/api/usb/devices/${encodeURIComponent(serial)}/install`, { method: 'POST' });
-    const body = (await res.json()) as { message?: string; detail?: string };
-    setUsbActionNote(body.message || body.detail || 'Done');
-    window.setTimeout(() => setUsbActionNote(''), 5000);
-  };
-
   const handleUsbLaunch = async (serial: string) => {
     const res = await fetch(`/api/usb/devices/${encodeURIComponent(serial)}/launch`, { method: 'POST' });
     const body = (await res.json()) as { message?: string; detail?: string };
@@ -307,10 +402,6 @@ export function DevicesSettingsView({ onStartTour }: DevicesSettingsViewProps) {
   };
 
   const phonePort = settings?.phone_port ?? pairInfo?.phone_port ?? 8421;
-  const layoutOptions = [
-    { value: '', label: 'Shared default' },
-    ...namedLayouts.map((nl) => ({ value: nl.id, label: nl.name })),
-  ];
 
   return (
     <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 388px', gap: 22, alignItems: 'stretch', width: '100%', minHeight: 0 }}>
@@ -365,7 +456,6 @@ export function DevicesSettingsView({ onStartTour }: DevicesSettingsViewProps) {
               <h1 className="dd-headline-lg">
                 <TextReveal text="Devices & Settings" />
               </h1>
-              <p className="dd-body-md dd-muted">Manage paired phones, USB debugging, and connection modes.</p>
             </div>
             <div className="dd-row-sm">
               {onStartTour && (
@@ -378,9 +468,6 @@ export function DevicesSettingsView({ onStartTour }: DevicesSettingsViewProps) {
                   <span className="dd-label-sm">UI Tour</span>
                 </button>
               )}
-              <span className="dd-studio-count-badge dd-tabular-nums">
-                {devices.filter((d) => !d.revoked).length} ACTIVE
-              </span>
             </div>
           </div>
 
@@ -392,7 +479,13 @@ export function DevicesSettingsView({ onStartTour }: DevicesSettingsViewProps) {
           ) : (
             <div className="dd-settings-group">
               {devices.map((dev) => (
-                <div key={dev.id} className="dd-settings-row" style={{ flexWrap: 'wrap', gap: 12 }}>
+                <div
+                  key={dev.id}
+                  className="dd-settings-row"
+                  style={{ flexWrap: 'wrap', gap: 12, cursor: 'context-menu' }}
+                  onContextMenu={(e) => openDeviceContextMenu(e, dev)}
+                  title="Right-click for Rename, Revoke, or Delete"
+                >
                   <div className="dd-row-md" style={{ minWidth: 200, flex: 1 }}>
                     <span
                       className={`dd-dot ${dev.connected && !dev.revoked ? 'dd-live-dot' : ''}`}
@@ -407,38 +500,14 @@ export function DevicesSettingsView({ onStartTour }: DevicesSettingsViewProps) {
                       }}
                     />
                     <div className="dd-stack-xs" style={{ minWidth: 0 }}>
-                      {editingId === dev.id ? (
-                        <div className="dd-row-sm">
-                          <input
-                            type="text"
-                            value={editingName}
-                            onChange={(e) => setEditingName(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') void handleRenameDevice(dev.id);
-                              if (e.key === 'Escape') setEditingId(null);
-                            }}
-                            className="dd-glass-input"
-                            style={{ height: 32, padding: '0 10px', width: 170 }}
-                          />
-                          <button
-                            type="button"
-                            className="dd-glass-accent-button dd-compact-btn"
-                            style={{ height: 32, padding: '0 12px', borderRadius: 9 }}
-                            onClick={() => void handleRenameDevice(dev.id)}
-                          >
-                            <span className="dd-label-sm">Save</span>
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="dd-row-sm">
-                          <span style={{ fontSize: 14, fontWeight: 600 }}>
-                            {dev.name} <span style={{ color: 'var(--color-on-surface-muted)', fontWeight: 400 }}>({dev.model})</span>
-                          </span>
-                          <span className="dd-studio-count-badge" style={{ fontSize: 9.5 }}>
-                            {(dev.connection_type || 'wifi').toUpperCase()}
-                          </span>
-                        </div>
-                      )}
+                      <div className="dd-row-sm">
+                        <span style={{ fontSize: 14, fontWeight: 600 }}>
+                          {dev.name} <span style={{ color: 'var(--color-on-surface-muted)', fontWeight: 400 }}>({dev.model})</span>
+                        </span>
+                        <span className="dd-studio-count-badge" style={{ fontSize: 9.5 }}>
+                          {(dev.connection_type || 'wifi').toUpperCase()}
+                        </span>
+                      </div>
                       <span style={{ fontSize: 12, color: 'var(--color-on-surface-muted)' }} className="dd-tabular-nums">
                         {dev.revoked
                           ? 'Revoked'
@@ -448,75 +517,33 @@ export function DevicesSettingsView({ onStartTour }: DevicesSettingsViewProps) {
                       </span>
                     </div>
                   </div>
-
-                  <div className="dd-row-xs" style={{ flexWrap: 'wrap' }}>
-                    {!dev.revoked && (
-                      <>
-                        <GlassSelect
-                          ariaLabel={`Layout for ${dev.name}`}
-                          value={dev.layout_id || ''}
-                          onChange={(val) => void handleAssignLayout(dev.id, val ? String(val) : null)}
-                          options={layoutOptions}
-                        />
-                        <button
-                          type="button"
-                          className="dd-studio-subtle-btn"
-                          style={{ height: 34, padding: '0 11px' }}
-                          onClick={() => {
-                            setEditingId(dev.id);
-                            setEditingName(dev.name);
-                          }}
-                        >
-                          <span className="dd-label-sm">Rename</span>
-                        </button>
-                        <button
-                          type="button"
-                          className="dd-glass-danger-button dd-compact-btn"
-                          style={{ height: 34, padding: '0 11px', borderRadius: 9 }}
-                          onClick={() => void handleRevoke(dev.id)}
-                        >
-                          <span className="dd-label-sm">Revoke</span>
-                        </button>
-                      </>
-                    )}
-                    <button
-                      type="button"
-                      aria-label={`Delete ${dev.name}`}
-                      className="dd-studio-icon-btn is-danger"
-                      style={{ height: 34, width: 34 }}
-                      onClick={() => void handleDeleteDevice(dev.id)}
-                    >
-                      <Icon name="trash" size={14} />
-                    </button>
-                  </div>
                 </div>
               ))}
             </div>
           )}
         </GlassPanel>
 
-        {/* USB Mode */}
-        <GlassPanel style={{ padding: '24px 26px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div className="dd-card-header">
-            <div className="dd-row-sm">
-              <h2 className="dd-headline-md" style={{ fontSize: 18 }}>USB Mode (ADB Reverse)</h2>
-              <span
-                className="dd-studio-count-badge"
-                style={{
-                  color: usbStatus?.adb_available ? 'var(--color-load-normal)' : 'var(--color-on-surface-muted)',
-                  borderColor: usbStatus?.adb_available ? 'rgba(52, 211, 153, 0.42)' : 'rgba(255,255,255,0.14)',
-                  background: usbStatus?.adb_available ? 'rgba(52, 211, 153, 0.12)' : 'rgba(255,255,255,0.05)',
-                }}
-              >
-                {usbStatus?.adb_available ? 'ADB READY' : 'ADB NOT FOUND'}
-              </span>
+        {/* USB Mode — compact single status line when no USB cable/phone is plugged in */}
+        {usbStatus?.devices && usbStatus.devices.length > 0 ? (
+          <GlassPanel style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div className="dd-card-header">
+              <div className="dd-row-sm">
+                <h2 className="dd-headline-md" style={{ fontSize: 17 }}>USB Mode (ADB Reverse)</h2>
+                <span
+                  className="dd-studio-count-badge"
+                  style={{
+                    color: 'var(--color-load-normal)',
+                    borderColor: 'rgba(52, 211, 153, 0.42)',
+                    background: 'rgba(52, 211, 153, 0.12)',
+                  }}
+                >
+                  {usbStatus.devices.length} CONNECTED
+                </span>
+              </div>
+              <button type="button" className="dd-studio-subtle-btn" style={{ height: 30, padding: '0 12px', borderRadius: 9 }} onClick={() => void handleUsbRefresh()}>
+                <span className="dd-label-sm">Refresh</span>
+              </button>
             </div>
-            <button type="button" className="dd-studio-subtle-btn" style={{ height: 32, padding: '0 12px' }} onClick={() => void handleUsbRefresh()}>
-              <span className="dd-label-sm">Refresh</span>
-            </button>
-          </div>
-
-          {usbStatus?.devices && usbStatus.devices.length > 0 ? (
             <div className="dd-settings-group">
               {usbStatus.devices.map((u) => (
                 <div key={u.serial} className="dd-settings-row">
@@ -545,9 +572,6 @@ export function DevicesSettingsView({ onStartTour }: DevicesSettingsViewProps) {
                   </div>
                   {u.adb_state === 'device' && (
                     <div className="dd-row-xs">
-                      <button type="button" className="dd-studio-subtle-btn" style={{ height: 32, padding: '0 11px' }} onClick={() => void handleUsbInstall(u.serial)}>
-                        <span className="dd-label-sm">Install APK</span>
-                      </button>
                       <button type="button" className="dd-glass-accent-button dd-compact-btn" style={{ height: 32, padding: '0 12px', borderRadius: 9 }} onClick={() => void handleUsbLaunch(u.serial)}>
                         <span className="dd-label-sm">Launch</span>
                       </button>
@@ -556,16 +580,31 @@ export function DevicesSettingsView({ onStartTour }: DevicesSettingsViewProps) {
                 </div>
               ))}
             </div>
-          ) : (
-            <p className="dd-body-md dd-muted" style={{ fontSize: 13 }}>
-              {usbStatus?.hint ?? 'Connect a phone with USB Debugging enabled to pair over cable.'}
-            </p>
-          )}
-          {usbActionNote && <p className="dd-body-md dd-accent" style={{ fontSize: 12.5 }}>{usbActionNote}</p>}
-        </GlassPanel>
+            {usbActionNote && <p className="dd-body-md dd-accent" style={{ fontSize: 12.5 }}>{usbActionNote}</p>}
+          </GlassPanel>
+        ) : (
+          <GlassPanel style={{ padding: '12px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <div className="dd-row-sm" style={{ alignItems: 'center' }}>
+              <span
+                className="dd-dot"
+                style={{
+                  width: 7,
+                  height: 7,
+                  backgroundColor: usbStatus?.adb_available ? 'var(--color-load-normal)' : 'var(--color-on-surface-subtle)',
+                }}
+              />
+              <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--color-on-surface-muted)' }}>
+                USB: {usbStatus?.adb_available ? 'Standby' : 'ADB not found'}
+              </span>
+            </div>
+            <button type="button" className="dd-studio-subtle-btn" style={{ height: 28, padding: '0 11px', borderRadius: 8 }} onClick={() => void handleUsbRefresh()}>
+              <span className="dd-label-sm">Refresh</span>
+            </button>
+          </GlassPanel>
+        )}
 
         {/* Core Host Settings */}
-        <GlassPanel style={{ padding: '24px 26px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 16 }}>
+        <GlassPanel style={{ padding: '24px 26px', display: 'flex', flexDirection: 'column', gap: 16 }}>
           <h2 className="dd-headline-md" style={{ fontSize: 18 }}>Connection &amp; Host</h2>
 
           {restartNotice && (
@@ -574,12 +613,9 @@ export function DevicesSettingsView({ onStartTour }: DevicesSettingsViewProps) {
             </p>
           )}
 
-          <div className="dd-settings-group" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+          <div className="dd-settings-group">
             <div className="dd-settings-row">
-              <div>
-                <div style={{ fontSize: 13.5, fontWeight: 600 }}>Wi-Fi Mode (HTTPS TLS)</div>
-                <div style={{ fontSize: 11.5, color: 'var(--color-on-surface-muted)' }}>Serve pinned HTTPS API on port {phonePort}</div>
-              </div>
+              <div style={{ fontSize: 13.5, fontWeight: 600 }}>Wi-Fi Mode</div>
               <ToggleSwitch
                 checked={settings?.wifi_enabled ?? true}
                 ariaLabel="Toggle Wi-Fi Mode"
@@ -588,10 +624,7 @@ export function DevicesSettingsView({ onStartTour }: DevicesSettingsViewProps) {
             </div>
 
             <div className="dd-settings-row">
-              <div>
-                <div style={{ fontSize: 13.5, fontWeight: 600 }}>USB Mode (ADB Reverse)</div>
-                <div style={{ fontSize: 11.5, color: 'var(--color-on-surface-muted)' }}>Prefer wired cable when plugged in</div>
-              </div>
+              <div style={{ fontSize: 13.5, fontWeight: 600 }}>USB Mode</div>
               <ToggleSwitch
                 checked={settings?.usb_enabled ?? true}
                 ariaLabel="Toggle USB Mode"
@@ -600,10 +633,7 @@ export function DevicesSettingsView({ onStartTour }: DevicesSettingsViewProps) {
             </div>
 
             <div className="dd-settings-row">
-              <div>
-                <div style={{ fontSize: 13.5, fontWeight: 600 }}>Start with Windows</div>
-                <div style={{ fontSize: 11.5, color: 'var(--color-on-surface-muted)' }}>Launch automatically at sign-in</div>
-              </div>
+              <div style={{ fontSize: 13.5, fontWeight: 600 }}>Start with Windows</div>
               <ToggleSwitch
                 checked={settings?.start_with_windows ?? false}
                 ariaLabel="Toggle Start with Windows"
@@ -612,10 +642,7 @@ export function DevicesSettingsView({ onStartTour }: DevicesSettingsViewProps) {
             </div>
 
             <div className="dd-settings-row">
-              <div>
-                <div style={{ fontSize: 13.5, fontWeight: 600 }}>Telemetry Refresh Rate</div>
-                <div style={{ fontSize: 11.5, color: 'var(--color-on-surface-muted)' }}>How frequently live stats stream to phones</div>
-              </div>
+              <div style={{ fontSize: 13.5, fontWeight: 600 }}>Refresh Rate</div>
               <GlassSelect
                 ariaLabel="Update interval"
                 value={settings?.update_interval_ms ?? 50}
@@ -630,6 +657,92 @@ export function DevicesSettingsView({ onStartTour }: DevicesSettingsViewProps) {
               />
             </div>
           </div>
+        </GlassPanel>
+
+        {/* Opt-in Updates (GitHub Releases — manual or opt-in toggle) */}
+        <GlassPanel style={{ padding: '18px 24px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="dd-card-header">
+            <div className="dd-row-sm" style={{ alignItems: 'center' }}>
+              <h2 className="dd-headline-md" style={{ fontSize: 16 }}>Updates</h2>
+              <span className="dd-studio-count-badge dd-tabular-nums">
+                v{updateInfo?.current_version ?? '0.2.0'}
+              </span>
+            </div>
+            <button
+              type="button"
+              disabled={updateChecking}
+              className="dd-studio-subtle-btn"
+              style={{ height: 30, padding: '0 12px', borderRadius: 9 }}
+              onClick={() => void handleCheckUpdates()}
+            >
+              <span className="dd-label-sm">{updateChecking ? 'Checking...' : 'Check for Updates'}</span>
+            </button>
+          </div>
+
+          <div className="dd-settings-group">
+            <div className="dd-settings-row">
+              <div style={{ fontSize: 13, fontWeight: 500 }}>Auto-check on startup</div>
+              <ToggleSwitch
+                checked={autoCheckUpdates}
+                ariaLabel="Auto-check for updates on startup"
+                onChange={(next) => {
+                  setAutoCheckUpdates(next);
+                  try {
+                    window.localStorage.setItem('deskdock_auto_check_updates_v1', next ? '1' : '0');
+                  } catch {
+                    // ignore storage errors
+                  }
+                }}
+              />
+            </div>
+          </div>
+
+          {updateInfo && (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+              <span
+                style={{
+                  fontSize: 12.5,
+                  color: updateInfo.error
+                    ? 'var(--color-warning-red)'
+                    : updateInfo.update_available
+                      ? 'var(--color-accent)'
+                      : 'var(--color-on-surface-muted)',
+                }}
+              >
+                {updateInfo.error
+                  ? updateInfo.error
+                  : updateInfo.update_available
+                    ? `DeskDock v${updateInfo.latest_version} available`
+                    : updateInfo.message || 'Up to date'}
+              </span>
+              {updateInfo.update_available && (
+                <div className="dd-row-xs">
+                  {updateInfo.installer_url && (
+                    <button
+                      type="button"
+                      disabled={updateInstalling}
+                      className="dd-glass-accent-button dd-compact-btn"
+                      style={{ height: 30, padding: '0 12px', borderRadius: 9 }}
+                      onClick={() => void handleInstallUpdate()}
+                    >
+                      <span className="dd-label-sm">{updateInstalling ? 'Downloading...' : 'Install Update'}</span>
+                    </button>
+                  )}
+                  {updateInfo.release_url && (
+                    <a
+                      href={updateInfo.release_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="dd-studio-subtle-btn"
+                      style={{ height: 30, padding: '0 12px', borderRadius: 9, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
+                    >
+                      <span className="dd-label-sm">Release Notes</span>
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </GlassPanel>
       </div>
 
@@ -749,6 +862,117 @@ export function DevicesSettingsView({ onStartTour }: DevicesSettingsViewProps) {
           </div>
         </GlassPanel>
       </div>
+
+      {devMenu && (() => {
+        const target = devices.find((d) => d.id === devMenu.deviceId);
+        if (!target) return null;
+        return createPortal(
+          <div
+            ref={devMenuRef}
+            role="menu"
+            aria-label={`Options for ${target.name}`}
+            className="dd-ctx-menu"
+            style={{ left: devMenu.x, top: devMenu.y }}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            <div className="dd-ctx-header">
+              <span className="dd-ctx-header-icon">
+                <Icon name="phone" size={12} />
+              </span>
+              <span className="dd-ctx-header-title">{target.name}</span>
+            </div>
+
+            {devMenu.view === 'actions' && (
+              <>
+                {!target.revoked && (
+                  <>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="dd-ctx-item"
+                      onClick={() => {
+                        setDevRenameDraft(target.name);
+                        setDevMenu((prev) => (prev ? { ...prev, view: 'rename' } : null));
+                      }}
+                    >
+                      <span className="dd-ctx-item-icon"><Icon name="note" size={14} /></span>
+                      <span>Rename device</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="dd-ctx-item is-danger"
+                      onClick={() => {
+                        void handleRevoke(target.id);
+                        setDevMenu(null);
+                      }}
+                    >
+                      <span className="dd-ctx-item-icon"><Icon name="phone_off" size={14} /></span>
+                      <span>Revoke access</span>
+                    </button>
+                    <div className="dd-ctx-sep" />
+                  </>
+                )}
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="dd-ctx-item is-danger"
+                  onClick={() => {
+                    void handleDeleteDevice(target.id);
+                    setDevMenu(null);
+                  }}
+                >
+                  <span className="dd-ctx-item-icon"><Icon name="trash" size={14} /></span>
+                  <span>Delete device</span>
+                </button>
+              </>
+            )}
+
+            {devMenu.view === 'rename' && (
+              <form
+                className="dd-ctx-rename-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleRenameDevice(target.id, devRenameDraft);
+                }}
+              >
+                <div className="dd-ctx-subhead">
+                  <span>Rename</span>
+                  <button
+                    type="button"
+                    className="dd-ctx-back-btn"
+                    onClick={() => setDevMenu((prev) => (prev ? { ...prev, view: 'actions' } : null))}
+                  >
+                    Back
+                  </button>
+                </div>
+                <input
+                  ref={devRenameInputRef}
+                  type="text"
+                  className="dd-ctx-rename-input"
+                  value={devRenameDraft}
+                  maxLength={40}
+                  aria-label="New device name"
+                  onChange={(e) => setDevRenameDraft(e.target.value)}
+                />
+                <div className="dd-ctx-rename-actions">
+                  <button
+                    type="button"
+                    className="dd-ctx-rename-btn"
+                    onClick={() => setDevMenu(null)}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="dd-ctx-rename-btn is-primary">
+                    Save
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>,
+          document.body,
+        );
+      })()}
     </div>
   );
 }

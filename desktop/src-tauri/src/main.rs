@@ -134,6 +134,7 @@ fn show_or_recreate_main_window(app: &tauri::AppHandle) {
             // Safety fallback so window can never stay hidden if page load event delays
             std::thread::sleep(Duration::from_millis(900));
             if let Ok(false) = win_handle.is_visible() {
+                let _ = win_handle.maximize();
                 let _ = win_handle.show();
                 let _ = win_handle.set_focus();
             }
@@ -148,6 +149,7 @@ fn main() {
                 let win = webview.window();
                 let _ = win.set_background_color(Some(PANEL_BG));
                 if let Ok(false) = win.is_visible() {
+                    let _ = win.maximize();
                     let _ = win.show();
                     let _ = win.set_focus();
                 }
@@ -163,6 +165,7 @@ fn main() {
                 std::thread::spawn(move || {
                     std::thread::sleep(Duration::from_millis(900));
                     if let Ok(false) = win_handle.is_visible() {
+                        let _ = win_handle.maximize();
                         let _ = win_handle.show();
                         let _ = win_handle.set_focus();
                     }

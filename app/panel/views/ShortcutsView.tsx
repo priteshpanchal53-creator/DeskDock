@@ -8,7 +8,6 @@ import {
   ExpandableCardModal,
   GlassPanel,
   GlassSelect,
-  RollingDigits,
   TextReveal,
   ToggleSwitch,
   UndoToast,
@@ -168,11 +167,7 @@ export function ShortcutsView({ shortcuts, onSaveShortcut, onDeleteShortcut, sea
             <h1 className="dd-headline-lg">
               <TextReveal text="Shortcuts & Actions" />
             </h1>
-            <p className="dd-body-md dd-muted">Allowlisted PC actions triggered with one tap from your phone.</p>
           </div>
-          <span className="dd-studio-count-badge dd-tabular-nums">
-            <RollingDigits value={visibleShortcuts.length} />
-          </span>
         </div>
 
         {visibleShortcuts.length === 0 ? (

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { animate, stagger } from 'animejs';
 import {
   AmbientAura,
   FloatingDock,
@@ -161,6 +162,7 @@ export function PanelApp() {
   }, []);
   const navGlideRef = useRef<HTMLDivElement | null>(null);
   const navGlideReadyRef = useRef(false);
+  const prevNavStyleRef = useRef<NavStyle>(navStyle);
 
   const handleToggleSidebar = () => {
     setSidebarOpen((prev) => !prev);
@@ -168,9 +170,115 @@ export function PanelApp() {
   };
 
   const handleNavStyleChange = (next: NavStyle) => {
+    if (next === navStyle) return;
     setNavStyle(next);
     localStorage.setItem(NAV_STYLE_KEY, next);
   };
+
+  // Subtle anime.js v5 choreography when switching between Left Dock, Sidebar, and Top Navbar
+  useLayoutEffect(() => {
+    if (prevNavStyleRef.current === navStyle) return;
+    prevNavStyleRef.current = navStyle;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+    const clearInline = (els: Element[]) => {
+      for (const node of els) {
+        const el = node as HTMLElement;
+        el.style.translate = '';
+        el.style.scale = '';
+        el.style.opacity = '';
+      }
+    };
+
+    const activeAnims: ReturnType<typeof animate>[] = [];
+    const mainBody = document.querySelector<HTMLElement>('.dd-panel-body');
+
+    if (navStyle === 'dock') {
+      const dock = document.querySelector<HTMLElement>('.dd-left-dock');
+      const items = Array.from(document.querySelectorAll('.dd-left-dock-item'));
+      if (dock) {
+        activeAnims.push(
+          animate(dock, {
+            translate: ['-22px 0px', '0px 0px'],
+            opacity: [0, 1],
+            duration: 420,
+            ease: 'outExpo',
+            onComplete: () => clearInline([dock]),
+          }),
+        );
+      }
+      if (items.length > 0) {
+        activeAnims.push(
+          animate(items, {
+            scale: [0.84, 1],
+            opacity: [0, 1],
+            delay: stagger(24, { start: 40 }),
+            duration: 360,
+            ease: 'outCubic',
+            onComplete: () => clearInline(items),
+          }),
+        );
+      }
+    } else if (navStyle === 'sidebar') {
+      const sidebar = document.querySelector<HTMLElement>('.dd-panel-sidebar');
+      const logoBtn = document.querySelector<HTMLElement>('.dd-logo-origin-btn');
+      const rows = Array.from(document.querySelectorAll('.dd-panel-nav-btn'));
+      const shellEls = [sidebar, logoBtn].filter((el): el is HTMLElement => Boolean(el));
+      if (shellEls.length > 0) {
+        activeAnims.push(
+          animate(shellEls, {
+            translate: ['-24px 0px', '0px 0px'],
+            opacity: [0, 1],
+            duration: 420,
+            ease: 'outExpo',
+            onComplete: () => clearInline(shellEls),
+          }),
+        );
+      }
+      if (rows.length > 0) {
+        activeAnims.push(
+          animate(rows, {
+            translate: ['-10px 0px', '0px 0px'],
+            opacity: [0, 1],
+            delay: stagger(22, { start: 50 }),
+            duration: 340,
+            ease: 'outCubic',
+            onComplete: () => clearInline(rows),
+          }),
+        );
+      }
+    } else if (navStyle === 'navbar') {
+      const navWrap = document.querySelector<HTMLElement>('.dd-panel-main > div:first-child');
+      if (navWrap) {
+        activeAnims.push(
+          animate(navWrap, {
+            translate: ['0px -16px', '0px 0px'],
+            scale: [0.985, 1],
+            opacity: [0, 1],
+            duration: 420,
+            ease: 'outExpo',
+            onComplete: () => clearInline([navWrap]),
+          }),
+        );
+      }
+    }
+
+    if (mainBody) {
+      activeAnims.push(
+        animate(mainBody, {
+          translate: ['0px 6px', '0px 0px'],
+          opacity: [0.76, 1],
+          duration: 360,
+          ease: 'outCubic',
+          onComplete: () => clearInline([mainBody]),
+        }),
+      );
+    }
+
+    return () => {
+      activeAnims.forEach((a) => a.pause());
+    };
+  }, [navStyle]);
 
   // Direct DOM transform update — zero extra React re-render, pure GPU compositor slide
   useLayoutEffect(() => {

@@ -157,9 +157,8 @@ export function WidgetsView({ onAddWidget, searchQuery = '' }: WidgetsViewProps)
                       {w.w}×{w.h}
                     </span>
                   </div>
-                  <div className="dd-stack-xs" style={{ flex: 1 }}>
+                  <div className="dd-stack-xs" style={{ flex: 1, justifyContent: 'center' }}>
                     <h2 className="dd-headline-md" style={{ fontSize: 17 }}>{w.title}</h2>
-                    <p className="dd-body-md dd-muted" style={{ fontSize: 12.5, lineHeight: 1.45 }}>{w.desc}</p>
                   </div>
                   <button
                     type="button"

@@ -17,9 +17,14 @@ import ipaddress
 import json
 import logging
 import os
+import re
+import subprocess
 import sys
+import tempfile
 import threading
 import time
+import urllib.error
+import urllib.request
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -353,7 +358,13 @@ def create_app(
             )
 
         # No PIN/QR: queue pending request for manual PC approval.
-        req = pairing.create_pending_request(payload.device_name, payload.model, client_ip)
+        req = pairing.create_pending_request(
+            payload.device_name,
+            payload.model,
+            client_ip,
+            device_key=payload.device_key,
+            connection_type=payload.connection_type,
+        )
         logger.info("Pending pairing request created: %s from %s", req.request_id, client_ip)
         return PairResultResponse(
             request_id=req.request_id,
@@ -410,8 +421,19 @@ def create_app(
         if req is None or req.status != "pending":
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pending pairing request not found.")
         if payload.decision == "allow":
-            device_id, token = cfg.add_paired_device(req.device_name, req.model, req.client_ip)
-            pairing.resolve_request(request_id, "allow", device_id=device_id, token=token)
+            device_id, token = cfg.add_paired_device(
+                req.device_name,
+                req.model,
+                req.client_ip,
+                connection_type=req.connection_type,
+                device_key=req.device_key,
+            )
+            pairing.resolve_request(
+                request_id,
+                "allow",
+                device_id=device_id,
+                token=None if req.device_key else token,
+            )
             logger.info("Approved pending pairing request %s -> device %s", request_id, device_id)
             return {"request_id": request_id, "status": "approved", "device_id": device_id}
         pairing.resolve_request(request_id, "deny")
@@ -505,6 +527,100 @@ def create_app(
         if not ok:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=msg)
         return {"ok": True, "serial": serial, "message": msg}
+
+    # ------------------------------------------------------------------
+    # Localhost-only opt-in GitHub Releases update checker & installer
+    # ------------------------------------------------------------------
+    GITHUB_REPO = "priteshpanchal53-creator/DeskDock"
+    GITHUB_RELEASES_API = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
+    ALLOWED_DOWNLOAD_PREFIX = f"https://github.com/{GITHUB_REPO}/releases/download/"
+
+    def _parse_semver(tag: str) -> tuple[int, ...]:
+        nums = re.findall(r"\d+", tag or "")
+        return tuple(int(n) for n in nums[:4]) if nums else (0,)
+
+    @app.get("/api/updates/check", dependencies=[Depends(require_localhost)])
+    async def check_updates() -> dict[str, Any]:
+        def _fetch() -> dict[str, Any]:
+            req = urllib.request.Request(
+                GITHUB_RELEASES_API,
+                headers={"Accept": "application/vnd.github+json", "User-Agent": f"DeskDock/{__version__}"},
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=6.0) as resp:
+                    data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            except urllib.error.HTTPError as exc:
+                if exc.code == 404:
+                    return {
+                        "ok": True,
+                        "current_version": __version__,
+                        "latest_version": __version__,
+                        "update_available": False,
+                        "release_url": f"https://github.com/{GITHUB_REPO}/releases",
+                        "message": "No published release yet.",
+                    }
+                return {"ok": False, "current_version": __version__, "error": f"GitHub returned HTTP {exc.code}."}
+            except Exception:
+                return {"ok": False, "current_version": __version__, "error": "Could not reach GitHub Releases."}
+
+            tag = str(data.get("tag_name") or "").strip()
+            latest_ver = tag.lstrip("vV") or __version__
+            assets = data.get("assets") or []
+            installer_url = None
+            apk_url = None
+            for asset in assets:
+                name = str(asset.get("name") or "").lower()
+                dl = str(asset.get("browser_download_url") or "")
+                if not dl.startswith(ALLOWED_DOWNLOAD_PREFIX):
+                    continue
+                if name.endswith(".exe") and "setup" in name:
+                    installer_url = dl
+                elif name.endswith(".apk"):
+                    apk_url = dl
+
+            return {
+                "ok": True,
+                "current_version": __version__,
+                "latest_version": latest_ver,
+                "update_available": _parse_semver(latest_ver) > _parse_semver(__version__),
+                "release_url": str(data.get("html_url") or f"https://github.com/{GITHUB_REPO}/releases"),
+                "installer_url": installer_url,
+                "apk_url": apk_url,
+                "published_at": data.get("published_at"),
+                "notes": str(data.get("body") or "")[:600],
+            }
+
+        return await asyncio.to_thread(_fetch)
+
+    @app.post("/api/updates/install", dependencies=[Depends(require_localhost)])
+    async def install_update(body: dict[str, Any]) -> dict[str, Any]:
+        installer_url = str(body.get("installer_url") or "").strip()
+        if not installer_url.startswith(ALLOWED_DOWNLOAD_PREFIX) or not installer_url.lower().endswith(".exe"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Only verified DeskDock GitHub Release installers are allowed.",
+            )
+
+        def _download_and_launch() -> dict[str, Any]:
+            dest = Path(tempfile.gettempdir()) / "DeskDock-Studio-Setup-Update.exe"
+            req = urllib.request.Request(installer_url, headers={"User-Agent": f"DeskDock/{__version__}"})
+            with urllib.request.urlopen(req, timeout=60.0) as resp, dest.open("wb") as out:
+                while True:
+                    chunk = resp.read(65536)
+                    if not chunk:
+                        break
+                    out.write(chunk)
+            if os.name == "nt":
+                subprocess.Popen([str(dest)], close_fds=True)
+            return {"ok": True, "installer_path": str(dest), "message": "Update installer launched."}
+
+        try:
+            return await asyncio.to_thread(_download_and_launch)
+        except Exception as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=f"Update download failed: {exc}",
+            ) from exc
 
     @app.get("/api/layout", dependencies=[Depends(require_localhost)])
     async def get_layout() -> dict[str, Any]:
@@ -999,7 +1115,13 @@ def create_phone_app(panel_app: FastAPI) -> FastAPI:
                 device_id=device_id,
                 token=None if payload.device_key else token,
             )
-        req = pairing.create_pending_request(payload.device_name, payload.model, client_ip)
+        req = pairing.create_pending_request(
+            payload.device_name,
+            payload.model,
+            client_ip,
+            device_key=payload.device_key,
+            connection_type=payload.connection_type,
+        )
         return PairResultResponse(request_id=req.request_id, status="pending", pc_name=pairing.pc_name)
 
     @phone_app.get("/api/pair/status/{request_id}", response_model=PairResultResponse)

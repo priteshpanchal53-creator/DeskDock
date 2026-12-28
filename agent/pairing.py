@@ -47,6 +47,8 @@ class PendingPairRequest:
     device_id: str | None = None
     issued_token: str | None = None
     token_delivered: bool = False
+    device_key: str | None = None
+    connection_type: str = "wifi"
 
     def public_summary(self) -> dict[str, Any]:
         return {
@@ -146,7 +148,15 @@ class PairingManager:
             self.regenerate_pin()
         return matched
 
-    def create_pending_request(self, device_name: str, model: str, client_ip: str) -> PendingPairRequest:
+    def create_pending_request(
+        self,
+        device_name: str,
+        model: str,
+        client_ip: str,
+        *,
+        device_key: str | None = None,
+        connection_type: str = "wifi",
+    ) -> PendingPairRequest:
         self._prune_requests()
         now = time.time()
         req = PendingPairRequest(
@@ -156,6 +166,8 @@ class PairingManager:
             client_ip=client_ip,
             created_at=now,
             expires_at=now + REQUEST_TTL_SECONDS,
+            device_key=device_key,
+            connection_type=connection_type or "wifi",
         )
         self._requests[req.request_id] = req
         return req

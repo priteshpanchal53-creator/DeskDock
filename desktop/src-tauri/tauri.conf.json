@@ -16,6 +16,7 @@
         "minWidth": 960,
         "minHeight": 640,
         "resizable": true,
+        "maximized": true,
         "center": true,
         "visible": false,
         "backgroundColor": "#0A0D12",

@@ -1,5 +1,5 @@
 import { useState, type MouseEvent } from 'react';
-import { AnimatedList, BorderGlowCard, BrandLogo, ExpandableCardModal, GlassPanel, RollingDigits, TextReveal, ToggleSwitch, UndoToast, type ExpandableCardItem } from '@shared/components';
+import { AnimatedList, BorderGlowCard, BrandLogo, ExpandableCardModal, GlassPanel, TextReveal, ToggleSwitch, UndoToast, type ExpandableCardItem } from '@shared/components';
 import { Icon } from '@shared/icons';
 import type { IconName } from '@shared/types';
 import type { AdminShortcut } from './ShortcutsView';
@@ -175,11 +175,7 @@ export function AppsView({ apps, onSaveApp, onDeleteApp, searchQuery = '' }: App
             <h1 className="dd-headline-lg">
               <TextReveal text="PC Apps" />
             </h1>
-            <p className="dd-body-md dd-muted">Launch desktop apps and web tools directly from your phone.</p>
           </div>
-          <span className="dd-studio-count-badge dd-tabular-nums">
-            <RollingDigits value={visibleApps.length} />
-          </span>
         </div>
 
         {visibleApps.length === 0 ? (
