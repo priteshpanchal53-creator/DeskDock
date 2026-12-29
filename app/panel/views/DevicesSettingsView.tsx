@@ -9,6 +9,7 @@ import {
   ToggleSwitch,
 } from '@shared/components';
 import { Icon } from '@shared/icons';
+import { CtxMenuList } from '../components/CtxMenuList';
 import type { LayoutConfig } from '@shared/types';
 
 export interface PairedDevice {
@@ -106,6 +107,21 @@ function formatRelativeTime(iso?: string): string {
 
 export function DevicesSettingsView({ onStartTour }: DevicesSettingsViewProps) {
   const [devices, setDevices] = useState<PairedDevice[]>([]);
+  const prevConnectedIdsRef = useRef<Set<string>>(new Set());
+  const [justConnectedId, setJustConnectedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const nextOnline = new Set(devices.filter((d) => d.connected && !d.revoked).map((d) => d.id));
+    for (const id of nextOnline) {
+      if (!prevConnectedIdsRef.current.has(id)) {
+        setJustConnectedId(id);
+        const t = window.setTimeout(() => setJustConnectedId((cur) => (cur === id ? null : cur)), 900);
+        prevConnectedIdsRef.current = nextOnline;
+        return () => window.clearTimeout(t);
+      }
+    }
+    prevConnectedIdsRef.current = nextOnline;
+  }, [devices]);
   const [pending, setPending] = useState<PendingRequest[]>([]);
   const [pairInfo, setPairInfo] = useState<PairInfo | null>(null);
   const [usbStatus, setUsbStatus] = useState<UsbStatus | null>(null);
@@ -478,27 +494,32 @@ export function DevicesSettingsView({ onStartTour }: DevicesSettingsViewProps) {
             </div>
           ) : (
             <div className="dd-settings-group">
-              {devices.map((dev) => (
+              {devices.map((dev) => {
+                const isLive = dev.connected && !dev.revoked;
+                const isJustConnected = dev.id === justConnectedId;
+                return (
                 <div
                   key={dev.id}
-                  className="dd-settings-row"
-                  style={{ flexWrap: 'wrap', gap: 12, cursor: 'context-menu' }}
+                  className={`dd-settings-row ${isLive ? 'dd-device-row-live' : ''} ${isJustConnected ? 'is-just-connected' : ''}`.trim()}
+                  style={{ flexWrap: 'wrap', gap: 12, cursor: 'context-menu', position: 'relative' }}
                   onContextMenu={(e) => openDeviceContextMenu(e, dev)}
                   title="Right-click for Rename, Revoke, or Delete"
                 >
                   <div className="dd-row-md" style={{ minWidth: 200, flex: 1 }}>
-                    <span
-                      className={`dd-dot ${dev.connected && !dev.revoked ? 'dd-live-dot' : ''}`}
-                      style={{
-                        width: 9,
-                        height: 9,
-                        backgroundColor: dev.revoked
-                          ? 'var(--color-warning-red)'
-                          : dev.connected
-                            ? 'var(--color-accent)'
-                            : 'var(--color-on-surface-subtle)',
-                      }}
-                    />
+                    <span className={`dd-heartbeat-wrap ${isLive ? 'is-live' : ''}`} aria-hidden="true">
+                      <span
+                        className={`dd-dot ${isLive ? 'dd-live-dot' : ''}`}
+                        style={{
+                          width: 9,
+                          height: 9,
+                          backgroundColor: dev.revoked
+                            ? 'var(--color-warning-red)'
+                            : dev.connected
+                              ? 'var(--color-accent)'
+                              : 'var(--color-on-surface-subtle)',
+                        }}
+                      />
+                    </span>
                     <div className="dd-stack-xs" style={{ minWidth: 0 }}>
                       <div className="dd-row-sm">
                         <span style={{ fontSize: 14, fontWeight: 600 }}>
@@ -518,7 +539,8 @@ export function DevicesSettingsView({ onStartTour }: DevicesSettingsViewProps) {
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </GlassPanel>
@@ -883,7 +905,7 @@ export function DevicesSettingsView({ onStartTour }: DevicesSettingsViewProps) {
             </div>
 
             {devMenu.view === 'actions' && (
-              <>
+              <CtxMenuList>
                 {!target.revoked && (
                   <>
                     <button
@@ -925,7 +947,7 @@ export function DevicesSettingsView({ onStartTour }: DevicesSettingsViewProps) {
                   <span className="dd-ctx-item-icon"><Icon name="trash" size={14} /></span>
                   <span>Delete device</span>
                 </button>
-              </>
+              </CtxMenuList>
             )}
 
             {devMenu.view === 'rename' && (

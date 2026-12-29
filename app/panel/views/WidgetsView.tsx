@@ -52,13 +52,11 @@ export function WidgetsView({ onAddWidget, searchQuery = '' }: WidgetsViewProps)
     return catOk && qOk;
   });
 
-  const openWidgetDetails = (w: (typeof GALLERY)[number], e: MouseEvent<HTMLElement>) => {
-    const originRect = e.currentTarget.getBoundingClientRect();
+  const openWidgetDetails = (w: (typeof GALLERY)[number], e?: MouseEvent<HTMLElement>) => {
+    const originRect = e?.currentTarget.getBoundingClientRect();
     setExpanded({
       id: w.type,
       title: w.title,
-      subtitle: `${w.category} widget · Default size ${w.w}×${w.h}`,
-      badge: w.metric,
       originRect,
       hero: (
         <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -67,20 +65,12 @@ export function WidgetsView({ onAddWidget, searchQuery = '' }: WidgetsViewProps)
             <span className="dd-display-md dd-accent">{w.metric}</span>
           </div>
           <span className="dd-studio-count-badge dd-tabular-nums" style={{ fontSize: 13, padding: '6px 12px' }}>
-            {w.w} × {w.h} grid
+            {w.w}×{w.h}
           </span>
         </div>
       ),
-      content: (
-        <>
-          <p style={{ margin: 0, color: 'var(--color-on-surface)', fontSize: 14.5 }}>{w.desc}</p>
-          <p style={{ margin: 0 }}>
-            Drops cleanly onto your active page in the Layout Editor where you can drag to reposition,
-            resize down to 2×2 or up to full-screen 12×12, toggle header/bevel styles, and preview live.
-          </p>
-        </>
-      ),
-      ctaLabel: 'Add to Active Page',
+      content: <p style={{ margin: 0, color: 'var(--color-on-surface)', fontSize: 14.5 }}>{w.desc}</p>,
+      ctaLabel: 'Add to Page',
       onCta: () => onAddWidget(w.type, w.title, w.w, w.h),
     });
   };
@@ -125,26 +115,7 @@ export function WidgetsView({ onAddWidget, searchQuery = '' }: WidgetsViewProps)
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    setExpanded({
-                      id: w.type,
-                      title: w.title,
-                      subtitle: `${w.category} widget · Default size ${w.w}×${w.h}`,
-                      badge: w.metric,
-                      hero: (
-                        <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                          <div className="dd-stack-xs">
-                            <span className="dd-label-sm dd-muted">{w.category}</span>
-                            <span className="dd-display-md dd-accent">{w.metric}</span>
-                          </div>
-                          <span className="dd-studio-count-badge dd-tabular-nums" style={{ fontSize: 13, padding: '6px 12px' }}>
-                            {w.w} × {w.h} grid
-                          </span>
-                        </div>
-                      ),
-                      content: <p style={{ margin: 0, color: 'var(--color-on-surface)', fontSize: 14.5 }}>{w.desc}</p>,
-                      ctaLabel: 'Add to Active Page',
-                      onCta: () => onAddWidget(w.type, w.title, w.w, w.h),
-                    });
+                    openWidgetDetails(w);
                   }
                 }}
               >

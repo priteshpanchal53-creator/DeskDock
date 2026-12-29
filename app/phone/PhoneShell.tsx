@@ -163,6 +163,11 @@ export function PhoneShell({
     const el = document.elementFromPoint(clientX, clientY) as HTMLElement | null;
     const pageId = el?.closest<HTMLButtonElement>('[data-pager-id]')?.dataset.pagerId;
     if (pageId && pageId !== pagerDragRef.current.lastId) {
+      const targetIdx = pages.findIndex((p) => p.id === pageId);
+      const curIdx = pages.findIndex((p) => p.id === pagerDragRef.current.lastId);
+      if (targetIdx >= 0 && curIdx >= 0 && targetIdx !== curIdx) {
+        setMorphDir(targetIdx > curIdx ? 'next' : 'prev');
+      }
       pagerDragRef.current.lastId = pageId;
       onSelectPage(pageId);
     }
@@ -430,7 +435,13 @@ export function PhoneShell({
                   tabIndex={active ? 0 : -1}
                   aria-label={page.title}
                   title={page.title}
-                  onClick={() => onSelectPage(page.id)}
+                  onClick={() => {
+                    const targetIdx = pages.findIndex((p) => p.id === page.id);
+                    if (targetIdx !== activeIdx && targetIdx >= 0) {
+                      setMorphDir(targetIdx > activeIdx ? 'next' : 'prev');
+                    }
+                    onSelectPage(page.id);
+                  }}
                   className={`dd-pager-dot ${active ? 'is-active' : ''}`.trim()}
                 />
               );

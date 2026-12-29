@@ -52,11 +52,16 @@ let liquidFilterMounted = false;
  * Inject ONE shared Snell's-law squircle displacement filter for the optional dark
  * Liquid Glass mode (`data-ui-style="liquid-glass"`). Runs once on demand — zero per-card canvas cost.
  */
-function ensureDarkLiquidGlassFilter(): void {
-  if (liquidFilterMounted || typeof document === 'undefined') return;
+/**
+ * Mount the optical SVG displacement filter used by Liquid Glass mode.
+ * Returns `true` if newly injected (callers snapshotting the viewport can wait
+ * a frame so the data URL map is decoded before capture).
+ */
+export function ensureDarkLiquidGlassFilter(): boolean {
+  if (liquidFilterMounted || typeof document === 'undefined') return false;
   if (document.getElementById(LIQUID_FILTER_ID)) {
     liquidFilterMounted = true;
-    return;
+    return false;
   }
   try {
     const size = 128;
@@ -64,7 +69,7 @@ function ensureDarkLiquidGlassFilter(): void {
     canvas.width = size;
     canvas.height = size;
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) return false;
     const img = ctx.createImageData(size, size);
     const half = size / 2;
     const r = 26;
@@ -108,8 +113,10 @@ function ensureDarkLiquidGlassFilter(): void {
     host.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;width:0;height:0"><filter id="${LIQUID_FILTER_ID}" color-interpolation-filters="sRGB" x="-6%" y="-6%" width="112%" height="112%"><feImage href="${dataUrl}" x="0" y="0" width="100%" height="100%" result="map" preserveAspectRatio="none"/><feDisplacementMap in="SourceGraphic" in2="map" scale="26" xChannelSelector="R" yChannelSelector="G" result="dispR"/><feColorMatrix in="dispR" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="red"/><feDisplacementMap in="SourceGraphic" in2="map" scale="20" xChannelSelector="R" yChannelSelector="G" result="dispG"/><feColorMatrix in="dispG" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="green"/><feDisplacementMap in="SourceGraphic" in2="map" scale="14" xChannelSelector="R" yChannelSelector="G" result="dispB"/><feColorMatrix in="dispB" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="blue"/><feBlend in="red" in2="green" mode="screen" result="rg"/><feBlend in="rg" in2="blue" mode="screen" result="rgb"/><feGaussianBlur in="rgb" stdDeviation="0.45"/></filter></svg>`;
     document.body.appendChild(host);
     liquidFilterMounted = true;
+    return true;
   } catch {
     // Graceful fallback to CSS frosted refraction.
+    return false;
   }
 }
 
@@ -121,9 +128,6 @@ export function applyThemeToDocument(theme: ThemeConfig, target: HTMLElement = d
   target.setAttribute('data-ui-style', uiStyle);
   target.setAttribute('data-oled-protection', theme.oled_protection === false ? 'false' : 'true');
   target.setAttribute('data-oled-dim-min', String(theme.oled_dim_minutes ?? 5));
-  if (uiStyle === 'liquid-glass') {
-    ensureDarkLiquidGlassFilter();
-  }
 
   const accent = ACCENT_VAR_MAP[theme.accent_token] ?? ACCENT_VAR_MAP['accent-amber'];
   target.style.setProperty('--color-accent', accent.fg);

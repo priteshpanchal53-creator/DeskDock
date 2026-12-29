@@ -141,10 +141,10 @@ export function WaveformPlayer({ media, onAction, onVolumeChange, title }: Wavef
           <img
             src={media.thumbnail}
             alt={media.title}
-            className="dd-waveform-art"
+            className={`dd-waveform-art ${playing ? 'is-playing' : 'is-paused'}`}
           />
         ) : (
-          <div className="dd-waveform-art dd-waveform-art-fallback">
+          <div className={`dd-waveform-art dd-waveform-art-fallback ${playing ? 'is-playing' : 'is-paused'}`}>
             <Icon name="music" size={30} />
           </div>
         )}
@@ -186,7 +186,7 @@ export function WaveformPlayer({ media, onAction, onVolumeChange, title }: Wavef
       {/* Interactive-style Acoustic Waveform Visualizer & Timestamps */}
       <div className="dd-stack-xs" style={{ gap: 5, position: 'relative', zIndex: 1 }}>
         <div
-          className={`dd-waveform-bars ${playing ? 'is-playing' : ''}`}
+          className={`dd-waveform-bars ${playing ? 'is-playing' : 'is-paused'}`}
           role="progressbar"
           aria-label="Track progress"
           aria-valuemin={0}

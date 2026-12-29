@@ -132,6 +132,7 @@ export function FloatingDock<T extends string = string>({
                 btnRefs.current[idx] = el;
               }}
               type="button"
+              data-nav-morph-item={item.id}
               aria-current={active ? 'page' : undefined}
               aria-label={item.label}
               onClick={() => onSelect(item.id)}
@@ -172,6 +173,7 @@ export function FloatingDock<T extends string = string>({
                 }}
                 type="button"
                 data-tour="phone-view"
+                data-nav-morph-item="phone-view"
                 aria-current={footerAction.active ? 'page' : undefined}
                 aria-label={footerAction.label}
                 onClick={footerAction.onClick}

@@ -1,4 +1,4 @@
-import { BrandLogo, GlassPanel } from '@shared/components';
+import { BrandLogo, GlassPanel, triggerTileFeedback } from '@shared/components';
 import { Icon } from '@shared/icons';
 import type { PublicShortcut } from '@shared/types';
 
@@ -42,7 +42,8 @@ export function AppsScreen({ apps, pressedStates, onAction }: AppsScreenProps) {
           <button
             key={app.id}
             type="button"
-            className={`dd-shortcut-tile ${pressed ? 'dd-glass-tile-pressed' : 'dd-glass-tile'}`}
+            className={`dd-shortcut-tile dd-tile-haptic ${pressed ? 'dd-glass-tile-pressed' : 'dd-glass-tile'}`}
+            onPointerDown={(e) => triggerTileFeedback(e)}
             onClick={() => onAction(app.id)}
           >
             <span className="dd-tile-pedestal" style={{ color: pressed ? 'var(--color-accent)' : 'var(--color-on-surface)' }}>

@@ -28,6 +28,7 @@ theme.json
 
 # Caches & large build/render outputs
 .cache/
+.firebase/
 .remotion/
 desktop/src-tauri/target/
 desktop/src-tauri/binaries/

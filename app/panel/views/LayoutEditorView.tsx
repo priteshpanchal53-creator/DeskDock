@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { createPortal } from 'react-dom';
 import { CustomPageGrid, GlassPanel, LiquidGlass, SlidingTabs, UndoToast } from '@shared/components';
 import { Icon } from '@shared/icons';
+import { CtxMenuList } from '../components/CtxMenuList';
 import { DEFAULT_PUBLIC_SHORTCUTS } from '@phone/defaultData';
 import type {
   AiUsagePayload,
@@ -305,6 +306,23 @@ export function LayoutEditorView({ layout, onChangeLayout }: LayoutEditorViewPro
     moved: boolean;
   } | null>(null);
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
+  const [snappedWidgetId, setSnappedWidgetId] = useState<string | null>(null);
+  const snapTimerRef = useRef<number | null>(null);
+
+  const triggerWidgetSnap = useCallback((id: string) => {
+    if (snapTimerRef.current !== null) window.clearTimeout(snapTimerRef.current);
+    setSnappedWidgetId(id);
+    snapTimerRef.current = window.setTimeout(() => {
+      setSnappedWidgetId(null);
+      snapTimerRef.current = null;
+    }, 460);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (snapTimerRef.current !== null) window.clearTimeout(snapTimerRef.current);
+    };
+  }, []);
   const draggedLibraryRef = useRef<WidgetLibraryItem | null>(null);
 
   const page = pages.find((p) => p.id === activePageId) ?? pages[0];
@@ -492,6 +510,7 @@ export function LayoutEditorView({ layout, onChangeLayout }: LayoutEditorViewPro
       if (drag?.moved) {
         setPast((prev) => [...prev.slice(-29), drag.snapshot]);
         setFuture([]);
+        triggerWidgetSnap(drag.widgetId);
       }
       dragRef.current = null;
       setActiveDragId(null);
@@ -519,6 +538,7 @@ export function LayoutEditorView({ layout, onChangeLayout }: LayoutEditorViewPro
     const nextWidget = mkWidget(item.type, item.label.toUpperCase(), pos.x, pos.y, w, h);
     updatePage((p) => ({ ...p, widgets: [...p.widgets, nextWidget] }));
     setSelectedWidgetId(nextWidget.id);
+    triggerWidgetSnap(nextWidget.id);
     setCanvasMode('layout');
   };
 
@@ -1016,6 +1036,7 @@ export function LayoutEditorView({ layout, onChangeLayout }: LayoutEditorViewPro
                         data-selected={isSelected ? 'true' : 'false'}
                         data-dragging={isDragging ? 'true' : 'false'}
                         data-overlap={isOverlap ? 'true' : 'false'}
+                        data-just-snapped={w.id === snappedWidgetId ? 'true' : 'false'}
                         onClick={(e) => {
                           e.stopPropagation();
                           selectWidget(w.id);
@@ -1280,7 +1301,7 @@ export function LayoutEditorView({ layout, onChangeLayout }: LayoutEditorViewPro
             </div>
 
             {pageMenu.view === 'actions' && (
-              <>
+              <CtxMenuList>
                 <button
                   type="button"
                   role="menuitem"
@@ -1329,7 +1350,7 @@ export function LayoutEditorView({ layout, onChangeLayout }: LayoutEditorViewPro
                   <span className="dd-ctx-item-icon"><Icon name="trash" size={14} /></span>
                   <span>Delete page</span>
                 </button>
-              </>
+              </CtxMenuList>
             )}
 
             {pageMenu.view === 'rename' && (

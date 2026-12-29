@@ -54,6 +54,7 @@ export function PetsView({ layout, onSelectPet }: PetsViewProps) {
       </GlassPanel>
 
       <div
+        className="dd-pets-grid"
         style={{
           flex: 1,
           minHeight: 0,

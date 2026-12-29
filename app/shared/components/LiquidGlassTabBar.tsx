@@ -40,8 +40,8 @@ function scrollTabIntoView(track: HTMLElement, btn: HTMLElement) {
  * Liquid Glass Tab Bar (inspired by @floodesign/liquid-glass-tab-bar).
  * Pure React + CSS GPU spring lens with zero external animation dependencies:
  * - Spring-driven glass lens glides smoothly to the active tab with droplet stretch/squish
- * - Surrounding dark bar bends light into the lens rim with a crisp blue refraction fringe
- * - Active icon lifts slightly with a soft blue/accent refraction glow
+ * - Surrounding dark bar bends light into the lens rim with a crisp accent refraction fringe
+ * - Active icon lifts slightly with a soft accent refraction glow
  * - Auto-scrolls horizontally when narrower viewports overflow the track
  * - Supports click, pointer-drag scrubbing, hover sheen, and arrow-key navigation
  */
@@ -241,7 +241,7 @@ export function LiquidGlassTabBar<T extends string = string>({
       {/* Faint hover ghost capsule */}
       <div ref={hoverRef} className="dd-lgtb-hover" aria-hidden="true" />
 
-      {/* Spring-driven liquid glass lens with blue chromatic rim refraction */}
+      {/* Spring-driven liquid glass lens with accent-matched refraction rim */}
       <div ref={lensRef} className="dd-lgtb-lens" aria-hidden="true">
         <div ref={lensBodyRef} className="dd-lgtb-lens-body">
           <span className="dd-lgtb-lens-arc" />
@@ -259,6 +259,7 @@ export function LiquidGlassTabBar<T extends string = string>({
             }}
             type="button"
             role="tab"
+            data-nav-morph-item={tab.value}
             tabIndex={active ? 0 : -1}
             aria-selected={active}
             onClick={() => onChange(tab.value)}

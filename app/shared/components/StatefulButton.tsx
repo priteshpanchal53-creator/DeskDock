@@ -1,4 +1,4 @@
-import { useRef, useState, type ButtonHTMLAttributes, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 import { animate } from 'animejs';
 
 export interface StatefulButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> {
@@ -7,9 +7,8 @@ export interface StatefulButtonProps extends Omit<ButtonHTMLAttributes<HTMLButto
 }
 
 /**
- * Stateful Save button (adapted from @aceternity/stateful-button using anime.js v5).
- * Smoothly expands a spinning loader while the async action runs, swaps to a
- * circular checkmark on success, holds 2s, then collapses back to idle.
+ * Stateful Save button with anime.js v5 loader, SVG checkmark stroke draw,
+ * and a soft magnetic amber ring burst on save (keeps original button label).
  */
 export function StatefulButton({
   className = '',
@@ -20,8 +19,41 @@ export function StatefulButton({
   ...rest
 }: StatefulButtonProps) {
   const [phase, setPhase] = useState<'idle' | 'loading' | 'success'>('idle');
+  const [rippleKey, setRippleKey] = useState(0);
   const iconWrapRef = useRef<HTMLSpanElement | null>(null);
+  const checkCircleRef = useRef<SVGCircleElement | null>(null);
+  const checkPathRef = useRef<SVGPathElement | null>(null);
   const busyRef = useRef(false);
+
+  // Stroke-draw the checkmark smoothly when entering success phase.
+  useEffect(() => {
+    if (phase !== 'success') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+    const circle = checkCircleRef.current;
+    const path = checkPathRef.current;
+    if (circle) {
+      const len = circle.getTotalLength();
+      circle.style.strokeDasharray = `${len}`;
+      circle.style.strokeDashoffset = `${len}`;
+      animate(circle, {
+        strokeDashoffset: [len, 0],
+        duration: 320,
+        ease: 'outCubic',
+      });
+    }
+    if (path) {
+      const len = path.getTotalLength();
+      path.style.strokeDasharray = `${len}`;
+      path.style.strokeDashoffset = `${len}`;
+      animate(path, {
+        strokeDashoffset: [len, 0],
+        delay: 110,
+        duration: 240,
+        ease: 'outCubic',
+      });
+    }
+  }, [phase]);
 
   const handleClick = async (event: MouseEvent<HTMLButtonElement>) => {
     if (busyRef.current || disabled) return;
@@ -41,16 +73,17 @@ export function StatefulButton({
 
     try {
       await Promise.resolve(onClick?.(event));
-      await new Promise((r) => setTimeout(r, 260));
+      await new Promise((r) => setTimeout(r, 240));
       setPhase('success');
+      setRippleKey((k) => k + 1);
       if (el) {
         animate(el, {
-          scale: [0.6, 1.12, 1],
-          duration: 300,
+          scale: [0.65, 1.14, 1],
+          duration: 320,
           ease: 'out(3)',
         });
       }
-      await new Promise((r) => setTimeout(r, 1800));
+      await new Promise((r) => setTimeout(r, 1700));
     } finally {
       if (el) {
         animate(el, {
@@ -72,8 +105,9 @@ export function StatefulButton({
       type="button"
       disabled={disabled}
       onClick={(e) => void handleClick(e)}
-      className={`dd-glass-accent-button dd-compact-btn ${className}`.trim()}
+      className={`dd-glass-accent-button dd-compact-btn dd-stateful-save-btn ${phase === 'success' ? 'is-saved' : ''} ${className}`.trim()}
       style={{
+        position: 'relative',
         minWidth: 112,
         borderRadius: 'var(--radius-full)',
         padding: '0 20px',
@@ -86,6 +120,7 @@ export function StatefulButton({
       }}
       {...rest}
     >
+      {rippleKey > 0 && <span key={rippleKey} className="dd-save-ripple" aria-hidden="true" />}
       <span
         ref={iconWrapRef}
         aria-hidden="true"
@@ -126,8 +161,8 @@ export function StatefulButton({
             strokeLinecap="round"
             strokeLinejoin="round"
           >
-            <circle cx="12" cy="12" r="9" />
-            <path d="M9 12l2 2l4 -4" />
+            <circle ref={checkCircleRef} cx="12" cy="12" r="9" />
+            <path ref={checkPathRef} d="M8.5 12.2l2.3 2.3l4.7 -4.8" />
           </svg>
         )}
       </span>

@@ -117,6 +117,7 @@ export function SlidingTabs<T extends string = string>({
             }}
             type="button"
             role="tab"
+            data-nav-morph-item={tab.value}
             aria-selected={active}
             onClick={() => onChange(tab.value)}
             className={`dd-sliding-tabs-btn ${active ? 'is-active' : ''}`}

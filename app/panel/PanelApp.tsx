@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { animate, stagger } from 'animejs';
 import {
   AmbientAura,
   FloatingDock,
@@ -15,6 +14,7 @@ import {
 import { Icon } from '@shared/icons';
 import type { IconName, LayoutConfig, PetStyle, ThemeConfig, ThemePreset, WidgetConfig } from '@shared/types';
 import { applyThemeToDocument } from '@shared/wsClient';
+import { runMaterialTransition } from '@shared/materialTransition';
 import { DEFAULT_PHONE_LAYOUT } from '@phone/defaultData';
 import { AiToolsView } from './views/AiToolsView';
 import { AppsView } from './views/AppsView';
@@ -26,6 +26,7 @@ import { ThemesView, type NavPrefs, type NavStyle } from './views/ThemesView';
 import { WidgetsView } from './views/WidgetsView';
 import { PhoneViewTab } from './views/PhoneViewTab';
 import { IntroMorphSplash } from './IntroMorphSplash';
+import { cancelActiveNavMorph, captureNavMorphSnapshot, playNavMorph, type NavMorphSnapshot } from './navMorph';
 import { TOUR_STORAGE_KEY, UiTour } from './components/UiTour';
 import './panel.css';
 
@@ -70,6 +71,8 @@ const QUICK_THEME_PRESETS: Record<ThemePreset, Partial<ThemeConfig>> = {
 
 export function PanelApp() {
   const [tab, setTab] = useState<PanelTab>('layout');
+  const prevTabIdxRef = useRef<number>(0);
+  const [tabDir, setTabDir] = useState<'next' | 'prev' | 'none'>('none');
   const [navStyle, setNavStyle] = useState<NavStyle>(() => {
     const saved = localStorage.getItem(NAV_STYLE_KEY);
     if (saved === 'sidebar' || saved === 'navbar' || saved === 'dock') return saved;
@@ -117,6 +120,15 @@ export function PanelApp() {
     icon: <Icon name={item.icon} size={13} />,
   }));
 
+  // Track directional slide for Studio tab switching (#1 Tab View Cross-Glide)
+  useEffect(() => {
+    const idx = activeNavItems.findIndex((item) => item.id === tab);
+    if (idx < 0) return;
+    if (idx > prevTabIdxRef.current) setTabDir('next');
+    else if (idx < prevTabIdxRef.current) setTabDir('prev');
+    prevTabIdxRef.current = idx;
+  }, [tab, activeNavItems]);
+
   // Suppress native WebView2 browser context menu globally except on editable fields
   useEffect(() => {
     const onContextMenu = (e: MouseEvent) => {
@@ -163,6 +175,7 @@ export function PanelApp() {
   const navGlideRef = useRef<HTMLDivElement | null>(null);
   const navGlideReadyRef = useRef(false);
   const prevNavStyleRef = useRef<NavStyle>(navStyle);
+  const pendingMorphRef = useRef<NavMorphSnapshot | null>(null);
 
   const handleToggleSidebar = () => {
     setSidebarOpen((prev) => !prev);
@@ -171,112 +184,20 @@ export function PanelApp() {
 
   const handleNavStyleChange = (next: NavStyle) => {
     if (next === navStyle) return;
+    pendingMorphRef.current = captureNavMorphSnapshot(navStyle);
     setNavStyle(next);
     localStorage.setItem(NAV_STYLE_KEY, next);
   };
 
-  // Subtle anime.js v5 choreography when switching between Left Dock, Sidebar, and Top Navbar
+  // Spatial anime.js v5 shell morph: outgoing nav bar stretches, glides, and merges into incoming nav bar.
   useLayoutEffect(() => {
     if (prevNavStyleRef.current === navStyle) return;
     prevNavStyleRef.current = navStyle;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-
-    const clearInline = (els: Element[]) => {
-      for (const node of els) {
-        const el = node as HTMLElement;
-        el.style.translate = '';
-        el.style.scale = '';
-        el.style.opacity = '';
-      }
-    };
-
-    const activeAnims: ReturnType<typeof animate>[] = [];
-    const mainBody = document.querySelector<HTMLElement>('.dd-panel-body');
-
-    if (navStyle === 'dock') {
-      const dock = document.querySelector<HTMLElement>('.dd-left-dock');
-      const items = Array.from(document.querySelectorAll('.dd-left-dock-item'));
-      if (dock) {
-        activeAnims.push(
-          animate(dock, {
-            translate: ['-22px 0px', '0px 0px'],
-            opacity: [0, 1],
-            duration: 420,
-            ease: 'outExpo',
-            onComplete: () => clearInline([dock]),
-          }),
-        );
-      }
-      if (items.length > 0) {
-        activeAnims.push(
-          animate(items, {
-            scale: [0.84, 1],
-            opacity: [0, 1],
-            delay: stagger(24, { start: 40 }),
-            duration: 360,
-            ease: 'outCubic',
-            onComplete: () => clearInline(items),
-          }),
-        );
-      }
-    } else if (navStyle === 'sidebar') {
-      const sidebar = document.querySelector<HTMLElement>('.dd-panel-sidebar');
-      const logoBtn = document.querySelector<HTMLElement>('.dd-logo-origin-btn');
-      const rows = Array.from(document.querySelectorAll('.dd-panel-nav-btn'));
-      const shellEls = [sidebar, logoBtn].filter((el): el is HTMLElement => Boolean(el));
-      if (shellEls.length > 0) {
-        activeAnims.push(
-          animate(shellEls, {
-            translate: ['-24px 0px', '0px 0px'],
-            opacity: [0, 1],
-            duration: 420,
-            ease: 'outExpo',
-            onComplete: () => clearInline(shellEls),
-          }),
-        );
-      }
-      if (rows.length > 0) {
-        activeAnims.push(
-          animate(rows, {
-            translate: ['-10px 0px', '0px 0px'],
-            opacity: [0, 1],
-            delay: stagger(22, { start: 50 }),
-            duration: 340,
-            ease: 'outCubic',
-            onComplete: () => clearInline(rows),
-          }),
-        );
-      }
-    } else if (navStyle === 'navbar') {
-      const navWrap = document.querySelector<HTMLElement>('.dd-panel-main > div:first-child');
-      if (navWrap) {
-        activeAnims.push(
-          animate(navWrap, {
-            translate: ['0px -16px', '0px 0px'],
-            scale: [0.985, 1],
-            opacity: [0, 1],
-            duration: 420,
-            ease: 'outExpo',
-            onComplete: () => clearInline([navWrap]),
-          }),
-        );
-      }
-    }
-
-    if (mainBody) {
-      activeAnims.push(
-        animate(mainBody, {
-          translate: ['0px 6px', '0px 0px'],
-          opacity: [0.76, 1],
-          duration: 360,
-          ease: 'outCubic',
-          onComplete: () => clearInline([mainBody]),
-        }),
-      );
-    }
-
+    const snap = pendingMorphRef.current;
+    pendingMorphRef.current = null;
+    playNavMorph(snap, navStyle);
     return () => {
-      activeAnims.forEach((a) => a.pause());
+      cancelActiveNavMorph();
     };
   }, [navStyle]);
 
@@ -342,6 +263,16 @@ export function PanelApp() {
   }, [loadInitial]);
 
   const handleThemeChange = (next: ThemeConfig) => {
+    if (next.ui_style !== theme.ui_style) {
+      runMaterialTransition(
+        () => {
+          setTheme(next);
+          applyThemeToDocument(next);
+        },
+        next.ui_style === 'liquid-glass' ? 'liquid-glass' : 'obsidian',
+      );
+      return;
+    }
     setTheme(next);
     applyThemeToDocument(next);
   };
@@ -591,6 +522,7 @@ export function PanelApp() {
                         navTabRefs.current[item.id] = el;
                       }}
                       type="button"
+                      data-nav-morph-item={item.id}
                       tabIndex={sidebarOpen ? 0 : -1}
                       aria-current={active ? 'page' : undefined}
                       onClick={() => setTab(item.id)}
@@ -637,7 +569,7 @@ export function PanelApp() {
 
       <div className="dd-panel-main">
         {navStyle === 'navbar' ? (
-          <div style={{ flexShrink: 0, padding: '8px 16px 0', zIndex: 35 }}>
+          <div className="dd-navbar-wrap" style={{ flexShrink: 0, padding: '8px 16px 0', zIndex: 35 }}>
             <GlassSurface
               width="100%"
               height={56}
@@ -799,7 +731,7 @@ export function PanelApp() {
         )}
 
         <main className="dd-panel-body" data-tour="workspace">
-          <div key={tab} className="dd-tab-view-enter">
+          <div key={tab} data-tab-dir={tabDir} className="dd-tab-view-enter">
             {tab === 'layout' && <LayoutEditorView layout={layout} onChangeLayout={setLayout} />}
             {tab === 'widgets' && <WidgetsView onAddWidget={handleAddFromGallery} searchQuery={searchQuery} />}
             {tab === 'pets' && (

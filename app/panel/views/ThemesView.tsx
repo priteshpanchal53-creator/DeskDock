@@ -240,6 +240,20 @@ export function ThemesView({
   const activePreset = PRESETS[activePresetIdx] ?? PRESETS[0];
 
   const isLiquid = theme.ui_style === 'liquid-glass';
+  const [previewPulse, setPreviewPulse] = useState(0);
+  const themeSigRef = useRef<string | null>(null);
+  const themeSig = `${theme.preset}|${theme.ui_style}|${theme.glass_blur_px}|${theme.glass_opacity}|${theme.corner_radius_px}|${theme.glass_border_highlight}`;
+
+  useEffect(() => {
+    if (themeSigRef.current === null) {
+      themeSigRef.current = themeSig;
+      return;
+    }
+    if (themeSigRef.current !== themeSig) {
+      themeSigRef.current = themeSig;
+      setPreviewPulse((n) => n + 1);
+    }
+  }, [themeSig]);
 
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 18, width: '100%' }}>
@@ -386,7 +400,8 @@ export function ThemesView({
 
             <WobbleSurface style={{ width: '100%', maxWidth: 520 }}>
               <div className="dd-studio-bezel" style={{ margin: '0 auto' }}>
-                <div className="dd-studio-screen dd-ambient-canvas" style={{ padding: 14, gap: 10 }}>
+                <div className="dd-studio-screen dd-ambient-canvas" style={{ padding: 14, gap: 10, position: 'relative', overflow: 'hidden' }}>
+                  {previewPulse > 0 && <span key={previewPulse} className="dd-preview-sync-ring" aria-hidden="true" />}
                   <div className="dd-studio-phone-top">
                     <span className="dd-studio-phone-title">System</span>
                     <div className="dd-studio-phone-pill">
@@ -502,7 +517,10 @@ export function ThemesView({
               <button
                 type="button"
                 className={`dd-nav-preview-card ${!isLiquid ? 'is-active' : ''}`}
-                onClick={() => onChangeTheme({ ...theme, ui_style: 'obsidian' })}
+                onClick={() => {
+                  if (!isLiquid) return;
+                  onChangeTheme({ ...theme, ui_style: 'obsidian' });
+                }}
               >
                 <div className="dd-nav-wireframe" aria-hidden="true" style={{ background: 'rgba(13, 15, 20, 0.92)', borderColor: 'rgba(255,255,255,0.12)' }}>
                   <div style={{ flex: 1, borderRadius: 6, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.10)' }} />
@@ -513,7 +531,10 @@ export function ThemesView({
               <button
                 type="button"
                 className={`dd-nav-preview-card ${isLiquid ? 'is-active' : ''}`}
-                onClick={() => onChangeTheme({ ...theme, ui_style: 'liquid-glass' })}
+                onClick={() => {
+                  if (isLiquid) return;
+                  onChangeTheme({ ...theme, ui_style: 'liquid-glass' });
+                }}
               >
                 <div
                   className="dd-nav-wireframe"

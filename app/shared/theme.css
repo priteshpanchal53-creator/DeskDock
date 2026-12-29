@@ -493,15 +493,20 @@
 }
 
 button.dd-glass-control {
-  background-color: var(--color-accent);
-  color: var(--color-on-accent);
-  border: var(--border-width) solid rgba(var(--color-white-rgb), 0.28);
-  box-shadow: var(--glass-accent-specular), var(--glass-accent-shadow);
+  background-color: var(--glass-control-bg);
+  color: var(--color-on-surface);
+  border-top: var(--border-width) solid var(--glass-control-border-top);
+  border-left: var(--border-width) solid var(--glass-control-border-left);
+  border-right: var(--border-width) solid var(--glass-control-border-right);
+  border-bottom: var(--border-width) solid var(--glass-control-border-bottom);
+  box-shadow: var(--glass-control-specular), var(--glass-control-shadow);
 }
 
 button.dd-glass-control:hover {
-  background-color: var(--color-accent);
-  filter: brightness(1.08);
+  background-color: rgba(var(--color-teal-rgb), 0.14);
+  border-color: rgba(var(--color-teal-rgb), 0.42);
+  color: var(--color-on-surface);
+  filter: none;
 }
 
 button.dd-glass-control:disabled,
@@ -1169,8 +1174,8 @@ button.dd-glass-control:disabled,
 /* ===========================================================================
  * Optional Dark Liquid Glass Mode (`data-ui-style="liquid-glass"`)
  * Strictly opt-in from Themes — default `obsidian` mode stays 100% untouched.
- * Deep smoked obsidian base (zero whitish fog) + real optical SVG light-bending
- * refraction (`#dd-dark-liquid-refract`) + chromatic accent edge caustics.
+ * Deep smoked obsidian base (zero whitish fog) + GPU-native optical blur
+ * + layered specular edge refraction and chromatic accent caustics.
  * =========================================================================== */
 :root[data-ui-style="liquid-glass"] .dd-ambient-aura .dd-aura-orb {
   /* Pure radial-gradient glow — zero 78px GPU blur texture (cuts WebView2 VRAM significantly!) */
@@ -1191,8 +1196,8 @@ button.dd-glass-control:disabled,
       rgba(8, 10, 16, 0.56) 72%,
       rgba(var(--color-teal-rgb), 0.14) 100%
     );
-  backdrop-filter: url(#dd-dark-liquid-refract) blur(10px) saturate(185%) contrast(1.06) brightness(0.96);
-  -webkit-backdrop-filter: url(#dd-dark-liquid-refract) blur(10px) saturate(185%) contrast(1.06) brightness(0.96);
+  backdrop-filter: blur(12px) saturate(190%) contrast(1.06) brightness(0.96);
+  -webkit-backdrop-filter: blur(12px) saturate(190%) contrast(1.06) brightness(0.96);
   border-top: 1px solid rgba(255, 255, 255, 0.28);
   border-left: 1px solid rgba(255, 255, 255, 0.20);
   border-right: 1px solid rgba(var(--color-teal-rgb), 0.24);
@@ -1219,8 +1224,8 @@ button.dd-glass-control:disabled,
       rgba(10, 12, 18, 0.42) 48%,
       rgba(var(--color-teal-rgb), 0.16) 100%
     );
-  backdrop-filter: url(#dd-dark-liquid-refract) blur(12px) saturate(190%) brightness(0.98);
-  -webkit-backdrop-filter: url(#dd-dark-liquid-refract) blur(12px) saturate(190%) brightness(0.98);
+  backdrop-filter: blur(12px) saturate(190%) brightness(0.98);
+  -webkit-backdrop-filter: blur(12px) saturate(190%) brightness(0.98);
   border-top: 1px solid rgba(255, 255, 255, 0.30);
   border-left: 1px solid rgba(255, 255, 255, 0.22);
   border-right: 1px solid rgba(var(--color-teal-rgb), 0.26);
@@ -1240,8 +1245,8 @@ button.dd-glass-control:disabled,
       rgba(12, 14, 22, 0.48) 52%,
       rgba(var(--color-teal-rgb), 0.14) 100%
     );
-  backdrop-filter: url(#dd-dark-liquid-refract) blur(8px) saturate(175%);
-  -webkit-backdrop-filter: url(#dd-dark-liquid-refract) blur(8px) saturate(175%);
+  backdrop-filter: blur(10px) saturate(175%);
+  -webkit-backdrop-filter: blur(10px) saturate(175%);
   border-top: 1px solid rgba(255, 255, 255, 0.26);
   border-left: 1px solid rgba(255, 255, 255, 0.18);
   border-right: 1px solid rgba(var(--color-teal-rgb), 0.20);
@@ -1260,8 +1265,8 @@ button.dd-glass-control:disabled,
       rgba(10, 12, 18, 0.44) 45%,
       rgba(var(--color-teal-rgb), 0.18) 100%
     );
-  backdrop-filter: url(#dd-dark-liquid-refract) blur(12px) saturate(195%);
-  -webkit-backdrop-filter: url(#dd-dark-liquid-refract) blur(12px) saturate(195%);
+  backdrop-filter: blur(12px) saturate(195%);
+  -webkit-backdrop-filter: blur(12px) saturate(195%);
   border-top: 1px solid rgba(255, 255, 255, 0.32);
   border-left: 1px solid rgba(255, 255, 255, 0.24);
   border-right: 1px solid rgba(var(--color-teal-rgb), 0.26);
@@ -1280,8 +1285,8 @@ button.dd-glass-control:disabled,
       rgba(10, 12, 18, 0.46) 52%,
       rgba(var(--color-teal-rgb), 0.16) 100%
     );
-  backdrop-filter: url(#dd-dark-liquid-refract) blur(10px) saturate(190%);
-  -webkit-backdrop-filter: url(#dd-dark-liquid-refract) blur(10px) saturate(190%);
+  backdrop-filter: blur(10px) saturate(190%);
+  -webkit-backdrop-filter: blur(10px) saturate(190%);
   border-top: 1px solid rgba(255, 255, 255, 0.28);
   border-bottom: 1px solid rgba(var(--color-teal-rgb), 0.42);
   box-shadow:
@@ -1316,6 +1321,113 @@ button.dd-glass-control:disabled,
     );
   border-color: rgba(var(--color-teal-rgb), 0.52);
   color: #FFFFFF;
+}
+
+/* ===========================================================================
+ * Per-card Obsidian <-> Liquid Glass morph (scoped to active switch only so
+ * hover/drag/scroll stay at zero extra transition overhead).
+ * =========================================================================== */
+:root[data-material-transition] .dd-glass-panel,
+:root[data-material-transition] .dd-glass-modal,
+:root[data-material-transition] .dd-glass-strip,
+:root[data-material-transition] .dd-glass-tile,
+:root[data-material-transition] .dd-shortcut-tile,
+:root[data-material-transition] .dd-left-dock,
+:root[data-material-transition] .dd-notch-pill,
+:root[data-material-transition] .dd-glass-control,
+:root[data-material-transition] .dd-lgtb-track {
+  transition:
+    background-color 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-top-color 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-left-color 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-right-color 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-bottom-color 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 440ms cubic-bezier(0.22, 1, 0.36, 1),
+    backdrop-filter 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    -webkit-backdrop-filter 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 300ms ease;
+}
+
+:root[data-material-transition] .dd-ambient-aura .dd-aura-orb,
+:root[data-material-transition] .dd-spotlight-beam {
+  transition: opacity 460ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-material-transition] .dd-glass-panel::before,
+:root[data-material-transition] .dd-glass-modal::before,
+:root[data-material-transition] .dd-glass-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+  will-change: transform, opacity;
+}
+
+:root[data-material-transition="to-liquid"] .dd-glass-panel::before,
+:root[data-material-transition="to-liquid"] .dd-glass-modal::before,
+:root[data-material-transition="to-liquid"] .dd-glass-tile::before {
+  background: linear-gradient(
+    112deg,
+    transparent 18%,
+    rgba(var(--color-teal-rgb), 0.08) 40%,
+    rgba(255, 255, 255, 0.14) 50%,
+    rgba(var(--color-teal-rgb), 0.10) 60%,
+    transparent 82%
+  );
+  animation: dd-card-sheen-liquid 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+:root[data-material-transition="to-obsidian"] .dd-glass-panel::before,
+:root[data-material-transition="to-obsidian"] .dd-glass-modal::before,
+:root[data-material-transition="to-obsidian"] .dd-glass-tile::before {
+  background: linear-gradient(
+    112deg,
+    transparent 20%,
+    rgba(0, 0, 0, 0.22) 44%,
+    rgba(var(--color-teal-rgb), 0.07) 52%,
+    rgba(0, 0, 0, 0.16) 62%,
+    transparent 82%
+  );
+  animation: dd-card-sheen-obsidian 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes dd-card-sheen-liquid {
+  0% {
+    opacity: 0;
+    transform: translate3d(-115%, 0, 0);
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(115%, 0, 0);
+  }
+}
+
+@keyframes dd-card-sheen-obsidian {
+  0% {
+    opacity: 0;
+    transform: translate3d(115%, 0, 0);
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-115%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-material-transition] .dd-glass-panel::before,
+  :root[data-material-transition] .dd-glass-modal::before,
+  :root[data-material-transition] .dd-glass-tile::before {
+    animation: none;
+    display: none;
+  }
 }
 
 /* ===========================================================================
@@ -1402,7 +1514,7 @@ button.dd-glass-control:disabled,
 /* ===========================================================================
  * Liquid Glass Tab Bar (top navbar style — @floodesign/liquid-glass-tab-bar)
  * Smoked obsidian bar that bends light into a spring-driven crystal glass lens
- * with a blue chromatic refraction fringe and lifted glowing active icon.
+ * with an accent-matched refraction fringe and lifted glowing active icon.
  * =========================================================================== */
 @property --dd-lgtb-cx {
   syntax: '<length-percentage>';
@@ -1449,7 +1561,7 @@ button.dd-glass-control:disabled,
   border: 1px solid rgba(255, 255, 255, 0.11);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 -1px 0 rgba(96, 175, 255, 0.14),
+    inset 0 -1px 0 rgba(var(--color-teal-rgb), 0.16),
     0 12px 30px -10px rgba(0, 0, 0, 0.72),
     0 1px 0 rgba(255, 255, 255, 0.04);
 }
@@ -1469,14 +1581,14 @@ button.dd-glass-control:disabled,
   background:
     radial-gradient(
       ellipse calc(var(--dd-lgtb-w) * 1.15) 140% at var(--dd-lgtb-cx) 0%,
-      rgba(125, 211, 252, 0.22) 0%,
-      rgba(56, 189, 248, 0.06) 44%,
+      rgba(var(--color-teal-rgb), 0.20) 0%,
+      rgba(var(--color-teal-rgb), 0.06) 44%,
       transparent 74%
     ),
     radial-gradient(
       ellipse calc(var(--dd-lgtb-w) * 1.05) 120% at var(--dd-lgtb-cx) 100%,
-      rgba(56, 189, 248, 0.20) 0%,
-      rgba(var(--color-teal-rgb), 0.10) 46%,
+      rgba(var(--color-teal-rgb), 0.22) 0%,
+      rgba(var(--color-teal-rgb), 0.08) 46%,
       transparent 76%
     );
   transition: opacity 220ms ease;
@@ -1494,8 +1606,8 @@ button.dd-glass-control:disabled,
   background:
     radial-gradient(
       ellipse calc(var(--dd-lgtb-w) * 0.95) 140% at var(--dd-lgtb-cx) 50%,
-      rgba(147, 197, 253, 0.62) 0%,
-      rgba(56, 189, 248, 0.24) 48%,
+      rgba(var(--color-teal-rgb), 0.58) 0%,
+      rgba(var(--color-teal-rgb), 0.20) 48%,
       transparent 78%
     );
   -webkit-mask:
@@ -1513,12 +1625,12 @@ button.dd-glass-control:disabled,
       rgba(10, 12, 18, 0.46) 48%,
       rgba(var(--color-teal-rgb), 0.16) 100%
     );
-  backdrop-filter: url(#dd-dark-liquid-refract) blur(14px) saturate(195%) brightness(0.98);
-  -webkit-backdrop-filter: url(#dd-dark-liquid-refract) blur(14px) saturate(195%) brightness(0.98);
+  backdrop-filter: blur(14px) saturate(195%) brightness(0.98);
+  -webkit-backdrop-filter: blur(14px) saturate(195%) brightness(0.98);
   border-top: 1px solid rgba(255, 255, 255, 0.30);
   border-left: 1px solid rgba(255, 255, 255, 0.20);
-  border-right: 1px solid rgba(96, 175, 255, 0.26);
-  border-bottom: 1px solid rgba(56, 189, 248, 0.38);
+  border-right: 1px solid rgba(var(--color-teal-rgb), 0.28);
+  border-bottom: 1px solid rgba(var(--color-teal-rgb), 0.42);
 }
 
 .dd-lgtb-hover {
@@ -1575,25 +1687,25 @@ button.dd-glass-control:disabled,
   background:
     linear-gradient(
       172deg,
-      rgba(255, 255, 255, 0.22) 0%,
-      rgba(186, 230, 253, 0.08) 28%,
-      rgba(15, 23, 38, 0.40) 64%,
-      rgba(56, 189, 248, 0.20) 100%
+      rgba(255, 255, 255, 0.20) 0%,
+      rgba(var(--color-teal-rgb), 0.08) 28%,
+      rgba(14, 16, 22, 0.44) 64%,
+      rgba(var(--color-teal-rgb), 0.20) 100%
     );
-  backdrop-filter: blur(5px) saturate(210%) contrast(1.08) brightness(1.14);
-  -webkit-backdrop-filter: blur(5px) saturate(210%) contrast(1.08) brightness(1.14);
-  border-top: 1px solid rgba(255, 255, 255, 0.56);
-  border-left: 1px solid rgba(186, 230, 253, 0.42);
-  border-right: 1px solid rgba(96, 175, 255, 0.48);
-  border-bottom: 1px solid rgba(56, 189, 248, 0.62);
+  backdrop-filter: blur(5px) saturate(210%) contrast(1.08) brightness(1.12);
+  -webkit-backdrop-filter: blur(5px) saturate(210%) contrast(1.08) brightness(1.12);
+  border-top: 1px solid rgba(255, 255, 255, 0.52);
+  border-left: 1px solid rgba(255, 255, 255, 0.28);
+  border-right: 1px solid rgba(var(--color-teal-rgb), 0.46);
+  border-bottom: 1px solid rgba(var(--color-teal-rgb), 0.62);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
-    inset 1.5px 0 3.5px rgba(125, 211, 252, 0.48),
-    inset -1.5px 0 3.5px rgba(59, 130, 246, 0.54),
-    inset 0 -2px 6px rgba(56, 189, 248, 0.40),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.40),
+    inset 1.5px 0 3.5px rgba(255, 255, 255, 0.16),
+    inset -1.5px 0 3.5px rgba(var(--color-teal-rgb), 0.44),
+    inset 0 -2px 6px rgba(var(--color-teal-rgb), 0.38),
     0 6px 18px -4px rgba(0, 0, 0, 0.66),
-    0 0 14px -2px rgba(56, 189, 248, 0.34),
-    0 0 22px -6px rgba(var(--color-teal-rgb), 0.32);
+    0 0 14px -2px rgba(var(--color-teal-rgb), 0.30),
+    0 0 22px -6px rgba(var(--color-teal-rgb), 0.26);
   transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -1662,7 +1774,7 @@ button.dd-glass-control:disabled,
   );
 }
 
-/* Blue chromatic dispersion fringe kissing the lower glass edge */
+/* Accent-matched refraction fringe kissing the lower glass edge */
 .dd-lgtb-lens-fringe {
   position: absolute;
   left: 8%;
@@ -1674,9 +1786,9 @@ button.dd-glass-control:disabled,
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(125, 211, 252, 0.72) 22%,
-    rgba(96, 165, 250, 0.88) 50%,
-    rgba(var(--color-teal-rgb), 0.70) 78%,
+    rgba(var(--color-teal-rgb), 0.62) 22%,
+    rgba(255, 255, 255, 0.72) 50%,
+    rgba(var(--color-teal-rgb), 0.68) 78%,
     transparent 100%
   );
   filter: blur(1.2px);
@@ -1708,14 +1820,14 @@ button.dd-glass-control:disabled,
 }
 
 .dd-lgtb-btn:focus-visible {
-  outline: 2px solid rgba(96, 175, 255, 0.85);
+  outline: 2px solid rgba(var(--color-teal-rgb), 0.85);
   outline-offset: -2px;
 }
 
 .dd-lgtb-btn.is-active {
-  color: #f8fbff;
+  color: #FFFFFF;
   font-weight: 600;
-  text-shadow: 0 1px 10px rgba(96, 175, 255, 0.34);
+  text-shadow: 0 1px 10px rgba(var(--color-teal-rgb), 0.36);
 }
 
 .dd-lgtb-icon {
@@ -1730,11 +1842,11 @@ button.dd-glass-control:disabled,
 }
 
 .dd-lgtb-btn.is-active .dd-lgtb-icon {
-  color: #bae6fd;
+  color: var(--color-accent);
   transform: translateY(-1.5px) scale(1.16);
   filter:
-    drop-shadow(0 2px 6px rgba(56, 189, 248, 0.68))
-    drop-shadow(0 0 8px rgba(var(--color-teal-rgb), 0.42));
+    drop-shadow(0 2px 6px rgba(var(--color-teal-rgb), 0.64))
+    drop-shadow(0 0 8px rgba(var(--color-teal-rgb), 0.40));
 }
 
 .dd-lgtb-label {

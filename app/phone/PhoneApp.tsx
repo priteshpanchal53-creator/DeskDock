@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
-import jsQR from 'jsqr';
 import { CustomPageGrid, GlassModal, SlidingTabs } from '@shared/components';
 import type {
   ActivityPayload,
@@ -29,6 +28,7 @@ import {
   type SavedPcProfile,
 } from './nativeTransport';
 import { PhoneShell } from './PhoneShell';
+import { QrScannerScreen } from './components/QrScannerScreen';
 import { AiScreen } from './screens/AiScreen';
 import { AppsScreen } from './screens/AppsScreen';
 import { HomeScreen } from './screens/HomeScreen';
@@ -107,6 +107,33 @@ export function PhoneApp() {
     connectionType: 'usb' | 'wifi';
   } | null>(null);
   const [scanningQr, setScanningQr] = useState(false);
+  const [pairSuccessPc, setPairSuccessPc] = useState<string | null>(null);
+  const pairSuccessTimerRef = useRef<number | null>(null);
+
+  const triggerPairSuccess = useCallback((pcName: string) => {
+    setScanningQr(false);
+    setPairStatus('idle');
+    setPairMessage('');
+    setPairSuccessPc(pcName);
+    try {
+      navigator.vibrate?.([20, 40, 28]);
+    } catch {
+      // Haptics unavailable.
+    }
+    if (pairSuccessTimerRef.current !== null) window.clearTimeout(pairSuccessTimerRef.current);
+    pairSuccessTimerRef.current = window.setTimeout(() => {
+      setPairSuccessPc(null);
+      setShowPairModal(false);
+      setActivePageId(DEFAULT_PHONE_LAYOUT.pages[0].id);
+      pairSuccessTimerRef.current = null;
+    }, 1150);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (pairSuccessTimerRef.current !== null) window.clearTimeout(pairSuccessTimerRef.current);
+    };
+  }, []);
   const [confirmPair, setConfirmPair] = useState<{
     pcName: string;
     pcUrl: string;
@@ -119,8 +146,6 @@ export function PhoneApp() {
   } | null>(null);
 
   const clientRef = useRef<DeskDockWsClient | null>(null);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const activePc = savedPcs.find((p) => p.id === activePcId) ?? savedPcs[0] ?? null;
 
@@ -417,9 +442,7 @@ export function PhoneApp() {
           await saveActivePcId(profile.id);
           setPendingRequestId(null);
           setPendingMeta(null);
-          setPairStatus('idle');
-          setPairMessage('');
-          setShowPairModal(false);
+          triggerPairSuccess(profile.pcName);
         } else if (body.status === 'denied' || body.status === 'expired') {
           setPendingRequestId(null);
           setPendingMeta(null);
@@ -547,9 +570,7 @@ export function PhoneApp() {
             await saveSavedPcs(nextPcs);
             await saveActivePcId(profile.id);
             setPinInput('');
-            setPairStatus('idle');
-            setPairMessage('');
-            setShowPairModal(false);
+            triggerPairSuccess(profile.pcName);
             return;
           }
 
@@ -661,70 +682,6 @@ export function PhoneApp() {
       void listenerPromise.then((handle) => handle.remove());
     };
   }, [handlePairUri]);
-
-  useEffect(() => {
-    if (!scanningQr) return;
-    let cancelled = false;
-    let stream: MediaStream | null = null;
-    let timerId: number | undefined;
-
-    const startCamera = async () => {
-      try {
-        // Request HD video for crisp QR module resolution on Android cameras
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: { ideal: 'environment' },
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-          },
-          audio: false,
-        });
-        if (cancelled) {
-          stream.getTracks().forEach((t) => t.stop());
-          return;
-        }
-        const video = videoRef.current;
-        if (!video) return;
-        video.srcObject = stream;
-        await video.play();
-        setPairStatus('idle');
-        setPairMessage('Hold steady over the QR code on your PC screen…');
-
-        // Use willReadFrequently for fast GPU->CPU reads with zero UI stutter
-        const maxScanW = 960;
-        timerId = window.setInterval(() => {
-          const v = videoRef.current;
-          const c = canvasRef.current;
-          if (!v || !c || v.readyState < 2 || v.videoWidth === 0) return;
-          const scale = Math.min(1, maxScanW / v.videoWidth);
-          c.width = Math.max(1, Math.round(v.videoWidth * scale));
-          c.height = Math.max(1, Math.round(v.videoHeight * scale));
-          const ctx = c.getContext('2d', { willReadFrequently: true });
-          if (!ctx) return;
-          ctx.drawImage(v, 0, 0, c.width, c.height);
-          const img = ctx.getImageData(0, 0, c.width, c.height);
-          const code = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
-          if (code?.data && handlePairUri(code.data)) {
-            setScanningQr(false);
-          }
-        }, 120);
-      } catch {
-        if (!cancelled) {
-          setScanningQr(false);
-          setPairStatus('error');
-          setPairMessage('Camera permission denied or unavailable. Enter PC address & PIN manually.');
-        }
-      }
-    };
-
-    void startCamera();
-
-    return () => {
-      cancelled = true;
-      if (timerId !== undefined) window.clearInterval(timerId);
-      stream?.getTracks().forEach((t) => t.stop());
-    };
-  }, [scanningQr, handlePairUri]);
 
   const handleRemoveSavedPc = async (pcId: string) => {
     const remaining = savedPcs.filter((p) => p.id !== pcId);
@@ -864,9 +821,30 @@ export function PhoneApp() {
       </PhoneShell>
 
       {showPairModal && (
-        <div className="dd-modal-overlay" role="presentation" onClick={() => setShowPairModal(false)}>
+        <div
+          className="dd-modal-overlay"
+          role="presentation"
+          onClick={() => {
+            setScanningQr(false);
+            setShowPairModal(false);
+          }}
+        >
           <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', display: 'flex', justifyContent: 'center' }}>
-            <GlassModal className="dd-connect-modal">
+            <GlassModal className="dd-connect-modal" style={pairSuccessPc ? { maxWidth: 380 } : undefined}>
+              {pairSuccessPc ? (
+                <div className="dd-pair-success-morph" role="status" aria-live="polite">
+                  <div className="dd-pair-success-ring">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                      <path className="dd-pair-check-path" d="M5 12.5l4.6 4.6L19 7.8" />
+                    </svg>
+                  </div>
+                  <h2 className="dd-headline-md" style={{ color: '#6EE7B7' }}>Connected</h2>
+                  <p className="dd-body-md dd-muted" style={{ margin: 0 }}>
+                    Paired securely with <strong>{pairSuccessPc}</strong>
+                  </p>
+                </div>
+              ) : (
+              <>
               <div className="dd-card-header">
                 <h2 className="dd-headline-md">Pair with PC</h2>
                 <span className="dd-label-sm dd-accent">
@@ -997,59 +975,19 @@ export function PhoneApp() {
                 </p>
               )}
 
-              {scanningQr && (
-                <div className="dd-stack-xs" style={{ alignItems: 'center', position: 'relative' }}>
-                  <div style={{ position: 'relative', width: '100%', maxHeight: 190, overflow: 'hidden', borderRadius: 'var(--radius-control)', border: '1px solid rgba(255,255,255,0.22)' }}>
-                    <video
-                      ref={videoRef}
-                      muted
-                      playsInline
-                      style={{
-                        width: '100%',
-                        height: 190,
-                        display: 'block',
-                        objectFit: 'cover',
-                        backgroundColor: '#000',
-                      }}
-                    />
-                    <div
-                      aria-hidden="true"
-                      style={{
-                        position: 'absolute',
-                        inset: 0,
-                        display: 'grid',
-                        placeItems: 'center',
-                        pointerEvents: 'none',
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: 140,
-                          height: 140,
-                          borderRadius: 14,
-                          border: '2px solid var(--color-accent)',
-                          boxShadow: '0 0 0 999px rgba(0, 0, 0, 0.36)',
-                        }}
-                      />
-                    </div>
-                  </div>
-                  <canvas ref={canvasRef} style={{ display: 'none' }} />
-                </div>
-              )}
-
               <div className="dd-row-md">
                 <button
                   type="button"
                   className="dd-glass-accent-button dd-touch-btn"
                   style={pairModeTab === 'qr' ? { flex: 1 } : undefined}
-                  onClick={() => setScanningQr((prev) => !prev)}
+                  onClick={() => setScanningQr(true)}
                 >
-                  <span className="dd-label-lg">{scanningQr ? 'Close QR' : 'Scan QR'}</span>
+                  <span className="dd-label-lg">Scan QR</span>
                 </button>
                 <button
                   type="button"
                   disabled={pairStatus === 'submitting' || pairStatus === 'pending'}
-                  className="dd-glass-accent-button dd-touch-btn"
+                  className="dd-glass-control dd-touch-btn"
                   onClick={() => handlePairSubmit(false)}
                 >
                   <span className="dd-label-lg">Ask PC</span>
@@ -1066,10 +1004,23 @@ export function PhoneApp() {
                   </button>
                 )}
               </div>
+              </>
+              )}
             </GlassModal>
           </div>
         </div>
       )}
+
+      <QrScannerScreen
+        open={scanningQr}
+        onDetected={(rawUri) => handlePairUri(rawUri)}
+        onClose={() => setScanningQr(false)}
+        onSwitchManual={() => {
+          setScanningQr(false);
+          setPairModeTab('manual');
+          setShowPairModal(true);
+        }}
+      />
 
       {confirmPair && (
         <div className="dd-modal-overlay" role="presentation" onClick={() => setConfirmPair(null)}>
@@ -1090,7 +1041,7 @@ export function PhoneApp() {
               <div className="dd-row-md">
                 <button
                   type="button"
-                  className="dd-glass-accent-button dd-touch-btn"
+                  className="dd-glass-control dd-touch-btn"
                   onClick={() => setConfirmPair(null)}
                 >
                   <span className="dd-label-lg">Cancel</span>

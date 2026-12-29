@@ -161,7 +161,8 @@ export function GooeySearch({
               width: 36,
               height: 36,
               borderRadius: 999,
-              backgroundColor: 'var(--color-accent)',
+              backgroundColor: 'rgba(28, 32, 42, 0.96)',
+              border: '1px solid rgba(var(--color-teal-rgb), 0.38)',
               opacity: 0,
               transform: 'scale(0.3)',
               pointerEvents: 'none',
@@ -173,14 +174,15 @@ export function GooeySearch({
               width: collapsedWidth,
               height: 36,
               borderRadius: 999,
-              backgroundColor: expanded ? '#181B24' : 'var(--color-accent)',
-              border: expanded ? '1px solid rgba(255, 255, 255, 0.16)' : 'none',
-              transition: 'background-color 220ms ease',
+              backgroundColor: expanded ? '#181B24' : 'rgba(255, 255, 255, 0.065)',
+              border: expanded ? '1px solid rgba(255, 255, 255, 0.16)' : '1px solid rgba(255, 255, 255, 0.14)',
+              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.10)',
+              transition: 'background-color 220ms ease, border-color 220ms ease',
             }}
           />
         </div>
 
-        {/* Crisp icon pinned to exact same coordinate frame as the detached sapphire bubble */}
+        {/* Crisp icon pinned to exact same coordinate frame as the detached bubble */}
         <span
           ref={bubbleIconRef}
           aria-hidden="true"
@@ -193,7 +195,7 @@ export function GooeySearch({
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: 'var(--color-on-accent)',
+            color: 'var(--color-accent)',
             opacity: 0,
             transform: 'scale(0.4)',
             pointerEvents: 'none',
@@ -232,8 +234,8 @@ export function GooeySearch({
             height="14"
             viewBox="0 0 24 24"
             fill="none"
-            stroke="var(--color-on-accent)"
-            strokeWidth="2.4"
+            stroke="var(--color-on-surface-muted)"
+            strokeWidth="2.2"
             strokeLinecap="round"
             strokeLinejoin="round"
             style={{ flexShrink: 0 }}
@@ -246,10 +248,10 @@ export function GooeySearch({
           <span
             style={{
               fontSize: 12,
-              fontWeight: 700,
-              color: 'var(--color-on-accent)',
+              fontWeight: 600,
+              color: 'var(--color-on-surface)',
               whiteSpace: 'nowrap',
-              letterSpacing: '0.02em',
+              letterSpacing: '0.015em',
             }}
           >
             Search

@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { animate } from 'animejs';
 
 export interface ExpandableCardItem {
@@ -93,7 +94,7 @@ export function ExpandableCardModal({ item, onClose }: ExpandableCardModalProps)
 
   if (!item) return null;
 
-  return (
+  return createPortal(
     <div
       ref={overlayRef}
       role="presentation"
@@ -168,6 +169,7 @@ export function ExpandableCardModal({ item, onClose }: ExpandableCardModalProps)
           {item.content}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
